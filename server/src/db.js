@@ -56,6 +56,7 @@ db.exec(`
     file_url TEXT,
     file_name TEXT,
     file_type TEXT,
+    file_size INTEGER,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
 

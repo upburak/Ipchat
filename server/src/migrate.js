@@ -18,6 +18,11 @@ export function migrate(db) {
     db.exec('ALTER TABLE devices ADD COLUMN failed_attempts INTEGER NOT NULL DEFAULT 0');
   }
 
+  const messageColumns = db.prepare('PRAGMA table_info(messages)').all().map((c) => c.name);
+  if (messageColumns.length > 0 && !messageColumns.includes('file_size')) {
+    db.exec('ALTER TABLE messages ADD COLUMN file_size INTEGER');
+  }
+
   const hasAdmin = db.prepare('SELECT 1 FROM users WHERE is_admin = 1 LIMIT 1').get();
   if (!hasAdmin) {
     db.exec('UPDATE users SET is_admin = 1 WHERE id = (SELECT MIN(id) FROM users)');

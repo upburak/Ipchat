@@ -15,16 +15,12 @@ import { loadOrCreateIdentity, IDENTITY_EXIT_CODE } from './identity.js';
 import { createIdentityRouter } from './routes/identity.js';
 import { messagesRouter } from './routes/messages.js';
 import { uploadRouter } from './routes/upload.js';
+import { uploadsStatic } from './uploads.js';
 import { unreadRouter } from './routes/unread.js';
 import { attachSockets } from './sockets/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
-const uploadsDir =
-  process.env.IPCHAT_UPLOADS_DIR ||
-  (process.env.IPCHAT_DATA_DIR
-    ? path.join(process.env.IPCHAT_DATA_DIR, 'uploads')
-    : path.join(__dirname, '..', 'uploads'));
 
 // Sunucu kimliği dinlemeden önce yüklenir; okunamazsa yeni anahtar üretilmez, sunucu başlamaz.
 // Ayrı çıkış kodu: masaüstü uygulaması bunu görüp yöneticiye ne yapacağını anlatır.
@@ -42,15 +38,7 @@ app.use(express.json());
 
 app.get('/api/health', (req, res) => res.json({ ok: true, app: 'ipchat' }));
 
-app.use(
-  '/uploads',
-  express.static(uploadsDir, {
-    setHeaders: (res) => {
-      res.setHeader('Content-Disposition', 'attachment');
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-    },
-  })
-);
+app.use('/uploads', uploadsStatic);
 
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' } });

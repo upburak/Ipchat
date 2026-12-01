@@ -1,8 +1,14 @@
 import { db } from '../db.js';
+import { uploadFileSize } from '../uploads.js';
 
 export function registerChatHandlers(io, socket) {
   socket.on('message:send', (payload, ack) => {
-    const { recipientType, recipientId, body, fileUrl, fileName, fileType } = payload || {};
+    const { recipientType, recipientId, body } = payload || {};
+    // Dosya alanları yalnızca metin olabilir; başka türdeki değer (nesne, sayı) yokmuş gibi sayılır.
+    const text = (v) => (typeof v === 'string' ? v : null);
+    const fileUrl = text(payload?.fileUrl);
+    const fileName = text(payload?.fileName);
+    const fileType = text(payload?.fileType);
     if (recipientType !== 'user' && recipientType !== 'group') {
       return ack?.({ error: 'Geçersiz alıcı türü' });
     }
@@ -20,12 +26,15 @@ export function registerChatHandlers(io, socket) {
       if (!member) return ack?.({ error: 'Bu grubun üyesi değilsin' });
     }
 
+    // Boyut istemciden alınmaz (payload.fileSize yok sayılır): yalnızca yükleme klasöründeki dosyadan okunur.
+    const fileSize = uploadFileSize(fileUrl);
+
     const info = db
       .prepare(
-        `INSERT INTO messages (sender_id, recipient_type, recipient_id, body, file_url, file_name, file_type)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO messages (sender_id, recipient_type, recipient_id, body, file_url, file_name, file_type, file_size)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      .run(socket.userId, recipientType, rid, body ?? null, fileUrl ?? null, fileName ?? null, fileType ?? null);
+      .run(socket.userId, recipientType, rid, body ?? null, fileUrl ?? null, fileName ?? null, fileType ?? null, fileSize);
 
     const message = db.prepare('SELECT * FROM messages WHERE id = ?').get(info.lastInsertRowid);
 

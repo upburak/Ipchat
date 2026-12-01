@@ -1,18 +1,9 @@
 import { Router } from 'express';
 import multer from 'multer';
-import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
 import { requireAuth } from './auth.js';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const uploadsDir =
-  process.env.IPCHAT_UPLOADS_DIR ||
-  (process.env.IPCHAT_DATA_DIR
-    ? path.join(process.env.IPCHAT_DATA_DIR, 'uploads')
-    : path.join(__dirname, '..', '..', 'uploads'));
-fs.mkdirSync(uploadsDir, { recursive: true });
+import { uploadsDir } from '../uploads.js';
 
 const storage = multer.diskStorage({
   destination: uploadsDir,
@@ -32,5 +23,6 @@ uploadRouter.post('/upload', requireAuth, upload.single('file'), (req, res) => {
     url: `/uploads/${req.file.filename}`,
     fileName: req.file.originalname,
     fileType: req.file.mimetype,
+    fileSize: req.file.size,
   });
 });
