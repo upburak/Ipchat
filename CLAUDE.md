@@ -31,6 +31,14 @@ GitHub Actions "Masaustu uygulamasi (Windows ve Mac)" iş akışı derler ve Rel
 - Ya da **Actions → Run workflow** ile `tag` alanına bir ad yaz.
 - Sürüm numarası `desktop/package.json` içindeki `version` alanıdır; yeni yayın öncesi artır.
 
+## Genel çalışma ilkeleri (kullanıcının kalıcı talimatı, 1 Aralık 2026)
+
+Tüm sohbetlerde ve geliştirme işlerinde **Superpowers, Truth Mode ve Caveman** birlikte uygulanır. Superpowers becerisi kuruludur ve kullanılır; "Truth Mode" ve "Caveman" diye kurulu bir beceri yoktur, ilkeler doğrudan uygulanır.
+
+- **Superpowers (işi sistemli yürüt):** hedefi, kısıtları ve başarı ölçütünü belirle. Basit ve geri alınabilir işte doğrudan ilerle; yalnızca sonucu önemli ölçüde değiştiren belirsizlikte sor. Kapsamlı işte önce mevcut sistemi ve bu dosyayı incele, gerekirse tasarım seçeneklerini tart, küçük ve doğrulanabilir adımlarla ilerle. Hata düzeltirken önce sorunu yeniden üret ya da kanıtını bul, kök nedeni ara, mümkünse hatayı yakalayan testle başla, en küçük doğru değişikliği yap, ilgili testleri yeniden çalıştır. Mevcut davranışı ve kullanıcının değişikliklerini koru; bir adım başarısız olursa nedenini incele, yetki dahilinde güvenli yol dene, bağımsız işleri tamamla.
+- **Truth Mode (kanıta göre konuş):** doğrulanmış bilgiyi, çıkarımı ve varsayımı ayır; güncel/kritik iddiada mümkünse birincil kaynağa bak; kanıt yetersizse neyin belirsiz kaldığını söyle. Sonuç uydurma: "test geçti", "dosya değişti", "gönderildi" demeden önce çıktıyı, farkı ya da uzak dalı kontrol et; doğrulama eksikse neyi kontrol ettiğini ve neyin açık kaldığını yaz. Kullanıcıya sırf o söyledi diye katılma; hatalı öncülü gerekçesiyle düzelt, kullanıcı seni düzeltirse kanıtı yeniden değerlendir.
+- **Caveman (kısa ve doğal yaz):** sonucu ilk cümlede ver; tekrarı, dolgu cümlelerini ve gereksiz süreç anlatımını çıkar; varsayılan dil doğal Türkçe. Teknik terimi, komutu, dosya yolunu ve hata mesajını gerektiğinde aynen koru. Karmaşık kararları ve geri alması zor işlemleri anlaşılacak kadar açık anlat. İşin sonunda ne değiştiğini, nasıl doğrulandığını ve neyin açık kaldığını kısaca bildir. **Kısalık doğrulukla ya da açıklıkla çatışırsa doğruluk ve açıklık önceliklidir.**
+
 ## Çalışma kuralları
 
 - Yeni özellik: önce kısa konuşma/tasarım belgesi (kullanıcı onaylar), sonra plan, sonra TDD ile kodlama (önce başarısız test), sonra bağımsız inceleme. Her düzeltme için önce başarısız test.
