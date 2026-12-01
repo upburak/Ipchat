@@ -331,5 +331,112 @@ test('a missing upload is still 404 and path traversal over HTTP does not escape
   const r = await fetch(`${base}/uploads/${crypto.randomBytes(16).toString('hex')}.pdf`);
   assert.equal(r.status, 404);
   const t = await fetch(`${base}/uploads/..%2foutside.txt`);
+  assert.notEqual(t.status, 200);
+  assert.equal(t.status, 404); // express.static klasör dışı yolu dosya saymaz, sonraki katman 404 verir
   assert.notEqual(await t.text(), 'gizli');
+});
+
+// --- Yinelenen inceleme turu 1: uzaktan çökme, Türkçe ad, uzantı ---
+
+const emitRaw = (s, payload) =>
+  Promise.race([
+    new Promise((res) => s.emit('message:send', payload, res)),
+    new Promise((_, rej) => setTimeout(() => rej(new Error('ack gelmedi')), 3000)),
+  ]);
+
+test('a non-string body (true, [1], {}, 5) gets an ack and does not crash the server', async () => {
+  const s = await open(a.token);
+  for (const body of [true, [1], {}, 5, null, () => 1]) {
+    const r = await emitRaw(s, { recipientType: 'user', recipientId: b.userId, body });
+    assert.ok(r && r.error, `hata ack'i bekleniyordu: ${JSON.stringify(body)}`);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM messages').get().n, 0);
+    // sunucu ayakta ve normal mesaj geçiyor
+    const ok = await emitRaw(s, { recipientType: 'user', recipientId: b.userId, body: 'hâlâ buradayım' });
+    assert.ok(ok.message, JSON.stringify(ok));
+    db.exec('DELETE FROM messages');
+  }
+});
+
+test('a non-string body next to a valid file stores the message with a null body', async () => {
+  const up = await upload(a.token, 'abc');
+  const s = await open(a.token);
+  const r = await emitRaw(s, { recipientType: 'user', recipientId: b.userId, body: { x: 1 }, fileUrl: up.body.url, fileName: 'a.pdf' });
+  assert.equal(r.message.body, null);
+  assert.equal(r.message.file_size, 3);
+});
+
+test('odd types in the other message:send fields do not crash the server', async () => {
+  const s = await open(a.token);
+  const odd = [true, [1], {}, 5, '', 'x', null, undefined, NaN, [[1]], { toString: 1 }];
+  for (const v of odd) {
+    for (const field of ['recipientType', 'recipientId', 'fileUrl', 'fileName', 'fileType']) {
+      const payload = { recipientType: 'user', recipientId: b.userId, body: 'x', [field]: v };
+      const r = await emitRaw(s, payload);
+      assert.ok(r && (r.message || r.error), `${field}=${JSON.stringify(v)}`);
+    }
+  }
+  for (const payload of [null, undefined, 5, 'x', true, [], [1, 2]]) {
+    const r = await emitRaw(s, payload);
+    assert.ok(r.error);
+  }
+  const ok = await emitRaw(s, { recipientType: 'user', recipientId: b.userId, body: 'son' });
+  assert.ok(ok.message);
+});
+
+test('group:create with odd types does not crash the server', async () => {
+  const s = await open(a.token);
+  const send = (payload) =>
+    Promise.race([
+      new Promise((res) => s.emit('group:create', payload, res)),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('ack gelmedi')), 3000)),
+    ]);
+  for (const name of [true, 5, [1], {}]) {
+    const r = await send({ name, memberUserIds: [b.userId] });
+    assert.ok(r.error, `name=${JSON.stringify(name)}`);
+  }
+  for (const ids of [[{}], [[1]], [true], [null], [NaN], [{ toString: 1 }], Array.from({ length: 40000 }, (_, i) => i + 1000)]) {
+    const r = await send({ name: 'g', memberUserIds: ids });
+    assert.ok(r.error, `ids=${JSON.stringify(ids).slice(0, 40)}`);
+  }
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM groups').get().n, 0);
+  const ok = await send({ name: 'g', memberUserIds: [b.userId] });
+  assert.ok(ok.group);
+});
+
+test('Turkish and emoji file names survive the upload (utf-8) and the stored name stays <hex>.<ext>', async () => {
+  for (const name of ['Öğrenci ğüş.pdf', 'tatil 😀 fotoğrafı.png', 'İŞÇİ çalışması.docx']) {
+    const r = await upload(a.token, 'abc', name);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.fileName, name);
+    const stored = path.basename(r.body.url);
+    assert.match(stored, /^[0-9a-f]{32}\.(pdf|png|docx)$/);
+    assert.ok(fs.existsSync(path.join(uploadsDir, stored)));
+  }
+});
+
+test('an unusable extension is dropped at upload time and the message still gets a real size', async () => {
+  const r = await upload(a.token, 'abcdef', 'x.d-ocx');
+  assert.match(r.body.url, /^\/uploads\/[0-9a-f]{32}$/);
+  assert.equal(r.body.fileName, 'x.d-ocx');
+  const s = await open(a.token);
+  const m = await emitRaw(s, { recipientType: 'user', recipientId: b.userId, fileUrl: r.body.url, fileName: r.body.fileName });
+  assert.equal(m.message.file_size, 6);
+  // çok uzun ve Unicode uzantılar da düşer
+  for (const name of ['x.abcdefghijk', 'x.dösya', 'x.', 'noext']) {
+    const u = await upload(a.token, 'z', name);
+    assert.match(u.body.url, /^\/uploads\/[0-9a-f]{32}$/, name);
+  }
+});
+
+test('alphanumeric extensions of up to 10 characters are kept (images keep .png/.jpg)', async () => {
+  for (const [name, ext] of [['a.docx', '.docx'], ['a.webarchive', '.webarchive'], ['a.png', '.png'], ['a.jpg', '.jpg'], ['a.PNG', '.PNG'], ['a.tar.gz', '.gz']]) {
+    const r = await upload(a.token, 'abcd', name, 'application/octet-stream');
+    assert.match(r.body.url, new RegExp(`^/uploads/[0-9a-f]{32}${ext.replace('.', '\\.')}$`), name);
+    const s = await open(a.token);
+    const m = await emitRaw(s, { recipientType: 'user', recipientId: b.userId, fileUrl: r.body.url });
+    assert.equal(m.message.file_size, 4, name);
+  }
+  const png = await upload(a.token, 'abcd', 'a.png', 'image/png');
+  const got = await fetch(`${base}${png.body.url}`);
+  assert.equal(got.headers.get('content-type'), 'image/png');
 });

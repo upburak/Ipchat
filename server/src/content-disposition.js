@@ -4,9 +4,9 @@
 const MAX_CHARS = 200;
 const MAX_EXT = 11; // nokta + en çok 10 karakter
 
-// Denetim karakterleri (CR/LF dahil), satır/paragraf ayırıcıları, çift yönlü metin denetimleri,
-// yol ayırıcıları, tırnak ve ters bölü atılır.
-const FORBIDDEN = /[\p{Cc}\p{Zl}\p{Zp}‎‏‪-‮⁦-⁩/\\"]/gu;
+// Denetim (Cc, CR/LF dahil) ve biçim karakterleri (Cf: çift yönlü denetimler, sıfır genişlik, ZWJ, etiket
+// karakterleri...), satır/paragraf ayırıcıları, yol ayırıcıları, tırnak ve ters bölü atılır.
+const FORBIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}/\\"]/gu;
 // Eşi olmayan vekil (surrogate) karakterler encodeURIComponent'i fırlattırır; atılır.
 const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
 
@@ -39,7 +39,7 @@ export function contentDisposition(name) {
     const fallback = Array.from(clean)
       .map((c) => {
         const cp = c.codePointAt(0);
-        return cp >= 0x20 && cp <= 0x7e ? c : '_';
+        return cp >= 0x20 && cp <= 0x7e && c !== '%' ? c : '_';
       })
       .join('');
     return `attachment; filename="${fallback}"; filename*=UTF-8''${encode5987(clean)}`;

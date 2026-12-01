@@ -136,3 +136,21 @@ test('never throws on odd input (null, number, object, 1MB string, lone surrogat
   // lone surrogate atılır, geri kalan korunur
   assert.equal(parts(contentDisposition('a\udc00b.txt')).decoded, 'ab.txt');
 });
+
+test('all format characters (Cf) are removed: U+061C, zero-width, ZWJ, soft hyphen, tag characters', () => {
+  const name = 'a\u061Cb\u200Bc\u200Dd\u00ADe\u2060f\uFEFFg\u{E0041}h.txt';
+  const v = contentDisposition(name);
+  assertSafeHeader(v);
+  const p = parts(v);
+  assert.equal(p.decoded, 'abcdefgh.txt');
+  assert.equal(p.fallback, 'abcdefgh.txt');
+  assert.ok(!/%D8%9C|%E2%80%8B|%E2%80%8D|%C2%AD|%F3%A0/i.test(p.star));
+});
+
+test('a percent sign becomes _ in the ASCII fallback only; filename* keeps it percent-encoded', () => {
+  const p = parts(contentDisposition('100%25 başarı%.txt'));
+  assert.ok(!p.fallback.includes('%'));
+  assert.equal(p.fallback, '100_25 ba_ar__.txt');
+  assert.equal(p.decoded, '100%25 başarı%.txt');
+  assert.ok(p.star.includes('%2525') && p.star.includes('%25.txt'));
+});

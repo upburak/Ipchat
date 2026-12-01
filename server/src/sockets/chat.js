@@ -3,9 +3,11 @@ import { uploadFileSize } from '../uploads.js';
 
 export function registerChatHandlers(io, socket) {
   socket.on('message:send', (payload, ack) => {
-    const { recipientType, recipientId, body } = payload || {};
-    // Dosya alanları yalnızca metin olabilir; başka türdeki değer (nesne, sayı) yokmuş gibi sayılır.
+    const { recipientType, recipientId } = payload || {};
+    // Metin alanları yalnızca string olabilir; başka türdeki değer (true, dizi, nesne, sayı) yokmuş gibi sayılır.
+    // Aksi halde SQLite bağlama hatası soket olayında yakalanmayan istisna olur ve sunucu çıkar.
     const text = (v) => (typeof v === 'string' ? v : null);
+    const body = text(payload?.body);
     const fileUrl = text(payload?.fileUrl);
     const fileName = text(payload?.fileName);
     const fileType = text(payload?.fileType);
@@ -16,7 +18,8 @@ export function registerChatHandlers(io, socket) {
       return ack?.({ error: 'Boş mesaj gönderilemez' });
     }
 
-    const rid = Number(recipientId);
+    // Number(nesne) toString'i olmayan nesnede fırlatır; yalnızca sayı ve metin sayı sayılır.
+    const rid = typeof recipientId === 'number' || typeof recipientId === 'string' ? Number(recipientId) : NaN;
     if (!Number.isInteger(rid)) return ack?.({ error: 'Geçersiz alıcı' });
     if (recipientType === 'user') {
       const target = db.prepare("SELECT 1 FROM users WHERE id = ? AND status = 'active'").get(rid);

@@ -10,19 +10,28 @@ export function joinExistingGroupRooms(socket) {
   }
 }
 
+// Number(nesne) toString'i olmayan nesnede fırlatır; yalnızca sayı ve metin kimlik sayılır.
+const toId = (v) => (typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN);
+
 export function registerGroupHandlers(io, socket) {
   socket.on('group:create', (payload, ack) => {
     const { name, memberUserIds } = payload || {};
-    if (!name || !Array.isArray(memberUserIds)) {
+    if (typeof name !== 'string' || !name || !Array.isArray(memberUserIds)) {
       return ack?.({ error: 'Grup adı ve üye listesi gerekli' });
     }
 
-    const requested = [...new Set([...memberUserIds, socket.userId].map(Number))];
+    const requested = [...new Set([...memberUserIds, socket.userId].map(toId))];
     const placeholders = requested.map(() => '?').join(',');
-    const activeIds = db
-      .prepare(`SELECT id FROM users WHERE status = 'active' AND id IN (${placeholders})`)
-      .all(...requested)
-      .map((r) => r.id);
+    let activeIds;
+    try {
+      activeIds = db
+        .prepare(`SELECT id FROM users WHERE status = 'active' AND id IN (${placeholders})`)
+        .all(...requested)
+        .map((r) => r.id);
+    } catch {
+      // Ör. SQLite değişken sınırını aşan dev liste: çökmek yerine reddedilir.
+      return ack?.({ error: 'Geçersiz üye listesi' });
+    }
     if (activeIds.length !== requested.length) {
       return ack?.({ error: 'Geçersiz veya onaylı olmayan üye var' });
     }
