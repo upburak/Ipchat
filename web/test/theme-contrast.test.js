@@ -42,6 +42,10 @@ const PAIRS = [
   ['danger', 'surface-raised', 4.5], ['accent', 'surface-raised', 4.5],
   // Metin alani kenari: tek ipucu, yazi olmayan bilesen kenari icin 3:1
   ['input-border', 'surface', 3], ['input-border', 'surface-raised', 3], ['input-border', 'bg', 3],
+  // Dosya kartlari: ikon (icindeki uzanti yazisi) ve program uyarisi her iki balonda,
+  // yukleme cubugu dolgusu kendi izinde (bg) ve balonda
+  ['accent', 'own-bubble', 4.5], ['chip-wait-fg', 'surface', 4.5], ['chip-wait-fg', 'own-bubble', 4.5],
+  ['accent', 'bg', 3],
 ];
 
 // ---------------------------------------------------------------- ayristirma

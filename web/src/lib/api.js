@@ -42,15 +42,19 @@ export const api = {
     return request(`/api/messages?${qs}`, { auth: true });
   },
 
-  // Imza geriye uyumlu: upload(file) hala bir Promise doner. Ilerleme icin ikinci
-  // arguman; iptal gerekiyorsa dogrudan uploadFile kullanilir (bkz. lib/upload.js).
-  upload: (file, onProgress) => {
+  // Iptal edilebilir yukleme: { promise, abort() }. 401'de oturum diger istekler gibi kapanir.
+  startUpload: (file, onProgress) => {
     const { serverUrl, token } = useStore.getState();
-    return uploadFile(file, { url: `${serverUrl}/api/upload`, token, onProgress }).promise.catch((err) => {
+    const handle = uploadFile(file, { url: `${serverUrl}/api/upload`, token, onProgress });
+    const promise = handle.promise.catch((err) => {
       if (err && err.status === 401) {
         useStore.getState().logout('Oturumun sonlandırıldı. Lütfen tekrar giriş yap.');
       }
       throw err;
     });
+    return { promise, abort: handle.abort };
   },
+
+  // Imza geriye uyumlu: upload(file) hala bir Promise doner.
+  upload: (file, onProgress) => api.startUpload(file, onProgress).promise,
 };

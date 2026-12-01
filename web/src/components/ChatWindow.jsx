@@ -4,15 +4,59 @@ import { api } from '../lib/api.js';
 import { getSocket } from '../lib/socket.js';
 import { initial, avatarColor } from '../lib/avatar.js';
 import { messageTime, dayKey, dayLabel } from '../lib/format.js';
+import {
+  checkFile,
+  fileExtLabel,
+  fileKind,
+  formatSize,
+  percent,
+  MULTI_FILE_NOTE,
+  PROGRAM_NOTE,
+} from '../lib/files.js';
+import FileIcon from './FileIcon.jsx';
+import FileCard from './FileCard.jsx';
+
+const MIN_CARD_MS = 600; // cok kucuk dosyada kart yanip sonmesin (yuzde yine gercek)
+const ACK_TIMEOUT_MS = 10000;
+const ERROR_MS = 8000;
+const INFO_MS = 5000;
+const CONNECTION_LOST = 'Bağlantı koptu, tekrar dene';
+const BUSY_NOTE = 'Önceki dosya hâlâ gönderiliyor; bitince tekrar dene.';
+
+function downloadHref(serverUrl, m) {
+  const base = `${serverUrl}${m.file_url}`;
+  return m.file_name ? `${base}?name=${encodeURIComponent(m.file_name)}` : base;
+}
 
 export default function ChatWindow() {
   const { activeConversation, messages, setMessages, markConversationRead, conversationKey, currentUser, serverUrl, contacts } = useStore();
   const key = conversationKey(activeConversation);
   const list = messages[key] || [];
   const [text, setText] = useState('');
-  const [uploading, setUploading] = useState(false);
+  const [upload, setUpload] = useState(null); // { id, key, name, size, kind, label, pct, url }
+  const [notice, setNotice] = useState(null); // { type: 'error' | 'info', text }
   const [dragOver, setDragOver] = useState(false);
   const bottomRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const activeUpload = useRef(null); // { id, abort }
+  const uploadSeq = useRef(0);
+  const noticeTimer = useRef(null);
+  const waitTimers = useRef(new Set());
+  const mounted = useRef(true);
+  const uploading = upload !== null;
+
+  useEffect(() => {
+    mounted.current = true;
+    const timers = waitTimers.current;
+    return () => {
+      mounted.current = false;
+      activeUpload.current?.abort();
+      activeUpload.current = null;
+      clearTimeout(noticeTimer.current);
+      for (const t of timers) clearTimeout(t);
+      timers.clear();
+    };
+  }, []);
 
   useEffect(() => {
     const params =
@@ -27,18 +71,58 @@ export default function ChatWindow() {
       .catch(() => {});
   }, [key]);
 
+  // Gercek mesaj sokete geldiyse kart hemen kalkar (ayni dosya iki kez gorunmez).
+  const cardDone = upload?.url && list.some((m) => m.file_url === upload.url);
+  const showCard = upload && upload.key === key && !cardDone;
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [list.length]);
+  }, [list.length, showCard ? upload.id : 0]);
 
-  function sendMessage(body, file) {
-    getSocket().emit('message:send', {
-      recipientType: activeConversation.type,
-      recipientId: activeConversation.id,
+  function showNotice(type, noticeText) {
+    clearTimeout(noticeTimer.current);
+    setNotice({ type, text: noticeText });
+    noticeTimer.current = setTimeout(() => {
+      if (mounted.current) setNotice(null);
+    }, type === 'error' ? ERROR_MS : INFO_MS);
+  }
+
+  function wait(ms) {
+    return new Promise((resolve) => {
+      if (ms <= 0) return resolve();
+      const t = setTimeout(() => {
+        waitTimers.current.delete(t);
+        resolve();
+      }, ms);
+      waitTimers.current.add(t);
+    });
+  }
+
+  function messagePayload(conversation, body, file) {
+    return {
+      recipientType: conversation.type,
+      recipientId: conversation.id,
       body: body || null,
       fileUrl: file?.url,
       fileName: file?.fileName,
       fileType: file?.fileType,
+    };
+  }
+
+  function sendMessage(body) {
+    getSocket()?.emit('message:send', messagePayload(activeConversation, body));
+  }
+
+  // Dosya mesaji onayli gonderilir: sunucu reddederse ya da yanit gelmezse hata satiri cikar.
+  function sendFileMessage(conversation, file) {
+    return new Promise((resolve, reject) => {
+      const socket = getSocket();
+      if (!socket) return reject(new Error(CONNECTION_LOST));
+      socket.timeout(ACK_TIMEOUT_MS).emit('message:send', messagePayload(conversation, '', file), (err, res) => {
+        if (err) return reject(new Error(CONNECTION_LOST));
+        if (res && typeof res.error === 'string') return reject(new Error(res.error));
+        resolve(res?.message);
+      });
     });
   }
 
@@ -51,13 +135,65 @@ export default function ChatWindow() {
 
   async function handleFile(file) {
     if (!file) return;
-    setUploading(true);
-    try {
-      const result = await api.upload(file);
-      sendMessage('', result);
-    } finally {
-      setUploading(false);
+    if (activeUpload.current) {
+      showNotice('info', BUSY_NOTE);
+      return;
     }
+    const check = checkFile(file);
+    if (!check.ok) {
+      showNotice('error', `Gönderilemedi: ${check.error}`);
+      return;
+    }
+
+    const id = ++uploadSeq.current;
+    const isCurrent = () => mounted.current && activeUpload.current?.id === id;
+    const conversation = { type: activeConversation.type, id: activeConversation.id };
+    const startedAt = Date.now();
+    const handle = api.startUpload(file, ({ loaded, total }) => {
+      if (!isCurrent()) return;
+      const pct = percent(loaded, total);
+      setUpload((u) => (u && u.id === id && u.pct !== pct ? { ...u, pct } : u));
+    });
+    activeUpload.current = { id, abort: handle.abort };
+    setUpload({
+      id,
+      key,
+      name: file.name,
+      size: file.size,
+      kind: fileKind(file.name, file.type),
+      label: fileExtLabel(file.name),
+      pct: 0,
+      url: null,
+    });
+
+    try {
+      const result = await handle.promise;
+      if (!isCurrent()) return;
+      setUpload((u) => (u && u.id === id ? { ...u, pct: 100, url: result.url } : u));
+      await wait(startedAt + MIN_CARD_MS - Date.now());
+      if (!isCurrent()) return;
+      await sendFileMessage(conversation, result);
+    } catch (err) {
+      if (!isCurrent()) return;
+      // Iptali kullanici istedi: kart sessizce kalkar (tasarim §7.5).
+      if (err?.code !== 'ABORTED') showNotice('error', `Gönderilemedi: ${err?.message || 'Yükleme başarısız'}`);
+    } finally {
+      if (mounted.current && activeUpload.current?.id === id) {
+        activeUpload.current = null;
+        setUpload(null);
+      }
+    }
+  }
+
+  function handleFiles(files) {
+    const all = Array.from(files || []);
+    if (all.length === 0) return;
+    if (all.length > 1 && !activeUpload.current) showNotice('info', MULTI_FILE_NOTE);
+    handleFile(all[0]);
+  }
+
+  function cancelUpload() {
+    activeUpload.current?.abort();
   }
 
   return (
@@ -71,7 +207,7 @@ export default function ChatWindow() {
       onDrop={(e) => {
         e.preventDefault();
         setDragOver(false);
-        handleFile(e.dataTransfer.files?.[0]);
+        handleFiles(e.dataTransfer.files);
       }}
     >
       <div className="chat-header">
@@ -92,34 +228,96 @@ export default function ChatWindow() {
               ? contacts.find((c) => c.id === m.sender_id)?.username
               : '';
           const time = messageTime(m.created_at);
+          const kind = m.file_url ? fileKind(m.file_name, m.file_type) : null;
+          // Uzantisi program olan dosya, turu resim gorunse de kart olarak (uyariyla) gosterilir.
+          const isImage = m.file_url && kind !== 'program' && m.file_type?.startsWith('image/');
+          const size = m.file_url ? formatSize(m.file_size) : '';
           return (
             <Fragment key={m.id}>
               {label && <div className="day-separator">{label}</div>}
               <div className={`message ${own ? 'own' : ''}`}>
                 {senderName && <span className="message-sender">{senderName}</span>}
                 {m.body && <p>{m.body}</p>}
-                {m.file_url && m.file_type?.startsWith('image/') && (
-                  <img src={`${serverUrl}${m.file_url}`} alt={m.file_name} className="message-image" />
+                {isImage && (
+                  <>
+                    <img src={`${serverUrl}${m.file_url}`} alt={m.file_name || ''} className="message-image" />
+                    <span className="file-meta" title={m.file_name || ''}>
+                      <span className="file-name">{m.file_name}</span>
+                      {size && <span className="file-size">{size}</span>}
+                    </span>
+                  </>
                 )}
-                {m.file_url && !m.file_type?.startsWith('image/') && (
-                  <a href={`${serverUrl}${m.file_url}`} target="_blank" rel="noreferrer">
-                    📎 {m.file_name}
-                  </a>
+                {m.file_url && !isImage && (
+                  <FileCard
+                    href={downloadHref(serverUrl, m)}
+                    name={m.file_name}
+                    size={size}
+                    kind={kind}
+                    label={fileExtLabel(m.file_name)}
+                    note={kind === 'program' ? PROGRAM_NOTE : ''}
+                  />
                 )}
                 {time && <span className="message-time">{time}</span>}
               </div>
             </Fragment>
           );
         })}
+        {showCard && (
+          <div className="message own upload-card" role="group" aria-label={`Gönderiliyor: ${upload.name}`}>
+            <div className="upload-card-row">
+              <FileIcon kind={upload.kind} label={upload.label} />
+              <span className="file-card-text" title={upload.name}>
+                <span className="file-name">{upload.name}</span>
+                <span className="file-size">{formatSize(upload.size)}</span>
+              </span>
+              <button type="button" className="upload-cancel" onClick={cancelUpload} disabled={Boolean(upload.url)}>
+                İptal
+              </button>
+            </div>
+            <div className="upload-progress-row">
+              <div
+                className="upload-progress"
+                role="progressbar"
+                aria-label="Yükleme"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={upload.pct}
+              >
+                <div className="upload-progress-fill" style={{ width: `${upload.pct}%` }} />
+              </div>
+              <span className="upload-percent">%{upload.pct}</span>
+            </div>
+          </div>
+        )}
         <div ref={bottomRef} />
       </div>
+
+      {notice && (
+        <div
+          className={`chat-notice ${notice.type === 'error' ? 'chat-notice-error' : 'chat-notice-info'}`}
+          role={notice.type === 'error' ? 'alert' : 'status'}
+        >
+          {notice.text}
+        </div>
+      )}
 
       {dragOver && <div className="drop-hint">Dosyayı buraya bırak</div>}
 
       <form className="composer" onSubmit={handleSubmit}>
-        <label className="attach-btn">
+        <label className={`attach-btn${uploading ? ' disabled' : ''}`}>
           📎
-          <input type="file" hidden onChange={(e) => handleFile(e.target.files?.[0])} />
+          <input
+            ref={fileInputRef}
+            type="file"
+            hidden
+            disabled={uploading}
+            onChange={(e) => {
+              const files = e.target.files;
+              handleFiles(files);
+              // Ayni dosya yeniden secilebilsin
+              if (fileInputRef.current) fileInputRef.current.value = '';
+            }}
+          />
         </label>
         <input
           value={text}
