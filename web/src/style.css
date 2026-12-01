@@ -148,6 +148,22 @@ input[type='checkbox'] {
   font-size: 0.9rem;
 }
 
+.help {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  margin: 12px 0;
+  text-align: left;
+}
+
+.help-center {
+  text-align: center;
+}
+
+.subtitle + .help {
+  margin-top: -8px;
+}
+
 .card form {
   display: flex;
   flex-direction: column;

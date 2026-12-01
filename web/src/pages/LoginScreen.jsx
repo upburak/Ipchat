@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../state/store.js';
 import { api } from '../lib/api.js';
 import PinPad from '../components/PinPad.jsx';
+import { LOGIN_HELP, REGISTER_HELP, WAITING_SUBTITLES, WAITING_EXTRA, PIN_HELP } from '../lib/loginHelp.js';
 
 export default function LoginScreen({ onLoggedIn }) {
   const { notice, deviceToken, rememberedUsername, setSession, setAuthPending, setDeviceToken, clearDevice } = useStore();
@@ -62,6 +63,7 @@ export default function LoginScreen({ onLoggedIn }) {
           <>
             <p className="subtitle">Merhaba {rememberedUsername}, PIN'ini gir</p>
             <PinPad onSubmit={handlePinLogin} error={error} />
+            <p className="help help-center">{PIN_HELP}</p>
             <button
               className="link"
               onClick={() => {
@@ -78,6 +80,7 @@ export default function LoginScreen({ onLoggedIn }) {
         {mode === 'password' && (
           <>
             <p className="subtitle">{isRegister ? 'Yeni hesap oluştur' : 'Kullanıcı adı ve şifre ile giriş yap'}</p>
+            <p className="help">{isRegister ? REGISTER_HELP : LOGIN_HELP}</p>
             <form onSubmit={handlePasswordSubmit}>
               <div className="field">
                 <label className="field-label" htmlFor="login-username">Kullanıcı adı</label>
@@ -108,8 +111,9 @@ export default function LoginScreen({ onLoggedIn }) {
 
         {mode === 'waiting' && (
           <>
-            <p className="subtitle">Hesabın oluşturuldu ve yönetici onayı bekliyor.</p>
-            <p className="subtitle">Onaylandığında şifrenle giriş yapabilirsin.</p>
+            <p className="subtitle">{WAITING_SUBTITLES[0]}</p>
+            <p className="subtitle">{WAITING_SUBTITLES[1]}</p>
+            <p className="help help-center">{WAITING_EXTRA}</p>
             <button
               className="link"
               onClick={() => {
