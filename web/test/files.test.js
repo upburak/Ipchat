@@ -147,3 +147,38 @@ test('checkFile garip girdide cokmez', () => {
     assert.equal(typeof r.ok, 'boolean');
   }
 });
+
+test('fileKind MIME aramasi prototip anahtarlarina takilmaz', () => {
+  for (const m of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf']) {
+    assert.equal(fileKind('x', m), 'other', m);
+  }
+});
+
+test('percent sonsuz ve NaN girdide hep gecerli 0..100 tamsayi verir', () => {
+  const vakalar = [[Infinity, Infinity], [NaN, 5], [5, Infinity], [5, NaN], [-Infinity, 5], [Infinity, 5]];
+  for (const [l, t] of vakalar) {
+    const r = percent(l, t);
+    assert.ok(Number.isInteger(r) && r >= 0 && r <= 100, `${l}/${t} -> ${r}`);
+  }
+  assert.equal(percent(Infinity, Infinity), 0);
+  assert.equal(percent(5, Infinity), 0);
+});
+
+test('fileKind adin sonundaki bosluk ve noktalari yok sayar (Windows de oyle yapar)', () => {
+  for (const ad of ['a.exe ', 'a.exe.', 'a.exe. .', 'a.exe  ', 'a.exe...']) {
+    assert.equal(fileKind(ad), 'program', JSON.stringify(ad));
+    assert.equal(fileExtLabel(ad), 'EXE', JSON.stringify(ad));
+  }
+  assert.equal(fileKind('a.pdf '), 'pdf');
+  assert.equal(fileExtLabel('a.pdf '), 'PDF');
+});
+
+test('adin sonu temizlenince uzantisiz kalan ad MIME ya da other olur', () => {
+  assert.equal(fileKind('dosya.'), 'other');
+  assert.equal(fileKind('dosya. .'), 'other');
+  assert.equal(fileKind('   '), 'other');
+  assert.equal(fileKind('...'), 'other');
+  assert.equal(fileKind('rapor. ', 'application/pdf'), 'pdf');
+  assert.equal(fileExtLabel('dosya. .'), '');
+  assert.equal(fileExtLabel('.gitignore '), '');
+});

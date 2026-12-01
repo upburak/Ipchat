@@ -19,12 +19,16 @@ export function uploadFile(file, { url, token, onProgress, XHR = XMLHttpRequest 
       fn(value);
     };
 
-    xhr.open('POST', url);
-    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    try {
+      xhr.open('POST', url);
+      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    } catch {
+      return done(reject, fail(FAILED));
+    }
 
     xhr.upload.onprogress = (e) => {
       if (settled || !e || !e.lengthComputable || typeof onProgress !== 'function') return;
-      onProgress({ loaded: e.loaded, total: e.total });
+      try { onProgress({ loaded: e.loaded, total: e.total }); } catch { /* arayuz hatasi yuklemeyi bozmasin */ }
     };
 
     xhr.onload = () => {
@@ -33,7 +37,8 @@ export function uploadFile(file, { url, token, onProgress, XHR = XMLHttpRequest 
       try { data = JSON.parse(xhr.responseText); } catch { /* govde JSON degil */ }
       const isObject = data && typeof data === 'object';
       if (status >= 200 && status < 300) {
-        if (isObject) return done(resolve, data);
+        // Sunucu her basarili yuklemede { url, ... } doner; yoksa bu bizim sunucumuz degildir.
+        if (isObject && !Array.isArray(data) && typeof data.url === 'string') return done(resolve, data);
         return done(reject, fail(FAILED, { status }));
       }
       if (status === 413) return done(reject, fail(TOO_BIG, { status }));
@@ -43,9 +48,13 @@ export function uploadFile(file, { url, token, onProgress, XHR = XMLHttpRequest 
     xhr.onerror = () => done(reject, fail('Bağlantı koptu, tekrar dene'));
     xhr.onabort = () => done(reject, fail('Yükleme iptal edildi', { code: 'ABORTED' }));
 
-    const form = new FormData();
-    form.append('file', file);
-    xhr.send(form);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      xhr.send(form);
+    } catch {
+      done(reject, fail(FAILED));
+    }
   });
 
   return {

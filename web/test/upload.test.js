@@ -123,3 +123,57 @@ test('a successful body that is not an object is a failure', async () => {
   FakeXHR.last.respond(200, 'null');
   await assert.rejects(promise, { message: 'Yükleme başarısız' });
 });
+
+test('a throwing onProgress never breaks the upload', async () => {
+  const { promise } = start({ onProgress: () => { throw new Error('arayuz hatasi'); } });
+  FakeXHR.last.upload.onprogress({ lengthComputable: true, loaded: 1, total: 2 });
+  FakeXHR.last.respond(200, '{"url":"/uploads/a.pdf"}');
+  assert.equal((await promise).url, '/uploads/a.pdf');
+});
+
+test('a 2xx body without a string url is a failure', async () => {
+  for (const govde of ['[]', 'null', '{}', '{"url":5}', '{"url":null}', '{"fileName":"a"}', '"metin"', '7']) {
+    const { promise } = start();
+    FakeXHR.last.respond(200, govde);
+    await assert.rejects(promise, (e) => e.message === 'Yükleme başarısız' && e.code === undefined, govde);
+  }
+});
+
+test('a synchronous exception in send rejects with the generic message', async () => {
+  class ThrowingSend extends FakeXHR { send() { throw new Error('NetworkError: ham tarayici metni'); } }
+  const { promise } = uploadFile(file(), { url: 'http://s/api/upload', token: 'T', XHR: ThrowingSend });
+  await assert.rejects(promise, (e) => e instanceof Error && e.message === 'Yükleme başarısız' && e.code === undefined);
+});
+
+test('a synchronous exception in open rejects with the generic message', async () => {
+  class ThrowingOpen extends FakeXHR { open() { throw new Error('SyntaxError: gecersiz url'); } }
+  const { promise } = uploadFile(file(), { url: 'http://s/api/upload', XHR: ThrowingOpen });
+  await assert.rejects(promise, { message: 'Yükleme başarısız' });
+});
+
+test('progress events after settling are ignored', async () => {
+  const seen = [];
+  const { promise } = start({ onProgress: (p) => seen.push(p) });
+  FakeXHR.last.respond(200, '{"url":"/u/a"}');
+  await promise;
+  FakeXHR.last.upload.onprogress({ lengthComputable: true, loaded: 1, total: 2 });
+  assert.deepEqual(seen, []);
+});
+
+test('progress events after abort() are ignored', async () => {
+  const seen = [];
+  const { promise, abort } = start({ onProgress: (p) => seen.push(p) });
+  abort();
+  await assert.rejects(promise, { code: 'ABORTED' });
+  FakeXHR.last.upload.onprogress({ lengthComputable: true, loaded: 1, total: 2 });
+  assert.deepEqual(seen, []);
+});
+
+test('a response arriving after abort() does not settle a second time', async () => {
+  const { promise, abort } = start();
+  abort();
+  await assert.rejects(promise, { code: 'ABORTED' });
+  FakeXHR.last.respond(200, '{"url":"/u/a"}');
+  FakeXHR.last.onerror();
+  await assert.rejects(promise, { code: 'ABORTED' });
+});

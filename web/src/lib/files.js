@@ -21,7 +21,7 @@ const EXT_KINDS = {
 const KIND_BY_EXT = new Map();
 for (const [kind, exts] of Object.entries(EXT_KINDS)) for (const e of exts) KIND_BY_EXT.set(e, kind);
 
-const KIND_BY_MIME = {
+const KIND_BY_MIME = new Map(Object.entries({
   'application/pdf': 'pdf',
   'application/msword': 'word',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'word',
@@ -35,12 +35,15 @@ const KIND_BY_MIME = {
   'application/x-7z-compressed': 'archive',
   'application/gzip': 'archive',
   'application/x-tar': 'archive',
-};
+}));
 
 // Son uzanti (kucuk harf). Uzanti yoksa '' ('.gitignore' ve 'dosya.' uzantisiz).
+// Adin sonundaki bosluk ve noktalar atilir: Windows 'a.exe ' ve 'a.exe.' dosyasini
+// 'a.exe' olarak acar.
 function extOf(name) {
   if (typeof name !== 'string') return '';
-  const base = name.slice(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
+  const tail = name.slice(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
+  const base = tail.replace(/[ .]+$/, '');
   const dot = base.lastIndexOf('.');
   if (dot <= 0 || dot === base.length - 1) return '';
   return base.slice(dot + 1).toLowerCase();
@@ -49,7 +52,7 @@ function extOf(name) {
 function kindFromMime(mime) {
   if (typeof mime !== 'string') return 'other';
   const m = mime.split(';')[0].trim().toLowerCase();
-  if (KIND_BY_MIME[m]) return KIND_BY_MIME[m];
+  if (KIND_BY_MIME.has(m)) return KIND_BY_MIME.get(m);
   if (m.startsWith('image/')) return 'image';
   if (m.startsWith('audio/')) return 'audio';
   if (m.startsWith('video/')) return 'video';
@@ -84,7 +87,7 @@ export function formatSize(bytes) {
 }
 
 export function percent(loaded, total) {
-  if (typeof loaded !== 'number' || typeof total !== 'number') return 0;
+  if (!Number.isFinite(loaded) || !Number.isFinite(total)) return 0;
   if (!(total > 0) || !(loaded > 0)) return 0;
   return Math.min(100, Math.round((loaded / total) * 100));
 }
