@@ -1,0 +1,125 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { uploadFile } from '../src/lib/upload.js';
+
+// Sahte XHR: gercek ag yok; testler olaylari elle tetikler.
+class FakeXHR {
+  static last = null;
+  constructor() {
+    FakeXHR.last = this;
+    this.headers = {};
+    this.upload = { onprogress: null };
+    this.aborted = false;
+    this.status = 0;
+    this.responseText = '';
+    this.onload = null;
+    this.onerror = null;
+    this.onabort = null;
+  }
+  open(method, url) { this.method = method; this.url = url; }
+  setRequestHeader(k, v) { this.headers[k] = v; }
+  send(body) { this.body = body; }
+  abort() { this.aborted = true; if (this.onabort) this.onabort(); }
+  respond(status, text) { this.status = status; this.responseText = text; this.onload(); }
+}
+
+const file = () => new Blob(['merhaba'], { type: 'text/plain' });
+const start = (opts = {}) => uploadFile(file(), { url: 'http://s/api/upload', token: 'T', XHR: FakeXHR, ...opts });
+
+test('reports real progress from upload.onprogress', () => {
+  const seen = [];
+  start({ onProgress: (p) => seen.push(p) }).promise.catch(() => {});
+  FakeXHR.last.upload.onprogress({ lengthComputable: true, loaded: 10, total: 40 });
+  FakeXHR.last.upload.onprogress({ lengthComputable: true, loaded: 40, total: 40 });
+  assert.deepEqual(seen, [{ loaded: 10, total: 40 }, { loaded: 40, total: 40 }]);
+});
+
+test('onProgress with lengthComputable false is ignored', () => {
+  const seen = [];
+  start({ onProgress: (p) => seen.push(p) }).promise.catch(() => {});
+  FakeXHR.last.upload.onprogress({ lengthComputable: false, loaded: 10, total: 0 });
+  assert.deepEqual(seen, []);
+});
+
+test('resolves with the parsed server response', async () => {
+  const { promise } = start();
+  const body = { url: '/uploads/a.pdf', fileName: 'a.pdf', fileType: 'application/pdf', fileSize: 7 };
+  FakeXHR.last.respond(200, JSON.stringify(body));
+  assert.deepEqual(await promise, body);
+});
+
+test('sends the bearer token and a FormData body', () => {
+  start().promise.catch(() => {});
+  const x = FakeXHR.last;
+  assert.equal(x.method, 'POST');
+  assert.equal(x.url, 'http://s/api/upload');
+  assert.equal(x.headers.Authorization, 'Bearer T');
+  assert.ok(x.body instanceof FormData);
+  assert.ok(x.body.get('file'));
+});
+
+test('no Authorization header without a token', () => {
+  start({ token: undefined }).promise.catch(() => {});
+  assert.equal('Authorization' in FakeXHR.last.headers, false);
+});
+
+test('maps 413 to the size message', async () => {
+  const { promise } = start();
+  FakeXHR.last.respond(413, JSON.stringify({ error: 'baska' }));
+  await assert.rejects(promise, { message: 'Dosya çok büyük (en çok 25 MB)' });
+});
+
+test('uses the server error text for other failures', async () => {
+  const { promise } = start();
+  FakeXHR.last.respond(400, JSON.stringify({ error: 'Dosya türü desteklenmiyor' }));
+  await assert.rejects(promise, { message: 'Dosya türü desteklenmiyor' });
+});
+
+test('falls back to a generic message and keeps the status', async () => {
+  const { promise } = start();
+  FakeXHR.last.respond(500, '{}');
+  await assert.rejects(promise, (e) => e.message === 'Yükleme başarısız' && e.status === 500);
+});
+
+test('maps a network error', async () => {
+  const { promise } = start();
+  FakeXHR.last.onerror();
+  await assert.rejects(promise, { message: 'Bağlantı koptu, tekrar dene' });
+});
+
+test('abort() rejects with code ABORTED and calls xhr.abort', async () => {
+  const { promise, abort } = start();
+  abort();
+  assert.equal(FakeXHR.last.aborted, true);
+  await assert.rejects(promise, (e) => e instanceof Error && e.code === 'ABORTED');
+});
+
+test('abort() rejects even if the xhr never fires onabort', async () => {
+  const { promise, abort } = start();
+  FakeXHR.last.abort = () => { FakeXHR.last.aborted = true; };
+  abort();
+  await assert.rejects(promise, { code: 'ABORTED' });
+});
+
+test('abort() after completion changes nothing', async () => {
+  const { promise, abort } = start();
+  FakeXHR.last.respond(200, '{"url":"/u/a"}');
+  const sonuc = await promise;
+  abort();
+  assert.equal(sonuc.url, '/u/a');
+});
+
+test('a non-json body is a failure not a crash', async () => {
+  const { promise } = start();
+  FakeXHR.last.respond(200, '<html>proxy hatasi</html>');
+  await assert.rejects(promise, { message: 'Yükleme başarısız' });
+  const b = start();
+  FakeXHR.last.respond(502, 'Bad Gateway');
+  await assert.rejects(b.promise, { message: 'Yükleme başarısız' });
+});
+
+test('a successful body that is not an object is a failure', async () => {
+  const { promise } = start();
+  FakeXHR.last.respond(200, 'null');
+  await assert.rejects(promise, { message: 'Yükleme başarısız' });
+});

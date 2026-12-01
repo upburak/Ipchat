@@ -1,0 +1,96 @@
+// Dosya gonderimi icin saf yardimcilar. Hicbiri firlatmaz: bozuk girdi
+// bos/guvenli bir sonuca doner (arayuz bir mesaj kartinda cokmesin).
+
+export const MAX_UPLOAD_BYTES = 26214400; // 25 MB (sunucudaki sinirla ayni)
+export const PROGRAM_NOTE = 'Program dosyası: tanıdığın biri göndermediyse açma.';
+export const MULTI_FILE_NOTE = 'Aynı anda bir dosya gönderilebilir; ilk dosya gönderildi.';
+const TOO_BIG = 'Dosya çok büyük (en çok 25 MB)';
+
+const EXT_KINDS = {
+  image: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'avif', 'heic'],
+  pdf: ['pdf'],
+  word: ['doc', 'docx', 'odt', 'rtf'],
+  excel: ['xls', 'xlsx', 'ods', 'csv'],
+  powerpoint: ['ppt', 'pptx', 'odp'],
+  text: ['txt', 'md', 'log'],
+  archive: ['zip', 'rar', '7z', 'tar', 'gz'],
+  audio: ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac'],
+  video: ['mp4', 'mov', 'avi', 'mkv', 'webm', 'wmv'],
+  program: ['exe', 'msi', 'bat', 'cmd', 'com', 'scr', 'ps1', 'vbs', 'vbe', 'js', 'jse', 'wsf', 'jar', 'lnk', 'reg'],
+};
+const KIND_BY_EXT = new Map();
+for (const [kind, exts] of Object.entries(EXT_KINDS)) for (const e of exts) KIND_BY_EXT.set(e, kind);
+
+const KIND_BY_MIME = {
+  'application/pdf': 'pdf',
+  'application/msword': 'word',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'word',
+  'application/vnd.ms-excel': 'excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'excel',
+  'application/vnd.ms-powerpoint': 'powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'powerpoint',
+  'text/plain': 'text',
+  'application/zip': 'archive',
+  'application/x-rar-compressed': 'archive',
+  'application/x-7z-compressed': 'archive',
+  'application/gzip': 'archive',
+  'application/x-tar': 'archive',
+};
+
+// Son uzanti (kucuk harf). Uzanti yoksa '' ('.gitignore' ve 'dosya.' uzantisiz).
+function extOf(name) {
+  if (typeof name !== 'string') return '';
+  const base = name.slice(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
+  const dot = base.lastIndexOf('.');
+  if (dot <= 0 || dot === base.length - 1) return '';
+  return base.slice(dot + 1).toLowerCase();
+}
+
+function kindFromMime(mime) {
+  if (typeof mime !== 'string') return 'other';
+  const m = mime.split(';')[0].trim().toLowerCase();
+  if (KIND_BY_MIME[m]) return KIND_BY_MIME[m];
+  if (m.startsWith('image/')) return 'image';
+  if (m.startsWith('audio/')) return 'audio';
+  if (m.startsWith('video/')) return 'video';
+  return 'other';
+}
+
+export function fileKind(name, mime) {
+  const fromExt = KIND_BY_EXT.get(extOf(name));
+  return fromExt || kindFromMime(mime);
+}
+
+export function fileExtLabel(name) {
+  return extOf(name).slice(0, 4).toUpperCase();
+}
+
+export function isProgramKind(kind) {
+  return kind === 'program';
+}
+
+export function formatSize(bytes) {
+  if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes < 0) return '';
+  if (bytes < 1024) return `${Math.floor(bytes)} B`;
+  const units = ['KB', 'MB', 'GB'];
+  let value = bytes / 1024;
+  let i = 0;
+  while (Math.round(value * 10) / 10 >= 1024 && i < units.length - 1) {
+    value /= 1024;
+    i += 1;
+  }
+  const rounded = Math.round(value * 10) / 10;
+  return `${String(rounded).replace('.', ',')} ${units[i]}`;
+}
+
+export function percent(loaded, total) {
+  if (typeof loaded !== 'number' || typeof total !== 'number') return 0;
+  if (!(total > 0) || !(loaded > 0)) return 0;
+  return Math.min(100, Math.round((loaded / total) * 100));
+}
+
+export function checkFile(file) {
+  const size = file && typeof file.size === 'number' ? file.size : 0;
+  if (size > MAX_UPLOAD_BYTES) return { ok: false, error: TOO_BIG };
+  return { ok: true };
+}

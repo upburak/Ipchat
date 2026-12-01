@@ -1,4 +1,5 @@
 import { useStore } from '../state/store.js';
+import { uploadFile } from './upload.js';
 
 async function request(pathname, { method = 'GET', body, auth = false, isForm = false } = {}) {
   const { serverUrl, token } = useStore.getState();
@@ -41,9 +42,15 @@ export const api = {
     return request(`/api/messages?${qs}`, { auth: true });
   },
 
-  upload: (file) => {
-    const form = new FormData();
-    form.append('file', file);
-    return request('/api/upload', { method: 'POST', body: form, auth: true, isForm: true });
+  // Imza geriye uyumlu: upload(file) hala bir Promise doner. Ilerleme icin ikinci
+  // arguman; iptal gerekiyorsa dogrudan uploadFile kullanilir (bkz. lib/upload.js).
+  upload: (file, onProgress) => {
+    const { serverUrl, token } = useStore.getState();
+    return uploadFile(file, { url: `${serverUrl}/api/upload`, token, onProgress }).promise.catch((err) => {
+      if (err && err.status === 401) {
+        useStore.getState().logout('Oturumun sonlandırıldı. Lütfen tekrar giriş yap.');
+      }
+      throw err;
+    });
   },
 };

@@ -1,0 +1,63 @@
+// Ilerlemeli dosya yukleyici (XMLHttpRequest). fetch yukleme ilerlemesi vermez.
+const TOO_BIG = 'Dosya çok büyük (en çok 25 MB)';
+const FAILED = 'Yükleme başarısız';
+
+function fail(message, extra) {
+  return Object.assign(new Error(message), extra);
+}
+
+export function uploadFile(file, { url, token, onProgress, XHR = XMLHttpRequest } = {}) {
+  const xhr = new XHR();
+  let settled = false;
+  let rejectOuter;
+
+  const promise = new Promise((resolve, reject) => {
+    rejectOuter = reject;
+    const done = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      fn(value);
+    };
+
+    xhr.open('POST', url);
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+    xhr.upload.onprogress = (e) => {
+      if (settled || !e || !e.lengthComputable || typeof onProgress !== 'function') return;
+      onProgress({ loaded: e.loaded, total: e.total });
+    };
+
+    xhr.onload = () => {
+      const status = xhr.status;
+      let data = null;
+      try { data = JSON.parse(xhr.responseText); } catch { /* govde JSON degil */ }
+      const isObject = data && typeof data === 'object';
+      if (status >= 200 && status < 300) {
+        if (isObject) return done(resolve, data);
+        return done(reject, fail(FAILED, { status }));
+      }
+      if (status === 413) return done(reject, fail(TOO_BIG, { status }));
+      const text = isObject && typeof data.error === 'string' && data.error ? data.error : FAILED;
+      return done(reject, fail(text, { status }));
+    };
+    xhr.onerror = () => done(reject, fail('Bağlantı koptu, tekrar dene'));
+    xhr.onabort = () => done(reject, fail('Yükleme iptal edildi', { code: 'ABORTED' }));
+
+    const form = new FormData();
+    form.append('file', file);
+    xhr.send(form);
+  });
+
+  return {
+    promise,
+    abort() {
+      if (settled) return;
+      try { xhr.abort(); } catch { /* yoksay */ }
+      // xhr onabort tetiklemese de belirsiz kalmasin.
+      if (!settled) {
+        settled = true;
+        rejectOuter(fail('Yükleme iptal edildi', { code: 'ABORTED' }));
+      }
+    },
+  };
+}
