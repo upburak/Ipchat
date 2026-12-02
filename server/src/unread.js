@@ -27,6 +27,7 @@ export function unreadCounts(userId) {
        LEFT JOIN read_state r
          ON r.user_id = ? AND r.kind = 'user' AND r.peer_id = m.sender_id
        WHERE m.recipient_type = 'user' AND m.recipient_id = ? AND m.sender_id != ?
+         AND m.kind = 'message'
          AND m.id > MAX(COALESCE(r.last_read_id, 0), ?)
        GROUP BY m.sender_id`
     )
@@ -42,6 +43,8 @@ export function unreadCounts(userId) {
        LEFT JOIN read_state r
          ON r.user_id = ? AND r.kind = 'group' AND r.peer_id = m.recipient_id
        WHERE m.recipient_type = 'group' AND m.sender_id != ?
+         AND m.kind = 'message'
+         AND m.id > gm.joined_message_id
          AND m.id > MAX(COALESCE(r.last_read_id, 0), ?)
        GROUP BY m.recipient_id`
     )
@@ -51,16 +54,21 @@ export function unreadCounts(userId) {
   return counts;
 }
 
-// Gruba üye ekler ve grubun o anki en yeni mesajını okunmuş işaretler;
-// böylece sonradan katılan kişi eski geçmişi okunmamış görmez.
+// Gruba üye ekler. Grubun o anki en yeni mesaj numarası hem joined_message_id olarak yazılır
+// (sonradan eklenen üye bundan eski mesajları hiç görmez: geçmiş, sayım) hem de okunmuş işaretlenir.
+// Yeni kurulan grupta bu numara 0'dır, yani ilk üyeler her şeyi görür.
 // group_members satırı eklemenin tek yolu bu olmalı.
 export function addGroupMember(groupId, userId) {
-  db.prepare('INSERT INTO group_members (group_id, user_id) VALUES (?, ?)').run(groupId, userId);
   const latest = db
     .prepare(
       `SELECT COALESCE(MAX(id), 0) AS m FROM messages WHERE recipient_type = 'group' AND recipient_id = ?`
     )
     .get(groupId).m;
+  db.prepare('INSERT INTO group_members (group_id, user_id, joined_message_id) VALUES (?, ?, ?)').run(
+    groupId,
+    userId,
+    latest
+  );
   db.prepare(
     `INSERT INTO read_state (user_id, kind, peer_id, last_read_id) VALUES (?, 'group', ?, ?)
      ON CONFLICT(user_id, kind, peer_id)

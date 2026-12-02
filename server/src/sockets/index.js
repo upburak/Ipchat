@@ -1,7 +1,7 @@
 import { verifySession } from '../auth.js';
 import { markOnline, markOffline } from './presence.js';
 import { registerChatHandlers } from './chat.js';
-import { registerGroupHandlers, joinExistingGroupRooms } from './groups.js';
+import { registerGroupHandlers, registerGroupManageHandlers, joinExistingGroupRooms } from './groups.js';
 
 export function attachSockets(io) {
   io.use((socket, next) => {
@@ -23,6 +23,7 @@ export function attachSockets(io) {
 
     registerChatHandlers(io, socket);
     registerGroupHandlers(io, socket);
+    registerGroupManageHandlers(io, socket);
 
     socket.on('disconnect', () => {
       const wentOffline = markOffline(socket.userId, socket.id);

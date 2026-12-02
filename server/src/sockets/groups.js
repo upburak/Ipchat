@@ -1,5 +1,9 @@
 import { db } from '../db.js';
 import { addGroupMember } from '../unread.js';
+import { addedText, renamedText } from '../group-text.js';
+
+export const GROUP_NAME_MAX = 60;
+export const ADD_MEMBERS_MAX = 100;
 
 export function joinExistingGroupRooms(socket) {
   const groups = db
@@ -63,5 +67,142 @@ export function registerGroupHandlers(io, socket) {
     io.to(`group:${groupId}`).emit('group:created', { ...group, members });
 
     ack?.({ group: { ...group, members } });
+  });
+}
+
+// Grubun bugünkü hâli: istemcinin listesi ve "Grup ayarları" penceresi için (GET /api/groups ile aynı üyeler).
+function groupWithMembers(groupId) {
+  const group = db.prepare('SELECT * FROM groups WHERE id = ?').get(groupId);
+  const members = db
+    .prepare(
+      `SELECT u.id, u.username FROM group_members gm
+       JOIN users u ON u.id = gm.user_id WHERE gm.group_id = ? AND u.status = 'active'`
+    )
+    .all(groupId);
+  return { group, members };
+}
+
+// Ortak denetim: grup var mı, oturum üye ya da yönetici mi, oluşturan ya da yönetici mi.
+// Yetki yalnızca burada (sunucuda) verilir; istemcideki gizleme kolaylık içindir.
+function authorize(socket, rawGroupId) {
+  const groupId = toId(rawGroupId);
+  if (!Number.isInteger(groupId) || groupId <= 0) return { error: 'Geçersiz grup' };
+  const group = db.prepare('SELECT id, created_by FROM groups WHERE id = ?').get(groupId);
+  if (!group) return { error: 'Grup bulunamadı' };
+  const actor = db.prepare("SELECT id, username, is_admin FROM users WHERE id = ? AND status = 'active'").get(socket.userId);
+  if (!actor) return { error: 'Bunun için yetkin yok' };
+  const isAdmin = actor.is_admin === 1;
+  const isMember = !!db.prepare('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?').get(groupId, actor.id);
+  if (!isMember && !isAdmin) return { error: 'Bu grubun üyesi değilsin' };
+  if (group.created_by !== actor.id && !isAdmin) return { error: 'Bunun için yetkin yok' };
+  return { groupId, actor };
+}
+
+function insertSystemMessage(actorId, groupId, body) {
+  const info = db
+    .prepare(
+      `INSERT INTO messages (sender_id, recipient_type, recipient_id, body, kind)
+       VALUES (?, 'group', ?, ?, 'system')`
+    )
+    .run(actorId, groupId, body);
+  return Number(info.lastInsertRowid);
+}
+
+export function registerGroupManageHandlers(io, socket) {
+  socket.on('group:rename', (payload, ack) => {
+    const reply = typeof ack === 'function' ? ack : () => {};
+    try {
+      const auth = authorize(socket, payload?.groupId);
+      if (auth.error) return reply({ error: auth.error });
+      const raw = payload?.name;
+      if (typeof raw !== 'string') return reply({ error: 'Grup adı gerekli' });
+      const name = raw.trim();
+      if (!name) return reply({ error: 'Grup adı boş olamaz' });
+      if ([...name].length > GROUP_NAME_MAX) return reply({ error: `Grup adı en çok ${GROUP_NAME_MAX} karakter olabilir` });
+
+      const current = db.prepare('SELECT name FROM groups WHERE id = ?').get(auth.groupId);
+      if (current.name === name) {
+        // Değişiklik yok: bilgi satırı ve yayın yok.
+        return reply({ ok: true, ...groupWithMembers(auth.groupId), message: null });
+      }
+
+      let messageId;
+      db.exec('BEGIN');
+      try {
+        db.prepare('UPDATE groups SET name = ? WHERE id = ?').run(name, auth.groupId);
+        messageId = insertSystemMessage(auth.actor.id, auth.groupId, renamedText(auth.actor.username, name));
+        db.exec('COMMIT');
+      } catch {
+        db.exec('ROLLBACK');
+        return reply({ error: 'Grup adı değiştirilemedi' });
+      }
+
+      const state = groupWithMembers(auth.groupId);
+      const message = db.prepare('SELECT * FROM messages WHERE id = ?').get(messageId);
+      const room = `group:${auth.groupId}`;
+      io.to(room).emit('group:updated', state);
+      io.to(room).emit('message:new', message);
+      reply({ ok: true, ...state, message });
+    } catch {
+      reply({ error: 'Grup adı değiştirilemedi' });
+    }
+  });
+
+  socket.on('group:addMembers', (payload, ack) => {
+    const reply = typeof ack === 'function' ? ack : () => {};
+    try {
+      const auth = authorize(socket, payload?.groupId);
+      if (auth.error) return reply({ error: auth.error });
+      const userIds = payload?.userIds;
+      if (!Array.isArray(userIds) || userIds.length === 0) return reply({ error: 'Eklenecek kişi seçilmedi' });
+      if (userIds.length > ADD_MEMBERS_MAX) return reply({ error: `Bir seferde en çok ${ADD_MEMBERS_MAX} kişi eklenebilir` });
+      const requested = [...new Set(userIds.map(toId))];
+      if (!requested.every((id) => Number.isInteger(id) && id > 0)) {
+        return reply({ error: 'Geçersiz veya onaylı olmayan kişi var' });
+      }
+      const placeholders = requested.map(() => '?').join(',');
+      const active = db
+        .prepare(`SELECT id, username FROM users WHERE status = 'active' AND id IN (${placeholders})`)
+        .all(...requested);
+      if (active.length !== requested.length) return reply({ error: 'Geçersiz veya onaylı olmayan kişi var' });
+      const nameById = new Map(active.map((u) => [u.id, u.username]));
+      const existing = new Set(
+        db.prepare('SELECT user_id FROM group_members WHERE group_id = ?').all(auth.groupId).map((r) => r.user_id)
+      );
+      // İstek sırası korunur; zaten üye olanlar sessizce atlanır.
+      const added = requested.filter((id) => !existing.has(id)).map((id) => ({ id, username: nameById.get(id) }));
+      if (added.length === 0) return reply({ ok: true, ...groupWithMembers(auth.groupId), added: [], message: null });
+
+      let messageId;
+      db.exec('BEGIN');
+      try {
+        // Önce üyeler: joined_message_id = şu anki en büyük grup mesajı. Bilgi satırı ondan sonra
+        // yazılır, yani daha büyük numara alır ve yeni üye onu görür; eski mesajları görmez.
+        for (const u of added) addGroupMember(auth.groupId, u.id);
+        messageId = insertSystemMessage(
+          auth.actor.id,
+          auth.groupId,
+          addedText(auth.actor.username, added.map((u) => u.username))
+        );
+        db.exec('COMMIT');
+      } catch {
+        db.exec('ROLLBACK');
+        return reply({ error: 'Kişiler gruba eklenemedi' });
+      }
+
+      const state = groupWithMembers(auth.groupId);
+      const message = db.prepare('SELECT * FROM messages WHERE id = ?').get(messageId);
+      const room = `group:${auth.groupId}`;
+      // Eski üyelere güncel üye listesi; yeni üyeler odaya katılır ve grubu listelerine alır.
+      io.to(room).emit('group:updated', state);
+      for (const u of added) {
+        io.in(`user:${u.id}`).socketsJoin(room);
+        io.to(`user:${u.id}`).emit('group:created', { ...state.group, members: state.members });
+      }
+      io.to(room).emit('message:new', message);
+      reply({ ok: true, ...state, added, message });
+    } catch {
+      reply({ error: 'Kişiler gruba eklenemedi' });
+    }
   });
 }

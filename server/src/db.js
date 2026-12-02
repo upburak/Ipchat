@@ -44,6 +44,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS group_members (
     group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    joined_message_id INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (group_id, user_id)
   );
 
@@ -57,6 +58,7 @@ db.exec(`
     file_name TEXT,
     file_type TEXT,
     file_size INTEGER,
+    kind TEXT NOT NULL DEFAULT 'message' CHECK (kind IN ('message', 'system')),
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
 

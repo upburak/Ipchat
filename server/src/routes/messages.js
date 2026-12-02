@@ -36,17 +36,19 @@ messagesRouter.get('/messages', (req, res) => {
   let rows;
   if (withGroup) {
     const member = db
-      .prepare('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?')
+      .prepare('SELECT joined_message_id FROM group_members WHERE group_id = ? AND user_id = ?')
       .get(withGroup, req.user.id);
     if (!member) return res.status(403).json({ error: 'Bu grubun üyesi değilsin' });
+    // Sonradan eklenen üye, eklendiği andan önceki mesajları görmez (tasarım 2026-12-02 §2).
     rows = db
       .prepare(
         `SELECT * FROM messages
          WHERE recipient_type = 'group' AND recipient_id = ?
+           AND id > ?
            AND (? IS NULL OR id < ?)
          ORDER BY id DESC LIMIT ?`
       )
-      .all(withGroup, before ?? null, before ?? null, Number(limit));
+      .all(withGroup, member.joined_message_id, before ?? null, before ?? null, Number(limit));
   } else if (withUser) {
     rows = db
       .prepare(
