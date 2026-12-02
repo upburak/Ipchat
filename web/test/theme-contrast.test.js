@@ -19,7 +19,7 @@ const html = readFileSync(join(here, '../index.html'), 'utf8');
 const REQUIRED = [
   'bg', 'surface', 'surface-raised', 'border', 'text', 'muted', 'accent', 'accent-hover',
   'accent-soft', 'on-accent', 'own-bubble', 'own-text', 'own-time', 'danger', 'danger-bg',
-  'danger-bg-hover', 'danger-border', 'online', 'offline', 'unread', 'badge-bg', 'badge-fg',
+  'danger-bg-hover', 'danger-border', 'online', 'offline', 'offline-ring', 'unread', 'badge-bg', 'badge-fg',
   'chip-ok-bg', 'chip-ok-fg', 'chip-wait-bg', 'chip-wait-fg', 'chip-off-bg', 'chip-off-fg',
   'scrim', 'edge-light', 'avatar-fg',
   // Gorevin ekledigi belirtecler
@@ -36,6 +36,9 @@ const PAIRS = [
   ['own-text', 'own-bubble', 4.5], ['own-time', 'own-bubble', 4.5],
   ['danger', 'surface', 4.5], ['danger', 'bg', 4.5], ['danger', 'danger-bg', 4.5], ['danger', 'danger-bg-hover', 4.5],
   ['online', 'surface', 4.5],
+  // Durum noktasi (kisi listesi): dolu cevrimici nokta ve cevrimdisi halka satirin her zemininde (normal, uzerine gelince, secili)
+  ['online', 'hover', 3], ['online', 'accent-soft', 3],
+  ['offline-ring', 'surface', 3], ['offline-ring', 'hover', 3], ['offline-ring', 'accent-soft', 3],
   ['badge-fg', 'badge-bg', 4.5],
   ['chip-ok-fg', 'chip-ok-bg', 4.5], ['chip-wait-fg', 'chip-wait-bg', 4.5], ['chip-off-fg', 'chip-off-bg', 4.5],
   ['text', 'accent-soft', 4.5], ['muted', 'accent-soft', 4.5],

@@ -42,6 +42,7 @@
   --danger-border: #5a2a2e;
   --online: #34d399;
   --offline: #3a4a5b;
+  --offline-ring: #7f93a6;
   --unread: #f87171;
   --badge-bg: #f87171;
   --badge-fg: #2a0b0b;
@@ -97,6 +98,7 @@
   --danger-border: #e3b0ab;
   --online: #127555;
   --offline: #a7b4c1;
+  --offline-ring: #5f7080;
   --unread: #d0342c;
   --badge-bg: #c0322a;
   --badge-fg: #fff8f7;
@@ -499,6 +501,7 @@ input[type='checkbox'] {
 }
 
 .contact-item {
+  --dot-gap: var(--surface);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -541,10 +544,12 @@ input[type='checkbox'] {
 }
 
 .contact-item:hover {
+  --dot-gap: var(--hover);
   background: var(--hover);
 }
 
 .contact-item.active {
+  --dot-gap: var(--accent-soft);
   background: var(--accent-soft);
 }
 
@@ -570,20 +575,24 @@ input[type='checkbox'] {
 
 .avatar .status-dot {
   position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: 10px;
-  height: 10px;
+  right: -3px;
+  bottom: -3px;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  border: 2px solid var(--surface);
+  /* Dis halka: noktayi avatardan ayirir (satirin o anki zemin rengi) */
+  box-shadow: 0 0 0 2px var(--dot-gap, var(--surface));
 }
 
+/* Cevrimici: dolu nokta. Cevrimdisi: ici bos halka (sekil de farkli, yalniz renge bagli degil) */
 .status-dot.online {
   background: var(--online);
 }
 
 .status-dot.offline {
-  background: var(--offline);
+  background: var(--dot-gap, var(--surface));
+  border: 2px solid var(--offline-ring);
 }
 
 .main {

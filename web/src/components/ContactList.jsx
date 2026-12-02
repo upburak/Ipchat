@@ -40,7 +40,12 @@ export default function ContactList({ onPick } = {}) {
           >
             <span className="avatar" style={{ background: avatarColor(c.username) }}>
               {initial(c.username)}
-              <span className={`status-dot ${c.online ? 'online' : 'offline'}`} />
+              <span
+                className={`status-dot ${c.online ? 'online' : 'offline'}`}
+                role="img"
+                aria-label={c.online ? 'Çevrimiçi' : 'Çevrimdışı'}
+                title={c.online ? 'Çevrimiçi' : 'Çevrimdışı'}
+              />
             </span>
             <span className="contact-name">{c.username}</span>
             {unread[`user:${c.id}`] > 0 && <span className="unread-dot" />}
