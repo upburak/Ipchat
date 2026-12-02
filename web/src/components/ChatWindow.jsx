@@ -22,14 +22,15 @@ import { downloadUrl, viewerLabel } from '../lib/viewer.js';
 import { identityOf, isUploadBusy, noticeFor, shouldSendAfterUpload } from '../lib/upload-guard.js';
 import {
   addNotice,
-  cancelQueue,
   createQueue,
   notSentNotice,
   notStartedCount,
   planQueue,
   queueLabel,
+  queueStep,
   rejectedNotice,
   shortName,
+  shouldAcceptCancel,
   showQueueHint,
   takeNext,
 } from '../lib/upload-queue.js';
@@ -94,8 +95,9 @@ export default function ChatWindow() {
   const bottomRef = useRef(null);
   const fileInputRef = useRef(null);
   const activeUpload = useRef(null); // { id, abort }: o an yuklenen dosya
-  const activeQueue = useRef(null); // { cancelled, abort }: suren sira (bu pencerede baslatilan)
+  const activeQueue = useRef(null); // { abort }: suren sira (bu pencerede baslatilan); abort = o anki dosya
   const uploadSeq = useRef(0);
+  const lastCancel = useRef(null); // { id, at }: cift tiklama siradakini iptal etmesin
   const noticeSeq = useRef(0);
   const noticeTimers = useRef(new Set());
   const waiters = useRef(new Set()); // { timer, resolve }
@@ -284,7 +286,7 @@ export default function ChatWindow() {
     const conversation = { type: activeConversation.type, id: activeConversation.id, key };
     const startIdentity = currentIdentity();
     const socket = getSocket();
-    const ctl = { cancelled: false, abort: null };
+    const ctl = { abort: null };
     activeQueue.current = ctl;
     // Mesgul isareti sira boyunca durur: pencere kapanip acilsa da yazma alani kilitli kalir.
     const flight = { id: ++flightSeq, ...startIdentity };
@@ -292,8 +294,6 @@ export default function ChatWindow() {
     let queue = createQueue(files);
     try {
       for (;;) {
-        // Iptal: o anki dosya ve siradakiler sessizce durur.
-        if (ctl.cancelled) break;
         // Sohbetten cikildi ya da oturum degisti: baslamamis dosyalar gonderilmez; ayni oturum
         // sohbete donunce kac dosyanin gitmedigi soylenir (baska kullaniciya asla).
         if (!mounted.current || !shouldSendAfterUpload(startIdentity, currentIdentity())) {
@@ -305,12 +305,11 @@ export default function ChatWindow() {
         queue = next.queue;
         if (!next.item) break;
         const outcome = await uploadOne(next.item, { ctl, socket, startIdentity, conversation, multi });
-        if (outcome === 'aborted') queue = cancelQueue(queue);
-        // Baglanti koptu: kalanlar yuklenmez (sunucuda yetim dosya birakmasin), ayni oturuma soylenir.
-        // Dosyanin kendi yukleme hatasinda ('failed') sira devam eder.
-        if (outcome === 'disconnected') {
-          const left = notStartedCount(queue);
-          if (left > 0) deliverNotice({ type: 'info', text: notSentNotice(left, 'connection'), ...startIdentity });
+        // Iptal yalnizca o dosyayi durdurur (sessiz), yukleme hatasinda da sira surer; yalnizca
+        // baglanti koparsa kalanlar yuklenmez (yetim dosya birakmasin) ve ayni oturuma soylenir.
+        const step = queueStep(queue, outcome);
+        if (step.stop) {
+          if (step.notSent > 0) deliverNotice({ type: 'info', text: notSentNotice(step.notSent, step.reason), ...startIdentity });
           break;
         }
       }
@@ -338,12 +337,15 @@ export default function ChatWindow() {
     });
   }
 
-  function cancelUpload() {
-    const ctl = activeQueue.current;
-    if (ctl) {
-      ctl.cancelled = true;
-      ctl.abort?.();
-    } else activeUpload.current?.abort();
+  // Iptal yalnizca o an yuklenen dosyayi durdurur; sira siradaki dosyayla surer (karar: kullanici,
+  // 2 Aralik, gercek denemeden sonra).
+  function cancelUpload(id) {
+    const current = activeUpload.current;
+    if (!current || current.id !== id) return; // kart eski dosyayi gosteriyorsa yeni dosyaya dokunma
+    const now = Date.now();
+    if (!shouldAcceptCancel(lastCancel.current, id, now)) return;
+    lastCancel.current = { id, at: now };
+    current.abort();
   }
 
   return (
@@ -455,7 +457,7 @@ export default function ChatWindow() {
                 </span>
                 <span className="file-size">{formatSize(upload.size)}</span>
               </span>
-              <button type="button" className="upload-cancel" onClick={cancelUpload} disabled={Boolean(upload.url)}>
+              <button type="button" className="upload-cancel" onClick={() => cancelUpload(upload.id)} disabled={Boolean(upload.url)}>
                 İptal
               </button>
             </div>

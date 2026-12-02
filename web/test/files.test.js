@@ -8,7 +8,7 @@ import {
 test('sabit metinler ve sinir birebir', () => {
   assert.equal(MAX_UPLOAD_BYTES, 26214400);
   assert.equal(PROGRAM_NOTE, 'Program dosyası: tanıdığın biri göndermediyse açma.');
-  assert.equal(QUEUE_HINT, 'Birden fazla dosya seçtin; dosyalar sırayla gönderilir. İptal, sıradakileri de durdurur.');
+  assert.equal(QUEUE_HINT, 'Birden fazla dosya seçtin; dosyalar sırayla gönderilir. İptal yalnızca gönderilen dosyayı durdurur.');
 });
 
 test('formatSize Turkce ondalik virgul ve 1024 tabani kullanir', () => {

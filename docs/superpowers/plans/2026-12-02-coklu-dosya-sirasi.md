@@ -4,7 +4,7 @@
 
 ### Task 1: Sıra mantığı (saf) ve arayüz
 
-**Files:** Create `web/src/lib/upload-queue.js`, `web/test/upload-queue.test.js`; Modify `web/src/lib/files.js` (`MULTI_FILE_NOTE` kalkar, yerine `QUEUE_HINT = 'Birden fazla dosya seçtin; dosyalar sırayla gönderilir. İptal, sıradakileri de durdurur.'`), `web/test/files.test.js`, `web/src/components/ChatWindow.jsx`, `web/src/style.css`, `web/test/theme-contrast.test.js` (yalnızca yeni belirteç/çift gerekirse).
+**Files:** Create `web/src/lib/upload-queue.js`, `web/test/upload-queue.test.js`; Modify `web/src/lib/files.js` (`MULTI_FILE_NOTE` kalkar, yerine `QUEUE_HINT = 'Birden fazla dosya seçtin; dosyalar sırayla gönderilir. İptal yalnızca gönderilen dosyayı durdurur.'`), `web/test/files.test.js`, `web/src/components/ChatWindow.jsx`, `web/src/style.css`, `web/test/theme-contrast.test.js` (yalnızca yeni belirteç/çift gerekirse).
 
 **Saf modül `upload-queue.js` (asla fırlatmaz, testli):** `planQueue(files, { checkFile }) -> { accepted: File[], rejected: [{ name, error }] }` (seçilme sırası korunur; 25 MB üstü `rejected`), `queueLabel(index, total) -> '2/3'` (total < 2 ise `''`), `showQueueHint(total) -> boolean` (total >= 2). Gerekirse sıra durumu için küçük bir saf indirgeyici (başlat, sıradakine geç, iptalde sırayı boşalt, kimlik değişince düşür; kaç dosya gönderilmedi sayısı).
 

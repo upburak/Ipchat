@@ -6,12 +6,13 @@ import {
   showQueueHint,
   createQueue,
   takeNext,
-  cancelQueue,
   notStartedCount,
   notSentNotice,
   rejectedNotice,
   shortName,
   addNotice,
+  queueStep,
+  shouldAcceptCancel,
 } from '../src/lib/upload-queue.js';
 import { checkFile, MAX_UPLOAD_BYTES } from '../src/lib/files.js';
 
@@ -90,23 +91,15 @@ test('sira: saf; onceki durum degismez', () => {
   const q = createQueue([f('a'), f('b')]);
   const snapshot = JSON.stringify(q);
   takeNext(q);
-  cancelQueue(q);
+  queueStep(q, 'disconnected');
   assert.equal(JSON.stringify(q), snapshot);
-});
-
-test('sira: iptal sonrasi hicbir dosya baslamaz, baslamamis sayisi korunur', () => {
-  let q = createQueue([f('a'), f('b'), f('c')]);
-  q = takeNext(q).queue;
-  q = cancelQueue(q);
-  assert.equal(takeNext(q).item, null);
-  assert.equal(notStartedCount(q), 2);
 });
 
 test('sira: bozuk girdide firlatmaz', () => {
   for (const bad of [null, undefined, 5, {}, { files: 'x', next: 'y' }]) {
     assert.equal(takeNext(bad).item, null, JSON.stringify(bad));
     assert.equal(notStartedCount(bad), 0, JSON.stringify(bad));
-    assert.doesNotThrow(() => cancelQueue(bad));
+    assert.doesNotThrow(() => queueStep(bad, 'disconnected'));
   }
   assert.equal(notStartedCount(createQueue(null)), 0);
 });
@@ -181,4 +174,52 @@ test('addNotice: ayni tur+metin ust uste dizilmez (eskisi kalkar, yenisi sona), 
   assert.deepEqual(addNotice(null, b, 3), [b]);
   assert.deepEqual(addNotice([a], null, 3), [a]);
   assert.deepEqual(addNotice([a], { id: 5, type: 'info', text: '' }, 3), [a]);
+});
+
+test('queueStep: Iptal yalnizca o anki dosyayi durdurur, sira surer (karar 2 Aralik)', () => {
+  let q = createQueue([f('a'), f('b'), f('c')]);
+  q = takeNext(q).queue; // a basladi
+  assert.deepEqual(queueStep(q, 'aborted'), { stop: false, notSent: 0, reason: '' });
+  // sonraki dosya gercekten verilir
+  const n = takeNext(q);
+  assert.equal(n.item.position, 2);
+  assert.equal(n.item.total, 3);
+});
+
+test('queueStep: basari, yukleme hatasi ve oturum degisimi siradakine gecer', () => {
+  let q = createQueue([f('a'), f('b')]);
+  q = takeNext(q).queue;
+  for (const outcome of ['ok', 'failed', 'session']) {
+    assert.deepEqual(queueStep(q, outcome), { stop: false, notSent: 0, reason: '' }, outcome);
+  }
+});
+
+test('queueStep: baglanti koptu sirayi durdurur, baslamamis sayisi ve neden doner', () => {
+  let q = createQueue([f('a'), f('b'), f('c')]);
+  q = takeNext(q).queue;
+  assert.deepEqual(queueStep(q, 'disconnected'), { stop: true, notSent: 2, reason: 'connection' });
+  // son dosyada koparsa soylenecek dosya yok
+  let last = createQueue([f('a')]);
+  last = takeNext(last).queue;
+  assert.deepEqual(queueStep(last, 'disconnected'), { stop: true, notSent: 0, reason: 'connection' });
+});
+
+test('queueStep: bozuk girdide firlatmaz', () => {
+  assert.deepEqual(queueStep(null, 'aborted'), { stop: false, notSent: 0, reason: '' });
+  assert.deepEqual(queueStep(null, 'disconnected'), { stop: true, notSent: 0, reason: 'connection' });
+  assert.deepEqual(queueStep(createQueue([f('a')]), 'bilinmeyen'), { stop: false, notSent: 0, reason: '' });
+});
+
+test('shouldAcceptCancel: cift tiklamanin ikinci tiklamasi siradaki dosyayi iptal etmez', () => {
+  assert.equal(shouldAcceptCancel(null, 2, 1000), true);
+  // dosya 1 iptal edildi (t=1000); 200 ms sonra dosya 2 icin gelen tiklama yok sayilir
+  assert.equal(shouldAcceptCancel({ id: 1, at: 1000 }, 2, 1200), false);
+  assert.equal(shouldAcceptCancel({ id: 1, at: 1000 }, 2, 1499), false);
+  // 500 ms sonra bilinçli iptal kabul
+  assert.equal(shouldAcceptCancel({ id: 1, at: 1000 }, 2, 1500), true);
+  // ayni dosya icin tekrar: zararsiz, kabul
+  assert.equal(shouldAcceptCancel({ id: 2, at: 1000 }, 2, 1100), true);
+  // bozuk girdi
+  assert.equal(shouldAcceptCancel({ id: 1, at: 'x' }, 2, 1100), true);
+  assert.equal(shouldAcceptCancel({ id: 1, at: 1000 }, 2, NaN), true);
 });
