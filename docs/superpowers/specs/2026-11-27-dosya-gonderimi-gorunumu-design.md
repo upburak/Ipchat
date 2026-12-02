@@ -90,6 +90,13 @@ Kullanıcı 0.6.2'yi gerçek Windows'ta denedi: *"görsel fotoğraf ya da resim 
 - **Bağlantı koparsa** (soket yok ya da onay zaman aşımı) sıra durur; kalan dosyalar yüklenmez ve "N dosya gönderilmedi (bağlantı koptu)." denir. Dosya yüklemesinin kendi hatasında sıra devam eder.
 - Reddedilen dosyaların hata satırı en çok 3 ad sayar, kalanı "ve N dosya daha" der; aynı bilgi satırı üst üste dizilmez.
 
+### 7.9 Gerçek denemeden ikinci tur: sürükle-bırak ve Hesaplar ekranı (kullanıcı, 2 Aralık 2026)
+
+Kullanıcı 0.6.3'ü Windows'ta denedi: *"konuşma penceresi açık iken dosyayı ataç yerine sürükleme bırakma ile gönderemiyorum. bu ciddi bir ihtiyaç."* ve *"sunucu tarafında hesaplar açıkken kullanıcı ismine tıklansa da konuşma penceresi açılmıyor. ya hesaplar penceresi konuşma listesini göstermesin ya da kişiye tıklanırsa otomatik kapansın."* Aynı denemede: Türkçe karakterli dosya adı sorunsuz çıktı (kullanıcının sözü); "!" işareti yerel ağda dosyalar çok hızlı gittiği için görülemedi (beklenen, işlem gerekmedi).
+
+- **Sürükle-bırak:** önceki ölçümler sahte (`DataTransfer` yollayan) olaylarla yapılmıştı; gerçek (işletim sistemi) sürüklemesi ölçülmedi. Bu tur gerçek sürükleme CDP `Input.dispatchDragEvent` ile ölçülür. Kural: açık bir sohbet varken pencerenin **herhangi bir yerine** (mesaj listesi, başlık, yazı alanı, kenar çubuğu dahil) bırakılan dosya o sohbete gönderilir (aynı sıra, aynı kontroller); sürükleme sürerken "Dosyayı buraya bırak" ipucu titremeden görünür. Pencerede dosya bırakmak hiçbir koşulda sayfayı dosyaya yönlendirmemelidir. Açık sohbet yokken ya da Hesaplar açıkken bırakılırsa dosya gönderilmez ve bir bilgi satırı çıkar: "Dosya göndermek için önce bir sohbet aç." (yeni metin, onay bekler).
+- **Hesaplar ekranı:** Hesaplar açıkken kenar çubuğunda bir kişiye ya da gruba tıklamak Hesaplar'ı kapatır ve o sohbeti açar (aynı kişiye zaten açık sohbetteyken tıklamak da). Bildirime tıklayarak sohbet açılması da Hesaplar'ı kapatır.
+
 ## 8. Builder'a bırakılanlar
 
 İkon çizimleri (sade satır içi SVG'ler), kartın CSS'i (tema belirteçlerinden, gerekirse yeni belirteç tema testine eklenerek), `xhr` sarmalayıcısının biçimi (saf, test edilebilir parçalar ayrı: `formatSize`, `fileKind`, yüzde hesabı), 600 ms en az görünürlüğün uygulanışı, sunucuda `file_size` göçü ve yol güvenliği testleri, Playwright ile ekran ölçümü (yükleme kartı, dosya kartları, hata).
