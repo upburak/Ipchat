@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store.js';
 import { api } from '../lib/api.js';
 import { getSocket } from '../lib/socket.js';
@@ -20,6 +20,8 @@ import QueueHint from './QueueHint.jsx';
 import ImageViewer from './ImageViewer.jsx';
 import ForwardDialog from './ForwardDialog.jsx';
 import GroupSettingsDialog from './GroupSettingsDialog.jsx';
+import EmojiPicker from './EmojiPicker.jsx';
+import { insertAtCursor, pushRecent, readRecent, writeRecent } from '../lib/emoji.js';
 import { isSystemMessage, shouldApplyHistory } from '../lib/messages.js';
 import { canForward, forwardFailedNotice, forwardLabel, forwardNotice } from '../lib/forward.js';
 import { downloadUrl, viewerLabel } from '../lib/viewer.js';
@@ -99,7 +101,10 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   const [viewer, setViewer] = useState(null); // { src, name, href, trigger }
   const [forward, setForward] = useState(null); // { file: { url, fileName, fileType }, trigger, identity }
   const [settings, setSettings] = useState(null); // { groupId, trigger }: Grup ayarlari penceresi
+  const [emojiOpen, setEmojiOpen] = useState(false);
   const composerRef = useRef(null);
+  const emojiBtnRef = useRef(null);
+  const pendingCaret = useRef(null); // emoji eklendikten sonra imlecin gidecegi yer
   const bottomRef = useRef(null);
   const fileInputRef = useRef(null);
   const activeUpload = useRef(null); // { id, abort }: o an yuklenen dosya
@@ -113,6 +118,26 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   // Pencere yeniden acildiginda arka planda suren yukleme de yazma alanini kilitler.
   const backgroundBusy = isUploadBusy(uploadInFlight, identityOf({ token, currentUser }));
   const uploading = upload !== null || backgroundBusy;
+
+  // Emoji eklenince imlec emojinin arkasina gelir (odak yerinden oynamaz).
+  useLayoutEffect(() => {
+    const caret = pendingCaret.current;
+    if (caret === null) return;
+    pendingCaret.current = null;
+    try {
+      composerRef.current?.setSelectionRange(caret, caret);
+    } catch {
+      // eski tarayici: imlec sonda kalir
+    }
+  }, [text]);
+
+  // Yazi kutusu kilitlenince (yukleme basladi) ya da sohbet degisince emoji paneli kapanir.
+  useEffect(() => {
+    if (uploading) setEmojiOpen(false);
+  }, [uploading]);
+  useEffect(() => {
+    setEmojiOpen(false);
+  }, [key]);
 
   useEffect(() => {
     mounted.current = true;
@@ -282,6 +307,33 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
       // Oturum degistiyse (cikis, baska hesap) gonderilmez ve yeni kisiye bir sey gosterilmez.
       if (err?.code === SESSION_CHANGED || !shouldSendAfterUpload(identity, currentIdentity())) return;
       notify({ type: 'error', text: forwardFailedNotice(file.fileName, err?.message), ...identity });
+    }
+  }
+
+  // Emoji imlecin oldugu yere (secili yazinin yerine) girer; panel acik kalir.
+  function insertEmoji(char) {
+    const input = composerRef.current;
+    if (!input || input.disabled) return;
+    const { text: next, caret } = insertAtCursor(input.value, input.selectionStart, input.selectionEnd, char);
+    pendingCaret.current = caret;
+    setText(next);
+    writeRecent(pushRecent(readRecent(), char));
+  }
+
+  // Esc ve emoji dugmesi odagi yazi kutusuna geri verir; disari tiklamada odak yalnizca hicbir
+  // yere gitmediyse (bos alana tiklandiysa) yazi kutusuna doner, tiklanan ogeden calinmaz.
+  function closeEmoji(reason) {
+    setEmojiOpen(false);
+    const focusComposer = () => {
+      const input = composerRef.current;
+      if (input && !input.disabled) input.focus();
+    };
+    if (reason === 'escape' || reason === 'toggle') focusComposer();
+    else if (reason === 'outside') {
+      setTimeout(() => {
+        const a = document.activeElement;
+        if (!a || a === document.body) focusComposer();
+      }, 0);
     }
   }
 
@@ -643,6 +695,8 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
         </div>
       )}
 
+      {emojiOpen && <EmojiPicker anchorRef={emojiBtnRef} inputRef={composerRef} onPick={insertEmoji} onClose={closeEmoji} />}
+
       <form className="composer" onSubmit={handleSubmit}>
         <label className={`attach-btn${uploading ? ' disabled' : ''}`}>
           📎
@@ -660,6 +714,24 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
             }}
           />
         </label>
+        <button
+          ref={emojiBtnRef}
+          type="button"
+          className="emoji-btn"
+          aria-label="Emoji ekle"
+          title="Emoji"
+          aria-haspopup="dialog"
+          aria-expanded={emojiOpen}
+          disabled={uploading}
+          onClick={() => (emojiOpen ? closeEmoji('toggle') : setEmojiOpen(true))}
+        >
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+            <circle cx="10" cy="10" r="7.6" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <circle cx="7.4" cy="8.2" r="1" fill="currentColor" />
+            <circle cx="12.6" cy="8.2" r="1" fill="currentColor" />
+            <path d="M6.8 11.6a3.8 3.8 0 0 0 6.4 0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+        </button>
         <input
           ref={composerRef}
           aria-label="Mesaj"

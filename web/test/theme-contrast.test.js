@@ -61,6 +61,12 @@ const PAIRS = [
   // uzerine gelince hover; iletme penceresi satirlari liste (surface) ve hover zemininde
   ['accent', 'bg', 4.5], ['accent', 'hover', 4.5], ['input-border', 'bg', 3],
   ['text', 'surface', 4.5], ['muted', 'surface', 4.5], ['text', 'hover', 4.5], ['muted', 'surface-raised', 4.5],
+  // Emoji secici: dugme (yazma alaninda, surface) ikonu ve kenari, uzerine gelince ve acikken;
+  // panel (surface-raised) yazilari, kenari (panelin altindaki bg/surface ve icindeki arama kutusu),
+  // arama yer tutucusu, secili sekme (accent-soft) alt cizgisi, odak halkasi, uzerine gelinen hucre
+  ['muted', 'surface', 4.5], ['input-border', 'surface', 3], ['text', 'hover', 4.5], ['accent', 'accent-soft', 4.5],
+  ['text', 'surface-raised', 4.5], ['muted', 'surface-raised', 4.5], ['input-border', 'surface-raised', 3],
+  ['input-border', 'bg', 3], ['placeholder', 'input-bg', 4.5], ['accent', 'surface-raised', 4.5], ['accent', 'hover', 3],
 ];
 
 // ---------------------------------------------------------------- ayristirma
