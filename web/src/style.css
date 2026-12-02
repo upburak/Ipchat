@@ -623,10 +623,83 @@ input[type='checkbox'] {
 
 /* Yukleme karti: kendi mesaj balonu gibi sagda */
 .upload-card {
+  position: relative; /* sira baloncugu karta gore konumlanir */
   display: flex;
   flex-direction: column;
   gap: 8px;
   width: 280px;
+}
+
+/* Ad satiri: [1/3] ad… [!] */
+.upload-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.upload-name-row .file-name {
+  min-width: 0;
+}
+
+.upload-position {
+  flex: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--own-time);
+}
+
+/* Unlem isareti: birden cok dosya secildiginde sirayla gonderim bilgisi */
+.queue-hint-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent);
+  cursor: help;
+}
+
+.queue-hint-btn:hover {
+  color: var(--accent-hover);
+}
+
+/* Odak halkasi dosya adinin ustune binmesin */
+.queue-hint-btn:focus-visible {
+  outline-offset: 0;
+}
+
+.queue-hint-tip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  padding: 8px 10px;
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 400;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.queue-hint-tip.below {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+
+.queue-hint-tip[hidden] {
+  display: none;
 }
 
 .upload-cancel {

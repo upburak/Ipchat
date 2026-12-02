@@ -46,6 +46,8 @@ const PAIRS = [
   // yukleme cubugu dolgusu kendi izinde (bg) ve balonda
   ['accent', 'own-bubble', 4.5], ['chip-wait-fg', 'surface', 4.5], ['chip-wait-fg', 'own-bubble', 4.5],
   ['accent', 'bg', 3],
+  // Sira unlem isareti (cizgi ikonu) kendi balonda, uzerine gelince de; baloncuk yazisi ve kenari
+  ['accent-hover', 'own-bubble', 3], ['text', 'surface-raised', 4.5], ['input-border', 'surface-raised', 3],
 ];
 
 // ---------------------------------------------------------------- ayristirma

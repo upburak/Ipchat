@@ -3,7 +3,8 @@
 
 export const MAX_UPLOAD_BYTES = 26214400; // 25 MB (sunucudaki sinirla ayni)
 export const PROGRAM_NOTE = 'Program dosyası: tanıdığın biri göndermediyse açma.';
-export const MULTI_FILE_NOTE = 'Aynı anda bir dosya gönderilebilir; ilk dosya gönderildi.';
+// Birden cok dosya secilince unlem isaretinin baloncugu (tasarim §7.7, kelimesi kelimesine).
+export const QUEUE_HINT = 'Birden fazla dosya seçtin; dosyalar sırayla gönderilir. İptal, sıradakileri de durdurur.';
 const TOO_BIG = 'Dosya çok büyük (en çok 25 MB)';
 
 const EXT_KINDS = {

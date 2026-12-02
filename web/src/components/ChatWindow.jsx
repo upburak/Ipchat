@@ -11,12 +11,25 @@ import {
   formatSize,
   isOwnUploadUrl,
   percent,
-  MULTI_FILE_NOTE,
   PROGRAM_NOTE,
+  QUEUE_HINT,
 } from '../lib/files.js';
 import FileIcon from './FileIcon.jsx';
 import FileCard from './FileCard.jsx';
+import QueueHint from './QueueHint.jsx';
 import { identityOf, isUploadBusy, noticeFor, shouldSendAfterUpload } from '../lib/upload-guard.js';
+import {
+  cancelQueue,
+  createQueue,
+  notSentNotice,
+  notStartedCount,
+  planQueue,
+  queueLabel,
+  rejectedNotice,
+  shortName,
+  showQueueHint,
+  takeNext,
+} from '../lib/upload-queue.js';
 
 const MIN_CARD_MS = 600; // cok kucuk dosyada kart yanip sonmesin (yuzde yine gercek)
 const ACK_TIMEOUT_MS = 10000;
@@ -24,22 +37,23 @@ const ERROR_MS = 8000;
 const INFO_MS = 5000;
 const CONNECTION_LOST = 'Bağlantı koptu, tekrar dene';
 const BUSY_NOTE = 'Önceki dosya hâlâ gönderiliyor; bitince tekrar dene.';
+const MAX_NOTICES = 3; // ayni anda gorunen hata/bilgi satiri (sirada birden cok hata olabilir)
+const MAX_PENDING = 5;
 
 // Ad on ekli bildirim: sohbet degistirdikten sonra cikan satir hangi dosyanin oldugunu soylesin.
+// (Birden cok dosyada ad yerine "N dosya".)
 function fileNotice(name, text) {
-  const n = typeof name === 'string' && name ? (name.length > 60 ? `${name.slice(0, 57)}…` : name) : 'Dosya';
-  return `${n}: ${text}`;
+  return `${shortName(name)}: ${text}`;
 }
 function failedNotice(name, text) {
-  const n = typeof name === 'string' && name ? (name.length > 60 ? `${name.slice(0, 57)}…` : name) : 'Dosya';
-  return `${n} gönderilemedi: ${text}`;
+  return `${shortName(name)} gönderilemedi: ${text}`;
 }
 
 // Sohbet penceresi kapandiktan sonra (ör. Hesaplar'a gecis) yukleme arka planda surer;
 // o sirada cikan hata kaybolmasin: acik pencere varsa hemen, yoksa bir sonraki acilista gosterilir.
 // Bildirim yuklemeyi baslatan oturumla etiketlidir; baska bir kullaniciya asla gosterilmez.
 let noticeListener = null;
-let pendingNotice = null;
+let pendingNotices = [];
 let flightSeq = 0;
 const SESSION_CHANGED = 'SESSION_CHANGED';
 function currentIdentity() {
@@ -48,7 +62,7 @@ function currentIdentity() {
 function deliverNotice(notice) {
   if (!noticeFor(notice, currentIdentity())) return;
   if (noticeListener) noticeListener(notice);
-  else pendingNotice = notice;
+  else pendingNotices = [...pendingNotices, notice].slice(-MAX_PENDING);
 }
 
 function downloadHref(serverUrl, m) {
@@ -61,14 +75,16 @@ export default function ChatWindow() {
   const key = conversationKey(activeConversation);
   const list = messages[key] || [];
   const [text, setText] = useState('');
-  const [upload, setUpload] = useState(null); // { id, key, name, size, kind, label, pct, url }
-  const [notice, setNotice] = useState(null); // { type: 'error' | 'info', text }
+  const [upload, setUpload] = useState(null); // { id, key, name, size, kind, label, pct, url, position, total, multi }
+  const [notices, setNotices] = useState([]); // [{ id, type: 'error' | 'info', text }]
   const [dragOver, setDragOver] = useState(false);
   const bottomRef = useRef(null);
   const fileInputRef = useRef(null);
-  const activeUpload = useRef(null); // { id, abort }
+  const activeUpload = useRef(null); // { id, abort }: o an yuklenen dosya
+  const activeQueue = useRef(null); // { cancelled, abort }: suren sira (bu pencerede baslatilan)
   const uploadSeq = useRef(0);
-  const noticeTimer = useRef(null);
+  const noticeSeq = useRef(0);
+  const noticeTimers = useRef(new Set());
   const waiters = useRef(new Set()); // { timer, resolve }
   const mounted = useRef(true);
   // Pencere yeniden acildiginda arka planda suren yukleme de yazma alanini kilitler.
@@ -79,17 +95,21 @@ export default function ChatWindow() {
     mounted.current = true;
     const listener = (n) => showNotice(n.type, n.text);
     noticeListener = listener;
-    if (pendingNotice) {
-      const n = noticeFor(pendingNotice, currentIdentity());
-      pendingNotice = null;
+    const queued = pendingNotices;
+    pendingNotices = [];
+    for (const p of queued) {
+      const n = noticeFor(p, currentIdentity());
       if (n) listener(n);
     }
     const pending = waiters.current;
+    const timers = noticeTimers.current;
     return () => {
-      // Yukleme IPTAL EDILMEZ: arka planda biter ve mesaj yine gonderilir (yalnizca arayuz guncellemesi durur).
+      // Suren yukleme IPTAL EDILMEZ: arka planda biter ve mesaj yine gonderilir (yalnizca arayuz
+      // guncellemesi durur). Siradaki, henuz baslamamis dosyalar ise gonderilmez (tasarim §7.7).
       mounted.current = false;
       if (noticeListener === listener) noticeListener = null;
-      clearTimeout(noticeTimer.current);
+      for (const t of timers) clearTimeout(t);
+      timers.clear();
       for (const w of pending) {
         clearTimeout(w.timer);
         w.resolve(); // 600 ms beklemesi kapanista atlanir
@@ -120,11 +140,14 @@ export default function ChatWindow() {
   }, [list.length, showCard ? upload.id : 0]);
 
   function showNotice(type, noticeText) {
-    clearTimeout(noticeTimer.current);
-    setNotice({ type, text: noticeText });
-    noticeTimer.current = setTimeout(() => {
-      if (mounted.current) setNotice(null);
+    if (!mounted.current || !noticeText) return;
+    const id = ++noticeSeq.current;
+    setNotices((list) => [...list, { id, type, text: noticeText }].slice(-MAX_NOTICES));
+    const timer = setTimeout(() => {
+      noticeTimers.current.delete(timer);
+      if (mounted.current) setNotices((list) => list.filter((n) => n.id !== id));
     }, type === 'error' ? ERROR_MS : INFO_MS);
+    noticeTimers.current.add(timer);
   }
 
   function wait(ms) {
@@ -177,45 +200,42 @@ export default function ChatWindow() {
     setText('');
   }
 
-  async function handleFile(file) {
-    if (!file) return;
-    if (activeUpload.current || isUploadBusy(useStore.getState().uploadInFlight, currentIdentity())) {
-      showNotice('info', fileNotice(file.name, BUSY_NOTE));
-      return;
-    }
-    const check = checkFile(file);
-    if (!check.ok) {
-      showNotice('error', failedNotice(file.name, check.error));
-      return;
-    }
+  function uploadBusy() {
+    return Boolean(activeQueue.current) || isUploadBusy(useStore.getState().uploadInFlight, currentIdentity());
+  }
 
+  // Tek dosyanin yuklenmesi ve mesajinin gonderilmesi. Asla firlatmaz; sonucu doner:
+  // 'ok' | 'failed' (hata satiri gosterildi) | 'aborted' (Iptal) | 'session' (oturum degisti).
+  async function uploadOne(item, ctx) {
+    const { file, position, total } = item;
+    const { ctl, socket, startIdentity, conversation, multi } = ctx;
     const id = ++uploadSeq.current;
     // Arayuz yalnizca pencere acikken ve bu yukleme hala gecerliyken guncellenir.
     const isCurrent = () => mounted.current && activeUpload.current?.id === id;
-    const conversation = { type: activeConversation.type, id: activeConversation.id };
-    const startIdentity = currentIdentity();
-    const socket = getSocket();
-    const flight = { id: ++flightSeq, ...startIdentity };
-    useStore.getState().setUploadInFlight(flight);
     const startedAt = Date.now();
-    const handle = api.startUpload(file, ({ loaded, total }) => {
-      if (!isCurrent()) return;
-      const pct = percent(loaded, total);
-      setUpload((u) => (u && u.id === id && u.pct !== pct ? { ...u, pct } : u));
-    });
-    activeUpload.current = { id, abort: handle.abort };
-    setUpload({
-      id,
-      key,
-      name: file.name,
-      size: file.size,
-      kind: fileKind(file.name, file.type),
-      label: fileExtLabel(file.name),
-      pct: 0,
-      url: null,
-    });
-
     try {
+      const handle = api.startUpload(file, ({ loaded, total: bytes }) => {
+        if (!isCurrent()) return;
+        const pct = percent(loaded, bytes);
+        setUpload((u) => (u && u.id === id && u.pct !== pct ? { ...u, pct } : u));
+      });
+      ctl.abort = handle.abort;
+      if (mounted.current) {
+        activeUpload.current = { id, abort: handle.abort };
+        setUpload({
+          id,
+          key: conversation.key,
+          name: file.name,
+          size: file.size,
+          kind: fileKind(file.name, file.type),
+          label: fileExtLabel(file.name),
+          pct: 0,
+          url: null,
+          position,
+          total,
+          multi,
+        });
+      }
       const result = await handle.promise;
       // Yukleme basariliysa mesaj HER DURUMDA gonderilir (pencere kapanmis olsa bile).
       if (isCurrent()) {
@@ -223,32 +243,78 @@ export default function ChatWindow() {
         await wait(startedAt + MIN_CARD_MS - Date.now());
       }
       await sendFileMessage(socket, startIdentity, conversation, result);
+      return 'ok';
     } catch (err) {
       // Iptali kullanici istedi: kart sessizce kalkar (tasarim §7.5).
-      if (err?.code === 'ABORTED') return;
+      if (err?.code === 'ABORTED') return 'aborted';
       // Oturum degistiyse (cikis, baska hesap) ne gonderilir ne de yeni kisiye hata gosterilir.
-      if (err?.code === SESSION_CHANGED || !shouldSendAfterUpload(startIdentity, currentIdentity())) return;
+      if (err?.code === SESSION_CHANGED || !shouldSendAfterUpload(startIdentity, currentIdentity())) return 'session';
       const n = { type: 'error', text: failedNotice(file.name, err?.message || 'Yükleme başarısız'), ...startIdentity };
       if (mounted.current) showNotice(n.type, n.text);
       else deliverNotice(n);
+      return 'failed';
+    } finally {
+      ctl.abort = null;
+      if (activeUpload.current?.id === id) activeUpload.current = null;
+    }
+  }
+
+  // Kabul edilen dosyalar secilme sirasiyla, birer birer gonderilir (tasarim §7.7).
+  async function runQueue(files, multi) {
+    // Secim anindaki soket, oturum ve sohbet tum sira icin sabittir; her dosyada yeniden denetlenir.
+    const conversation = { type: activeConversation.type, id: activeConversation.id, key };
+    const startIdentity = currentIdentity();
+    const socket = getSocket();
+    const ctl = { cancelled: false, abort: null };
+    activeQueue.current = ctl;
+    // Mesgul isareti sira boyunca durur: pencere kapanip acilsa da yazma alani kilitli kalir.
+    const flight = { id: ++flightSeq, ...startIdentity };
+    useStore.getState().setUploadInFlight(flight);
+    let queue = createQueue(files);
+    try {
+      for (;;) {
+        // Iptal: o anki dosya ve siradakiler sessizce durur.
+        if (ctl.cancelled) break;
+        // Sohbetten cikildi ya da oturum degisti: baslamamis dosyalar gonderilmez; ayni oturum
+        // sohbete donunce kac dosyanin gitmedigi soylenir (baska kullaniciya asla).
+        if (!mounted.current || !shouldSendAfterUpload(startIdentity, currentIdentity())) {
+          const left = notStartedCount(queue);
+          if (left > 0) deliverNotice({ type: 'info', text: notSentNotice(left), ...startIdentity });
+          break;
+        }
+        const next = takeNext(queue);
+        queue = next.queue;
+        if (!next.item) break;
+        const outcome = await uploadOne(next.item, { ctl, socket, startIdentity, conversation, multi });
+        if (outcome === 'aborted') queue = cancelQueue(queue);
+      }
     } finally {
       if (useStore.getState().uploadInFlight === flight) useStore.getState().setUploadInFlight(null);
-      if (mounted.current && activeUpload.current?.id === id) {
-        activeUpload.current = null;
-        setUpload(null);
-      }
+      if (activeQueue.current === ctl) activeQueue.current = null;
+      if (mounted.current) setUpload(null);
     }
   }
 
   function handleFiles(files) {
-    const all = Array.from(files || []);
-    if (all.length === 0) return;
-    if (all.length > 1 && !activeUpload.current && !isUploadBusy(useStore.getState().uploadInFlight, currentIdentity())) showNotice('info', fileNotice(all[0].name, MULTI_FILE_NOTE));
-    handleFile(all[0]);
+    const selected = Array.from(files || []);
+    if (selected.length === 0) return;
+    if (uploadBusy()) {
+      const who = selected.length === 1 ? selected[0].name : `${selected.length} dosya`;
+      showNotice('info', fileNotice(who, BUSY_NOTE));
+      return;
+    }
+    const { accepted, rejected } = planQueue(selected, { checkFile });
+    if (rejected.length > 0) showNotice('error', rejectedNotice(rejected));
+    if (accepted.length === 0) return;
+    runQueue(accepted, showQueueHint(selected.length));
   }
 
   function cancelUpload() {
-    activeUpload.current?.abort();
+    const ctl = activeQueue.current;
+    if (ctl) {
+      ctl.cancelled = true;
+      ctl.abort?.();
+    } else activeUpload.current?.abort();
   }
 
   return (
@@ -322,11 +388,23 @@ export default function ChatWindow() {
           );
         })}
         {showCard && (
-          <div className="message own upload-card" role="group" aria-label={`Gönderiliyor: ${upload.name}`}>
+          <div
+            className="message own upload-card"
+            role="group"
+            aria-label={`Gönderiliyor${queueLabel(upload.position, upload.total) ? ` (${queueLabel(upload.position, upload.total)})` : ''}: ${upload.name}`}
+          >
             <div className="upload-card-row">
               <FileIcon kind={upload.kind} label={upload.label} />
-              <span className="file-card-text" title={upload.name}>
-                <span className="file-name">{upload.name}</span>
+              <span className="file-card-text">
+                <span className="upload-name-row">
+                  {queueLabel(upload.position, upload.total) && (
+                    <span className="upload-position">{queueLabel(upload.position, upload.total)}</span>
+                  )}
+                  <span className="file-name" title={upload.name}>
+                    {upload.name}
+                  </span>
+                  {upload.multi && <QueueHint text={QUEUE_HINT} />}
+                </span>
                 <span className="file-size">{formatSize(upload.size)}</span>
               </span>
               <button type="button" className="upload-cancel" onClick={cancelUpload} disabled={Boolean(upload.url)}>
@@ -351,14 +429,15 @@ export default function ChatWindow() {
         <div ref={bottomRef} />
       </div>
 
-      {notice && (
+      {notices.map((n) => (
         <div
-          className={`chat-notice ${notice.type === 'error' ? 'chat-notice-error' : 'chat-notice-info'}`}
-          role={notice.type === 'error' ? 'alert' : 'status'}
+          key={n.id}
+          className={`chat-notice ${n.type === 'error' ? 'chat-notice-error' : 'chat-notice-info'}`}
+          role={n.type === 'error' ? 'alert' : 'status'}
         >
-          {notice.text}
+          {n.text}
         </div>
-      )}
+      ))}
 
       {dragOver && <div className="drop-hint">Dosyayı buraya bırak</div>}
 
@@ -368,6 +447,7 @@ export default function ChatWindow() {
           <input
             ref={fileInputRef}
             type="file"
+            multiple
             hidden
             disabled={uploading}
             onChange={(e) => {

@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MAX_UPLOAD_BYTES, PROGRAM_NOTE, MULTI_FILE_NOTE,
+  MAX_UPLOAD_BYTES, PROGRAM_NOTE, QUEUE_HINT,
   formatSize, fileKind, fileExtLabel, isProgramKind, percent, checkFile,
 } from '../src/lib/files.js';
 
 test('sabit metinler ve sinir birebir', () => {
   assert.equal(MAX_UPLOAD_BYTES, 26214400);
   assert.equal(PROGRAM_NOTE, 'Program dosyası: tanıdığın biri göndermediyse açma.');
-  assert.equal(MULTI_FILE_NOTE, 'Aynı anda bir dosya gönderilebilir; ilk dosya gönderildi.');
+  assert.equal(QUEUE_HINT, 'Birden fazla dosya seçtin; dosyalar sırayla gönderilir. İptal, sıradakileri de durdurur.');
 });
 
 test('formatSize Turkce ondalik virgul ve 1024 tabani kullanir', () => {
