@@ -182,3 +182,23 @@ test('adin sonu temizlenince uzantisiz kalan ad MIME ya da other olur', () => {
   assert.equal(fileExtLabel('dosya. .'), '');
   assert.equal(fileExtLabel('.gitignore '), '');
 });
+
+test('isOwnUploadUrl: yalnizca sunucunun kendi yukleme adresleri', async () => {
+  const { isOwnUploadUrl } = await import('../src/lib/files.js');
+  const hex = '0123456789abcdef0123456789abcdef';
+  for (const ok of [`/uploads/${hex}`, `/uploads/${hex}.pdf`, `/uploads/${hex}.PNG`, `/uploads/${hex}.webarchive`,
+    // eski surum: uzanti dogrudan path.extname'den (Unicode olabilir)
+    `/uploads/${hex}.dösya`]) {
+    assert.equal(isOwnUploadUrl(ok), true, ok);
+  }
+  for (const bad of [
+    'https://evil.example/x.exe', 'http://127.0.0.1/uploads/' + hex, `//evil.example/uploads/${hex}.pdf`,
+    'javascript:alert(1)', 'JAVASCRIPT:alert(1)', 'data:text/html,x', `/uploads/../x`, `/uploads/${hex}/../../x`,
+    `/uploads/${hex}.exe?x=1`, `/uploads/${hex}.pdf#a`, `/uploads/${hex.toUpperCase()}.pdf`, `/uploads/${hex.slice(1)}.pdf`,
+    `/uploads/${hex}.tar.gz`, `/uploads/${hex}.`, `/uploads/${hex}.a b`, `/uploads/${hex}.%2e%2e`, `/uploads/${hex}.a\\b`,
+    ` /uploads/${hex}.pdf`, `/uploads/${hex}.pdf\n`, `/uploads/${hex}\u0000.pdf`, '/uploads/', '', `\\\\evil\\${hex}`,
+    null, undefined, 5, true, {}, [`/uploads/${hex}`], { toString: () => `/uploads/${hex}` },
+  ]) {
+    assert.equal(isOwnUploadUrl(bad), false, JSON.stringify(bad));
+  }
+});

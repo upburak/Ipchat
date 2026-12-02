@@ -97,3 +97,17 @@ export function checkFile(file) {
   if (size > MAX_UPLOAD_BYTES) return { ok: false, error: TOO_BIG };
   return { ok: true };
 }
+
+// Sunucunun verdigi yukleme adresi mi? Baska kullanicinin gonderdigi file_url
+// dogrudan href/src olur; disari giden (https:, //, javascript:) ya da yol atlatan
+// adres asla baglanti yapilmaz. Bugunku sunucu: 32 kucuk hex + istege bagli
+// [A-Za-z0-9]{1,10} uzanti (server/src/uploads.js). Eski surumler (1b86a8f oncesi)
+// uzantiyi dogrudan path.extname'den aliyordu: Unicode harf/rakam, '_' ve '-'
+// iceren tek parca uzanti da kabul edilir (bosluk, nokta, %, /, \, ?, # asla).
+const OWN_UPLOAD = /^\/uploads\/[0-9a-f]{32}(?:\.[A-Za-z0-9]{1,10})?$/;
+const LEGACY_UPLOAD = /^\/uploads\/[0-9a-f]{32}\.[\p{L}\p{N}_-]{1,16}$/u;
+
+export function isOwnUploadUrl(url) {
+  if (typeof url !== 'string') return false;
+  return OWN_UPLOAD.test(url) || LEGACY_UPLOAD.test(url);
+}

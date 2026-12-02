@@ -18,6 +18,11 @@ fs.mkdirSync(uploadsDir, { recursive: true });
 // Sunucunun kendi verdiği ad: 32 küçük hex + isteğe bağlı kısa alfasayısal uzantı.
 const UPLOAD_URL = /^\/uploads\/([0-9a-f]{32}(?:\.[A-Za-z0-9]{1,10})?)$/;
 
+// Mesajdaki fileUrl yalnızca bu sunucunun verdiği biçimdeyse saklanır (dış adres, //host, javascript: değil).
+export function isUploadUrl(fileUrl) {
+  return typeof fileUrl === 'string' && UPLOAD_URL.test(fileUrl);
+}
+
 // İstemcinin söylediği boyuta güvenilmez: boyut yalnızca yükleme klasöründeki gerçek dosyadan okunur.
 // Biçime uymayan adres, klasör dışına çıkan yol, olmayan dosya, klasör ya da sembolik bağ için null.
 export function uploadFileSize(fileUrl) {

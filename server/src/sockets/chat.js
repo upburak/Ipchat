@@ -1,5 +1,5 @@
 import { db } from '../db.js';
-import { uploadFileSize } from '../uploads.js';
+import { isUploadUrl, uploadFileSize } from '../uploads.js';
 
 export function registerChatHandlers(io, socket) {
   socket.on('message:send', (payload, ack) => {
@@ -8,9 +8,12 @@ export function registerChatHandlers(io, socket) {
     // Aksi halde SQLite bağlama hatası soket olayında yakalanmayan istisna olur ve sunucu çıkar.
     const text = (v) => (typeof v === 'string' ? v : null);
     const body = text(payload?.body);
-    const fileUrl = text(payload?.fileUrl);
-    const fileName = text(payload?.fileName);
-    const fileType = text(payload?.fileType);
+    // Dosya alanları yalnızca fileUrl bu sunucunun yükleme biçimindeyse kullanılır; aksi hâlde
+    // (https://…, //host, javascript:…) üçü de yokmuş gibi sayılır: alıcıda dış bağlantı olmaz.
+    const ownFile = isUploadUrl(payload?.fileUrl);
+    const fileUrl = ownFile ? payload.fileUrl : null;
+    const fileName = ownFile ? text(payload?.fileName) : null;
+    const fileType = ownFile ? text(payload?.fileType) : null;
     if (recipientType !== 'user' && recipientType !== 'group') {
       return ack?.({ error: 'Geçersiz alıcı türü' });
     }

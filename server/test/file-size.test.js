@@ -440,3 +440,44 @@ test('alphanumeric extensions of up to 10 characters are kept (images keep .png/
   const got = await fetch(`${base}${png.body.url}`);
   assert.equal(got.headers.get('content-type'), 'image/png');
 });
+
+test('a foreign fileUrl is not stored: file fields are dropped and only the body is kept', async () => {
+  const s = await open(a.token);
+  const foreign = [
+    'https://evil.example/x.exe',
+    '//evil.example/rapor.pdf',
+    'javascript:alert(1)',
+    '/uploads/../secret.bin',
+    `/uploads/${crypto.randomBytes(16).toString('hex').toUpperCase()}.pdf`,
+  ];
+  for (const fileUrl of foreign) {
+    const r = await emit(s, 'message:send', { recipientType: 'user', recipientId: b.userId, body: 'merhaba', fileUrl, fileName: 'rapor.pdf', fileType: 'application/pdf' });
+    assert.ok(r.message, JSON.stringify(r));
+    assert.equal(r.message.body, 'merhaba');
+    assert.equal(r.message.file_url, null, `saklanmamalı: ${fileUrl}`);
+    assert.equal(r.message.file_name, null);
+    assert.equal(r.message.file_type, null);
+    // Gövdesiz: bugünkü gibi boş mesaj hatası
+    const empty = await emit(s, 'message:send', { recipientType: 'user', recipientId: b.userId, fileUrl, fileName: 'rapor.pdf' });
+    assert.equal(empty.error, 'Boş mesaj gönderilemez', fileUrl);
+  }
+  // Gerçek yükleme hâlâ çalışır
+  const up = await upload(a.token, 'abcd', 'rapor.pdf');
+  const ok = await emit(s, 'message:send', { recipientType: 'user', recipientId: b.userId, fileUrl: up.body.url, fileName: 'rapor.pdf', fileType: 'application/pdf' });
+  assert.equal(ok.message.file_url, up.body.url);
+  assert.equal(ok.message.file_name, 'rapor.pdf');
+  assert.equal(ok.message.file_size, 4);
+});
+
+test('group file messages: a real upload is stored, a foreign fileUrl is dropped', async () => {
+  const s = await open(a.token);
+  const g = await new Promise((res) => s.emit('group:create', { name: 'g', memberUserIds: [b.userId] }, res));
+  assert.ok(g.group, JSON.stringify(g));
+  const up = await upload(a.token, 'abcde', 'tablo.xlsx');
+  const ok = await emit(s, 'message:send', { recipientType: 'group', recipientId: g.group.id, fileUrl: up.body.url, fileName: 'tablo.xlsx' });
+  assert.equal(ok.message.file_url, up.body.url);
+  assert.equal(ok.message.file_size, 5);
+  const bad = await emit(s, 'message:send', { recipientType: 'group', recipientId: g.group.id, body: 'x', fileUrl: 'https://evil.example/a.exe', fileName: 'a.pdf' });
+  assert.equal(bad.message.file_url, null);
+  assert.equal(bad.message.file_name, null);
+});

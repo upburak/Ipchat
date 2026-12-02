@@ -9,6 +9,7 @@ import {
   fileExtLabel,
   fileKind,
   formatSize,
+  isOwnUploadUrl,
   percent,
   MULTI_FILE_NOTE,
   PROGRAM_NOTE,
@@ -22,6 +23,25 @@ const ERROR_MS = 8000;
 const INFO_MS = 5000;
 const CONNECTION_LOST = 'Bağlantı koptu, tekrar dene';
 const BUSY_NOTE = 'Önceki dosya hâlâ gönderiliyor; bitince tekrar dene.';
+
+// Ad on ekli bildirim: sohbet degistirdikten sonra cikan satir hangi dosyanin oldugunu soylesin.
+function fileNotice(name, text) {
+  const n = typeof name === 'string' && name ? (name.length > 60 ? `${name.slice(0, 57)}…` : name) : 'Dosya';
+  return `${n}: ${text}`;
+}
+function failedNotice(name, text) {
+  const n = typeof name === 'string' && name ? (name.length > 60 ? `${name.slice(0, 57)}…` : name) : 'Dosya';
+  return `${n} gönderilemedi: ${text}`;
+}
+
+// Sohbet penceresi kapandiktan sonra (ör. Hesaplar'a gecis) yukleme arka planda surer;
+// o sirada cikan hata kaybolmasin: acik pencere varsa hemen, yoksa bir sonraki acilista gosterilir.
+let noticeListener = null;
+let pendingNotice = null;
+function deliverNotice(notice) {
+  if (noticeListener) noticeListener(notice);
+  else pendingNotice = notice;
+}
 
 function downloadHref(serverUrl, m) {
   const base = `${serverUrl}${m.file_url}`;
@@ -41,20 +61,30 @@ export default function ChatWindow() {
   const activeUpload = useRef(null); // { id, abort }
   const uploadSeq = useRef(0);
   const noticeTimer = useRef(null);
-  const waitTimers = useRef(new Set());
+  const waiters = useRef(new Set()); // { timer, resolve }
   const mounted = useRef(true);
   const uploading = upload !== null;
 
   useEffect(() => {
     mounted.current = true;
-    const timers = waitTimers.current;
+    const listener = (n) => showNotice(n.type, n.text);
+    noticeListener = listener;
+    if (pendingNotice) {
+      const n = pendingNotice;
+      pendingNotice = null;
+      listener(n);
+    }
+    const pending = waiters.current;
     return () => {
+      // Yukleme IPTAL EDILMEZ: arka planda biter ve mesaj yine gonderilir (yalnizca arayuz guncellemesi durur).
       mounted.current = false;
-      activeUpload.current?.abort();
-      activeUpload.current = null;
+      if (noticeListener === listener) noticeListener = null;
       clearTimeout(noticeTimer.current);
-      for (const t of timers) clearTimeout(t);
-      timers.clear();
+      for (const w of pending) {
+        clearTimeout(w.timer);
+        w.resolve(); // 600 ms beklemesi kapanista atlanir
+      }
+      pending.clear();
     };
   }, []);
 
@@ -89,12 +119,13 @@ export default function ChatWindow() {
 
   function wait(ms) {
     return new Promise((resolve) => {
-      if (ms <= 0) return resolve();
-      const t = setTimeout(() => {
-        waitTimers.current.delete(t);
+      if (ms <= 0 || !mounted.current) return resolve();
+      const w = { resolve };
+      w.timer = setTimeout(() => {
+        waiters.current.delete(w);
         resolve();
       }, ms);
-      waitTimers.current.add(t);
+      waiters.current.add(w);
     });
   }
 
@@ -136,16 +167,17 @@ export default function ChatWindow() {
   async function handleFile(file) {
     if (!file) return;
     if (activeUpload.current) {
-      showNotice('info', BUSY_NOTE);
+      showNotice('info', fileNotice(file.name, BUSY_NOTE));
       return;
     }
     const check = checkFile(file);
     if (!check.ok) {
-      showNotice('error', `Gönderilemedi: ${check.error}`);
+      showNotice('error', failedNotice(file.name, check.error));
       return;
     }
 
     const id = ++uploadSeq.current;
+    // Arayuz yalnizca pencere acikken ve bu yukleme hala gecerliyken guncellenir.
     const isCurrent = () => mounted.current && activeUpload.current?.id === id;
     const conversation = { type: activeConversation.type, id: activeConversation.id };
     const startedAt = Date.now();
@@ -168,15 +200,18 @@ export default function ChatWindow() {
 
     try {
       const result = await handle.promise;
-      if (!isCurrent()) return;
-      setUpload((u) => (u && u.id === id ? { ...u, pct: 100, url: result.url } : u));
-      await wait(startedAt + MIN_CARD_MS - Date.now());
-      if (!isCurrent()) return;
+      // Yukleme basariliysa mesaj HER DURUMDA gonderilir (pencere kapanmis olsa bile).
+      if (isCurrent()) {
+        setUpload((u) => (u && u.id === id ? { ...u, pct: 100, url: result.url } : u));
+        await wait(startedAt + MIN_CARD_MS - Date.now());
+      }
       await sendFileMessage(conversation, result);
     } catch (err) {
-      if (!isCurrent()) return;
       // Iptali kullanici istedi: kart sessizce kalkar (tasarim §7.5).
-      if (err?.code !== 'ABORTED') showNotice('error', `Gönderilemedi: ${err?.message || 'Yükleme başarısız'}`);
+      if (err?.code === 'ABORTED') return;
+      const n = { type: 'error', text: failedNotice(file.name, err?.message || 'Yükleme başarısız') };
+      if (mounted.current) showNotice(n.type, n.text);
+      else deliverNotice(n);
     } finally {
       if (mounted.current && activeUpload.current?.id === id) {
         activeUpload.current = null;
@@ -188,7 +223,7 @@ export default function ChatWindow() {
   function handleFiles(files) {
     const all = Array.from(files || []);
     if (all.length === 0) return;
-    if (all.length > 1 && !activeUpload.current) showNotice('info', MULTI_FILE_NOTE);
+    if (all.length > 1 && !activeUpload.current) showNotice('info', fileNotice(all[0].name, MULTI_FILE_NOTE));
     handleFile(all[0]);
   }
 
@@ -228,10 +263,13 @@ export default function ChatWindow() {
               ? contacts.find((c) => c.id === m.sender_id)?.username
               : '';
           const time = messageTime(m.created_at);
-          const kind = m.file_url ? fileKind(m.file_name, m.file_type) : null;
+          // Yalnizca sunucunun kendi yukleme adresi baglanti/resim olur; baska her sey duz metin.
+          const ownFile = isOwnUploadUrl(m.file_url);
+          const foreignFile = Boolean(m.file_url) && !ownFile;
+          const kind = ownFile ? fileKind(m.file_name, m.file_type) : null;
           // Uzantisi program olan dosya, turu resim gorunse de kart olarak (uyariyla) gosterilir.
-          const isImage = m.file_url && kind !== 'program' && m.file_type?.startsWith('image/');
-          const size = m.file_url ? formatSize(m.file_size) : '';
+          const isImage = ownFile && kind !== 'program' && m.file_type?.startsWith('image/');
+          const size = ownFile ? formatSize(m.file_size) : '';
           return (
             <Fragment key={m.id}>
               {label && <div className="day-separator">{label}</div>}
@@ -247,7 +285,8 @@ export default function ChatWindow() {
                     </span>
                   </>
                 )}
-                {m.file_url && !isImage && (
+                {foreignFile && <p className="file-plain">{m.file_name || 'Dosya'}</p>}
+                {ownFile && !isImage && (
                   <FileCard
                     href={downloadHref(serverUrl, m)}
                     name={m.file_name}

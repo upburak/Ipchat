@@ -66,6 +66,7 @@ Tür, **uzantıdan** (yoksa MIME'dan) belirlenir; tek bir saf fonksiyon (`fileKi
 2. **Program dosyası uyarısı.** `fileKind` ayrıca `program` türünü döndürür (son uzantı: `exe, msi, bat, cmd, com, scr, ps1, vbs, vbe, js, jse, wsf, jar, lnk, reg`; `rapor.pdf.exe` gibi çift uzantıda **son** uzantı sayılır). Bu türün kartında ayrı bir ikon ve küçük not görünür: *"Program dosyası: tanıdığın biri göndermediyse açma."* Hiçbir şey engellenmez.
 3. **Çoklu dosya uyarısı.** Birden çok dosya bırakılır/seçilirse **ilki** gönderilir ve kullanıcıya "Aynı anda bir dosya gönderilebilir; ilk dosya gönderildi." denir (birkaç saniye sonra kalkar); hiçbir dosya sessizce yok sayılmaz.
 4. **Yüklenen dosyaların temizliği** bu işe **girmez**; ileriki iş: her dosya sunucu bilgisayarında sınırsız kalır (25 MB'a kadar), disk aylar içinde dolabilir. CLAUDE.md "Sıradaki işler"e ve README `Sınırlar`'a yazılır.
+5. **Meşgul uyarısı** (uygulayıcı ekledi, kullanıcı onayı bekliyor): bir dosya yüklenirken yeni dosya bırakılır/seçilirse gönderilmez ve "Önceki dosya hâlâ gönderiliyor; bitince tekrar dene." denir.
 
 ## 8. Builder'a bırakılanlar
 
