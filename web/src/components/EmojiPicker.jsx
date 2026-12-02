@@ -1,9 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CATEGORIES, ALL_EMOJI } from '../lib/emoji-data.js';
-import { EMPTY_SEARCH, nextIndex, readRecent, searchEmoji } from '../lib/emoji.js';
+import { EMOJI_COLUMNS as COLUMNS, EMPTY_SEARCH, nextIndex, readRecent, searchEmoji } from '../lib/emoji.js';
 
-const COLUMNS = 8; // CSS .emoji-grid ile ayni (ok tuslari bu sayiya gore)
 const PANEL_WIDTH = 340;
 const GAP = 8; // pencere kenari ve dugmeyle arasindaki bosluk
 const MAX_HEIGHT = 380;
@@ -27,7 +26,8 @@ function placement(anchor) {
 }
 
 // Bir emoji izgarasi: Tab ile tek bir hucreye girilir (gezen tabindex), ok tuslari/Home/End
-// hucreler arasinda gezer, Enter/Bosluk ekler. Fareyle tiklama odagi yerinden oynatmaz.
+// hucreler arasinda gezer, Enter/Bosluk ekler (odak izgarada kalir). Fareyle tiklama odagi
+// almaz; secimden sonra odagi ust bilesen yazi kutusuna verir (onPick'in keyboard bayragi).
 function EmojiGrid({ items, label, onPick }) {
   const [active, setActive] = useState(0);
   const refs = useRef([]);
@@ -74,8 +74,11 @@ function EmojiGrid({ items, label, onPick }) {
 
 // Emoji paneli (modal degil): arama, Son kullanilanlar, kategori sekmeleri. Secim yazi kutusuna
 // ust bilesen (ChatWindow) tarafindan eklenir; panel secimden sonra acik kalir. Esc, disari
-// tiklama ve emoji dugmesine yeniden basmak kapatir (onClose ile, nedenini bildirerek).
-export default function EmojiPicker({ anchorRef, inputRef, onPick, onClose }) {
+// tiklama ve emoji dugmesine yeniden basmak kapatir (onClose ile, nedenini bildirerek); mesaj
+// kutusuna tiklamak kapatmaz (yazma ile secim karisik yapilabilsin).
+// focusSearch: panel klavyeyle acildiysa odak arama kutusuna gelir; fareyle acildiysa odak
+// yazi kutusunda kalir (arama kutusuna tiklayarak ya da Tab ile ulasilir).
+export default function EmojiPicker({ anchorRef, inputRef, focusSearch = false, onPick, onClose }) {
   const panelRef = useRef(null);
   const searchRef = useRef(null);
   const scrollRef = useRef(null);
@@ -98,7 +101,7 @@ export default function EmojiPicker({ anchorRef, inputRef, onPick, onClose }) {
   }, []);
 
   useEffect(() => {
-    searchRef.current?.focus();
+    if (focusSearch) searchRef.current?.focus();
     const inside = (t) => panelRef.current?.contains(t) || anchorRef?.current?.contains(t);
     const onKey = (e) => {
       if (e.key === 'Escape') {
@@ -107,7 +110,7 @@ export default function EmojiPicker({ anchorRef, inputRef, onPick, onClose }) {
       }
     };
     const onPointer = (e) => {
-      if (!inside(e.target)) onCloseRef.current('outside');
+      if (!inside(e.target) && e.target !== inputRef?.current) onCloseRef.current('outside');
     };
     // Klavyeyle panelden ve mesaj kutusundan baska bir yere gecilirse panel kapanir (odak calinmaz).
     const onFocusIn = (e) => {
@@ -163,8 +166,9 @@ export default function EmojiPicker({ anchorRef, inputRef, onPick, onClose }) {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => {
-          // Enter: aramada ilk sonucu ekler (form gondermez)
-          if (e.key === 'Enter') {
+          // Enter: aramada ilk sonucu ekler (form gondermez); odak arama kutusunda kalir.
+          // Yazi birlestirme (IME) surerken basilan Enter yok sayilir.
+          if (e.key === 'Enter' && !e.nativeEvent?.isComposing) {
             e.preventDefault();
             if (results[0]) onPick(results[0].char, { keyboard: true });
           }

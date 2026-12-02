@@ -21,7 +21,7 @@ import ImageViewer from './ImageViewer.jsx';
 import ForwardDialog from './ForwardDialog.jsx';
 import GroupSettingsDialog from './GroupSettingsDialog.jsx';
 import EmojiPicker from './EmojiPicker.jsx';
-import { insertAtCursor, pushRecent, readRecent, writeRecent } from '../lib/emoji.js';
+import { insertAtCursor, openedByKeyboard, pushRecent, readRecent, writeRecent } from '../lib/emoji.js';
 import { isSystemMessage, shouldApplyHistory } from '../lib/messages.js';
 import { canForward, forwardFailedNotice, forwardLabel, forwardNotice } from '../lib/forward.js';
 import { downloadUrl, viewerLabel } from '../lib/viewer.js';
@@ -101,7 +101,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   const [viewer, setViewer] = useState(null); // { src, name, href, trigger }
   const [forward, setForward] = useState(null); // { file: { url, fileName, fileType }, trigger, identity }
   const [settings, setSettings] = useState(null); // { groupId, trigger }: Grup ayarlari penceresi
-  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(null); // null | { keyboard }: panel nasil acildi
   const composerRef = useRef(null);
   const emojiBtnRef = useRef(null);
   const pendingCaret = useRef(null); // emoji eklendikten sonra imlecin gidecegi yer
@@ -133,10 +133,10 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
 
   // Yazi kutusu kilitlenince (yukleme basladi) ya da sohbet degisince emoji paneli kapanir.
   useEffect(() => {
-    if (uploading) setEmojiOpen(false);
+    if (uploading) setEmojiOpen(null);
   }, [uploading]);
   useEffect(() => {
-    setEmojiOpen(false);
+    setEmojiOpen(null);
   }, [key]);
 
   useEffect(() => {
@@ -310,20 +310,30 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
     }
   }
 
-  // Emoji imlecin oldugu yere (secili yazinin yerine) girer; panel acik kalir.
-  function insertEmoji(char) {
+  // Emoji imlecin oldugu yere (secili yazinin yerine) girer; panel acik kalir. Fareyle secimde
+  // odak yazi kutusuna gelir (imlec emojinin arkasinda, Enter mesaji gonderir); klavyeyle secimde
+  // (izgarada Enter/Bosluk, aramada Enter) odak oldugu yerde kalir, ard arda secilebilsin.
+  function insertEmoji(char, { keyboard = false } = {}) {
     const input = composerRef.current;
     if (!input || input.disabled) return;
     const { text: next, caret } = insertAtCursor(input.value, input.selectionStart, input.selectionEnd, char);
     pendingCaret.current = caret;
     setText(next);
+    if (!keyboard) input.focus();
     writeRecent(pushRecent(readRecent(), char));
+  }
+
+  function openEmoji(e) {
+    const keyboard = openedByKeyboard(e);
+    setEmojiOpen({ keyboard });
+    // Fareyle acilinca odak (ve imlec) yazi kutusunda kalir; dugme mousedown'da odak almaz.
+    if (!keyboard) composerRef.current?.focus();
   }
 
   // Esc ve emoji dugmesi odagi yazi kutusuna geri verir; disari tiklamada odak yalnizca hicbir
   // yere gitmediyse (bos alana tiklandiysa) yazi kutusuna doner, tiklanan ogeden calinmaz.
   function closeEmoji(reason) {
-    setEmojiOpen(false);
+    setEmojiOpen(null);
     const focusComposer = () => {
       const input = composerRef.current;
       if (input && !input.disabled) input.focus();
@@ -695,7 +705,15 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
         </div>
       )}
 
-      {emojiOpen && <EmojiPicker anchorRef={emojiBtnRef} inputRef={composerRef} onPick={insertEmoji} onClose={closeEmoji} />}
+      {emojiOpen && (
+        <EmojiPicker
+          anchorRef={emojiBtnRef}
+          inputRef={composerRef}
+          focusSearch={emojiOpen.keyboard}
+          onPick={insertEmoji}
+          onClose={closeEmoji}
+        />
+      )}
 
       <form className="composer" onSubmit={handleSubmit}>
         <label className={`attach-btn${uploading ? ' disabled' : ''}`}>
@@ -721,9 +739,10 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
           aria-label="Emoji ekle"
           title="Emoji"
           aria-haspopup="dialog"
-          aria-expanded={emojiOpen}
+          aria-expanded={Boolean(emojiOpen)}
           disabled={uploading}
-          onClick={() => (emojiOpen ? closeEmoji('toggle') : setEmojiOpen(true))}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => (emojiOpen ? closeEmoji('toggle') : openEmoji(e))}
         >
           <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
             <circle cx="10" cy="10" r="7.6" fill="none" stroke="currentColor" strokeWidth="1.5" />

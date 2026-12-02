@@ -3,7 +3,7 @@
 // Yazi varsayilanli simgeler U+FE0F ile biter (renkli cizilsin; test denetler). ZWJ dizileri
 // (ogretmen, ogrenci, bilgisayar basindaki kisi) kaynak bozulmasin diye kacis koduyla yazildi.
 
-const ZWJ = '‍';
+const ZWJ = '\u200D';
 const MAN = '\u{1F468}';
 const WOMAN = '\u{1F469}';
 const SCHOOL = '\u{1F3EB}';

@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
+  EMOJI_COLUMNS,
+  openedByKeyboard,
   foldText,
   insertAtCursor,
   nextIndex,
@@ -285,4 +288,33 @@ test('emoji data: names are unique and the search finds the expected emoji', () 
   has('tamam', '👍');
   has('öğretmen', '👩‍🏫');
   assert.equal(searchEmoji('kalp', ALL_EMOJI)[0].char, '❤️');
+});
+
+// ------------------------------------------------------ openedByKeyboard
+
+test('openedByKeyboard: click events with detail 0 come from Enter/Space, detail > 0 from a pointer', () => {
+  assert.equal(openedByKeyboard({ detail: 0 }), true);
+  assert.equal(openedByKeyboard({ detail: 1 }), false);
+  assert.equal(openedByKeyboard({ detail: 2 }), false);
+  // Bilinmeyen/bozuk olay: fareyle acilmis say (odak yazi kutusunda kalir, calinmaz)
+  assert.equal(openedByKeyboard(null), false);
+  assert.equal(openedByKeyboard({}), false);
+  assert.equal(openedByKeyboard({ detail: '0' }), false);
+});
+
+// --------------------------------------------- izgara sutunu CSS ile ayni
+
+test('EMOJI_COLUMNS matches the CSS grid column count of .emoji-grid', () => {
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  const rule = /\.emoji-grid\s*\{([^}]*)\}/.exec(css);
+  assert.ok(rule, '.emoji-grid kurali yok');
+  const m = /grid-template-columns:\s*repeat\((\d+)\s*,/.exec(rule[1]);
+  assert.ok(m, '.emoji-grid repeat(N, ...) kullanmali');
+  assert.equal(Number(m[1]), EMOJI_COLUMNS);
+  assert.equal(EMOJI_COLUMNS, 8);
+});
+
+test('emoji data source writes the ZWJ as an escape, not an invisible literal', () => {
+  const src = readFileSync(new URL('../src/lib/emoji-data.js', import.meta.url), 'utf8');
+  assert.ok(!src.includes('\u200D'), 'emoji-data.js gorunmez U+200D iceriyor');
 });

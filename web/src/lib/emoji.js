@@ -3,6 +3,14 @@
 export const RECENT_KEY = 'ipchat-recent-emoji';
 export const RECENT_MAX = 24;
 export const EMPTY_SEARCH = 'Eşleşen emoji yok.';
+// Izgaradaki sutun sayisi; style.css .emoji-grid repeat(8, ...) ile ayni olmali (test denetler).
+export const EMOJI_COLUMNS = 8;
+
+// Dugme tiklamasi klavyeyle mi (Enter/Bosluk: detail 0) yoksa fareyle/dokunmayla mi (detail > 0)?
+// Bilinmeyen olay fare sayilir: odak yazi kutusunda kalir, arama kutusuna calinmaz.
+export function openedByKeyboard(event) {
+  return Boolean(event) && typeof event === 'object' && event.detail === 0;
+}
 
 const TR_FOLD = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' };
 
