@@ -1,7 +1,7 @@
 # Dosya Gönderimi Görünümü (kısa tasarım)
 
 Tarih: 2026-11-27
-Durum: onaylandı (kullanıcı, 2026-11-27), beş ek ile (§7.6; beşincisi, meşgul uyarısı, 2 Aralık'ta onaylandı); §7.7 ve §7.8 (2 Aralık) 0.6.3 için eklendi ve uygulandı (0.6.3, `main`'de); §7.7'deki İptal kuralı kullanıcı kararıyla gerçek denemeden sonra değişti (yalnızca o an gönderilen dosyayı durdurur); 0.6.2 kısmı `main`'de. Yalnızca Linux'ta Playwright ile ölçüldü, gerçek ortamda denenmedi (0.6.2'nin "çoklu seçim yok, resim tıklanmıyor" sorunları gerçek Windows denemesinde bulundu).
+Durum: onaylandı (kullanıcı, 2026-11-27), beş ek ile (§7.6; beşincisi, meşgul uyarısı, 2 Aralık'ta onaylandı); §7.7 ve §7.8 (2 Aralık) 0.6.3 için eklendi ve uygulandı (0.6.3, `main`'de); §7.7'deki İptal kuralı kullanıcı kararıyla gerçek denemeden sonra değişti (yalnızca o an gönderilen dosyayı durdurur); 0.6.2 kısmı `main`'de. §7.9 (2 Aralık; sürükle-bırak pencerenin her yerinde, Hesaplar'dan kişiye tıklayınca sohbetin açılması) 0.6.4'te uygulandı ve `main`'de; yalnızca başsız Chromium'da ölçüldü, **Windows'taki kırmızı yasak imlecinin düzeldiği Windows'ta DOĞRULANMADI**; yeni metin "Dosya göndermek için önce bir sohbet aç." kullanıcı onayı bekliyor. Yalnızca Linux'ta Playwright ile ölçüldü, gerçek ortamda denenmedi (0.6.2'nin "çoklu seçim yok, resim tıklanmıyor" sorunları gerçek Windows denemesinde bulundu).
 İlgili: `2026-11-27-koyu-tema-design.md`
 
 ## 1. Amaç ve neden
