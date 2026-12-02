@@ -83,14 +83,15 @@ function recipientName(conversationKeyValue, contacts, groups) {
   return '';
 }
 
-export default function ChatWindow() {
+// dragActive: pencerede dosya surukleniyor (ChatApp sayar); dropHandlerRef: birakilan dosyalar
+// buradan ayni siraya (handleFiles) girer.
+export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) {
   const { activeConversation, messages, setMessages, markConversationRead, conversationKey, currentUser, serverUrl, contacts, groups, token, uploadInFlight } = useStore();
   const key = conversationKey(activeConversation);
   const list = messages[key] || [];
   const [text, setText] = useState('');
   const [upload, setUpload] = useState(null); // { id, key, name, size, kind, label, pct, url, position, total, multi }
   const [notices, setNotices] = useState([]); // [{ id, type: 'error' | 'info', text }]
-  const [dragOver, setDragOver] = useState(false);
   const [viewer, setViewer] = useState(null); // { src, name, href, trigger }
   const bottomRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -348,20 +349,17 @@ export default function ChatWindow() {
     current.abort();
   }
 
+  // Pencere duzeyindeki birakma bu sohbetin en guncel handleFiles'ini cagirir.
+  useEffect(() => {
+    if (!dropHandlerRef) return undefined;
+    dropHandlerRef.current = handleFiles;
+    return () => {
+      if (dropHandlerRef.current === handleFiles) dropHandlerRef.current = null;
+    };
+  });
+
   return (
-    <div
-      className="chat-window"
-      onDragOver={(e) => {
-        e.preventDefault();
-        setDragOver(true);
-      }}
-      onDragLeave={() => setDragOver(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setDragOver(false);
-        handleFiles(e.dataTransfer.files);
-      }}
-    >
+    <div className="chat-window">
       <div className="chat-header">
         <span className="avatar small" style={{ background: avatarColor(activeConversation.name) }}>
           {activeConversation.type === 'group' ? '#' : initial(activeConversation.name)}
@@ -499,7 +497,11 @@ export default function ChatWindow() {
         />
       )}
 
-      {dragOver && <div className="drop-hint">Dosyayı buraya bırak</div>}
+      {dragActive && (
+        <div className="drop-hint" aria-hidden="true">
+          <div className="drop-hint-panel">Dosyayı buraya bırak</div>
+        </div>
+      )}
 
       <form className="composer" onSubmit={handleSubmit}>
         <label className={`attach-btn${uploading ? ' disabled' : ''}`}>

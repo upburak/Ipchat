@@ -4,7 +4,8 @@ import GroupCreateModal from './GroupCreateModal.jsx';
 import { initial, avatarColor } from '../lib/avatar.js';
 import { matchesSearch } from '../lib/format.js';
 
-export default function ContactList() {
+// onPick: kisiye/gruba tiklaninca (zaten acik olana da) cagrilir; ChatApp Hesaplar'i kapatir.
+export default function ContactList({ onPick } = {}) {
   const { contacts, groups, activeConversation, setActiveConversation, unread } = useStore();
   const [showGroupModal, setShowGroupModal] = useState(false);
   const [query, setQuery] = useState('');
@@ -32,7 +33,10 @@ export default function ContactList() {
           <button
             key={c.id}
             className={`contact-item ${activeConversation?.type === 'user' && activeConversation.id === c.id ? 'active' : ''} ${unread[`user:${c.id}`] > 0 ? 'unread' : ''}`}
-            onClick={() => setActiveConversation({ type: 'user', id: c.id, name: c.username })}
+            onClick={() => {
+              setActiveConversation({ type: 'user', id: c.id, name: c.username });
+              onPick?.();
+            }}
           >
             <span className="avatar" style={{ background: avatarColor(c.username) }}>
               {initial(c.username)}
@@ -55,7 +59,10 @@ export default function ContactList() {
           <button
             key={g.id}
             className={`contact-item ${activeConversation?.type === 'group' && activeConversation.id === g.id ? 'active' : ''} ${unread[`group:${g.id}`] > 0 ? 'unread' : ''}`}
-            onClick={() => setActiveConversation({ type: 'group', id: g.id, name: g.name })}
+            onClick={() => {
+              setActiveConversation({ type: 'group', id: g.id, name: g.name });
+              onPick?.();
+            }}
           >
             <span className="avatar" style={{ background: avatarColor(g.name) }}>
               #

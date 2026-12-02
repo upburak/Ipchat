@@ -14,6 +14,11 @@ import {
   notificationFor,
 } from '../lib/unread.js';
 import { mergeContacts, trackPending, notificationText, startPoller } from '../lib/polling.js';
+import { hasFiles, dropTarget, dragDepth, NO_CHAT_NOTE } from '../lib/drop.js';
+import { addNotice } from '../lib/upload-queue.js';
+
+const DRAG_IDLE_MS = 1000; // tarayici surukleme surerken ~350 ms'de bir dragover yollar
+const APP_NOTICE_MS = 5000;
 
 export default function ChatApp() {
   const {
@@ -33,7 +38,79 @@ export default function ChatApp() {
   } = useStore();
 
   const [showAdmin, setShowAdmin] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const [appNotices, setAppNotices] = useState([]); // sohbet penceresi yokken bilgi satiri
   const lastNotifiedAt = useRef({});
+  const showAdminRef = useRef(showAdmin);
+  showAdminRef.current = showAdmin;
+  // Acik ChatWindow kendi handleFiles'ini buraya koyar; birakilan dosyalar ayni siradan gider.
+  const dropHandlerRef = useRef(null);
+
+  // Pencerenin HERHANGI bir yerine birakilan dosya acik sohbete gider (tasarim §7.9).
+  // Dinleyiciler pencere duzeyindedir: ipucu katmani hedef olmaz (pointer-events: none),
+  // cocuk ogeler arasinda gezinmek ipucunu titretmez (sayac), birakma sayfayi dosyaya
+  // asla yonlendirmez (dosya tasiyan her dragover/drop'ta preventDefault).
+  useEffect(() => {
+    let depth = 0;
+    let idleTimer = null;
+    let noticeSeq = 0;
+    const timers = new Set();
+    const hide = () => {
+      depth = 0;
+      clearTimeout(idleTimer);
+      setDragActive(false);
+    };
+    const onEnter = (e) => {
+      if (!hasFiles(e.dataTransfer)) return;
+      e.preventDefault();
+      depth = dragDepth(depth, 'dragenter');
+      setDragActive(true);
+    };
+    const onOver = (e) => {
+      if (!hasFiles(e.dataTransfer)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      setDragActive(true);
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(hide, DRAG_IDLE_MS); // Esc ya da pencere disinda birakma yedegi
+    };
+    const onLeave = (e) => {
+      if (!hasFiles(e.dataTransfer)) return;
+      depth = dragDepth(depth, 'dragleave');
+      if (depth === 0) hide();
+    };
+    const onDrop = (e) => {
+      if (!hasFiles(e.dataTransfer)) return;
+      e.preventDefault();
+      hide();
+      const state = useStore.getState();
+      const files = e.dataTransfer.files;
+      const target = dropTarget({ activeConversation: state.activeConversation, showAdmin: showAdminRef.current });
+      if (target === 'chat' && dropHandlerRef.current) {
+        dropHandlerRef.current(files);
+        return;
+      }
+      const id = ++noticeSeq;
+      setAppNotices((list) => addNotice(list, { id, type: 'info', text: NO_CHAT_NOTE }, 3));
+      const t = setTimeout(() => {
+        timers.delete(t);
+        setAppNotices((list) => list.filter((n) => n.id !== id));
+      }, APP_NOTICE_MS);
+      timers.add(t);
+    };
+    window.addEventListener('dragenter', onEnter);
+    window.addEventListener('dragover', onOver);
+    window.addEventListener('dragleave', onLeave);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragenter', onEnter);
+      window.removeEventListener('dragover', onOver);
+      window.removeEventListener('dragleave', onLeave);
+      window.removeEventListener('drop', onDrop);
+      clearTimeout(idleTimer);
+      for (const t of timers) clearTimeout(t);
+    };
+  }, []);
 
   useEffect(() => {
     const socket = connectSocket(serverUrl, token);
@@ -107,6 +184,7 @@ export default function ChatApp() {
       const found = type === 'group' ? groups.find((g) => g.id === id) : contacts.find((c) => c.id === id);
       const name = (type === 'group' ? found?.name : found?.username) || 'Sohbet';
       useStore.getState().setActiveConversation({ type, id, name });
+      setShowAdmin(false); // bildirime tiklamak Hesaplar'i kapatir (tasarim §7.9)
     });
 
     let stopPending = null;
@@ -156,16 +234,21 @@ export default function ChatApp() {
             </button>
           </span>
         </div>
-        <ContactList />
+        <ContactList onPick={() => setShowAdmin(false)} />
       </aside>
       <main className="main">
         {showAdmin ? (
           <AdminPanel />
         ) : activeConversation ? (
-          <ChatWindow />
+          <ChatWindow dragActive={dragActive} dropHandlerRef={dropHandlerRef} />
         ) : (
           <div className="empty-state">Sohbet başlatmak için soldan birini seç</div>
         )}
+        {appNotices.map((n) => (
+          <div key={n.id} className="chat-notice chat-notice-info" role="status">
+            {n.text}
+          </div>
+        ))}
       </main>
     </div>
   );
