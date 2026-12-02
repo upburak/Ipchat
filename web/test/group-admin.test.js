@@ -63,6 +63,9 @@ test('addCandidates: bozuk girdi bos liste', () => {
 test('cleanGroupName: gorunmez ve denetim karakterleri atilir, kirpilir', () => {
   assert.equal(cleanGroupName('  9-A​ Sınıfı ‮'), '9-A Sınıfı');
   assert.equal(cleanGroupName('a\u0000b\u0007c⁦d⁩﻿'), 'abcd');
+  // Sunucuyla ayni sinif: Cc, Cf (yumusak tire, Arapca harf isareti dahil), satir/paragraf ayiricisi
+  assert.equal(cleanGroupName('a\u00ADb\u061Cc\u2028d\u2029e'), 'abcde');
+  assert.equal(cleanGroupName('\u2028 Ad \u2029'), 'Ad');
   assert.equal(cleanGroupName(42), '');
   assert.equal(cleanGroupName(null), '');
 });
