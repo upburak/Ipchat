@@ -5,6 +5,7 @@ import { connectSocket, disconnectSocket } from '../lib/socket.js';
 import ContactList from '../components/ContactList.jsx';
 import ChatWindow from '../components/ChatWindow.jsx';
 import AdminPanel from '../components/AdminPanel.jsx';
+import ThemeMenu from '../components/ThemeMenu.jsx';
 import {
   conversationKeyOf,
   totalUnread,
@@ -221,14 +222,15 @@ export default function ChatApp() {
     <div className="chat-app">
       <aside className="sidebar">
         <div className="sidebar-header">
-          <strong>{currentUser?.username}</strong>
-          <span>
+          <strong title={currentUser?.username}>{currentUser?.username}</strong>
+          <span className="sidebar-actions">
             {currentUser?.isAdmin && (
               <button className="link" onClick={() => setShowAdmin(!showAdmin)}>
                 Hesaplar
                 {pendingCount > 0 && <span className="badge">{pendingCount}</span>}
               </button>
-            )}{' '}
+            )}
+            <ThemeMenu />
             <button className="link" onClick={() => logout()}>
               Çıkış
             </button>

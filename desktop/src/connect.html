@@ -3,6 +3,26 @@
 <head>
 <meta charset="utf-8" />
 <title>Ipchat</title>
+<script>
+  /* Tema ilk boyanistan once: ana surec secimi ?theme= ile verir (koyu | acik | otomatik); gecersizse koyu. */
+  (function () {
+    var root = document.documentElement;
+    function set(theme) {
+      root.dataset.theme = theme;
+      root.style.colorScheme = theme === 'acik' ? 'light' : 'dark';
+    }
+    var choice = null;
+    try { choice = new URLSearchParams(location.search).get('theme'); } catch (e) { choice = null; }
+    if (choice === 'acik') set('acik');
+    else if (choice === 'otomatik') {
+      try {
+        var mql = window.matchMedia('(prefers-color-scheme: dark)');
+        set(mql.matches ? 'koyu' : 'acik');
+        mql.addEventListener('change', function (e) { set(e.matches ? 'koyu' : 'acik'); });
+      } catch (e) { set('koyu'); }
+    } else set('koyu');
+  })();
+</script>
 <style>
   /* Renkler yalnızca bu blokta durur (web/src/style.css ile aynı ad ve değer; test eşitliği denetler). */
   :root[data-theme='koyu'] {
@@ -21,6 +41,23 @@
   --danger: #f87171;
   --chip-wait-bg: #33280e;
   --chip-wait-fg: #fbbf24;
+  }
+  :root[data-theme='acik'] {
+  color-scheme: light;
+  --bg: #e8edf2;
+  --surface: #f3f6f9;
+  --border: #cbd5df;
+  --text: #15212d;
+  --muted: #4c5d6d;
+  --placeholder: #5c6c7c;
+  --accent: #0a6c78;
+  --accent-soft: #d6edf1;
+  --on-accent: #f5fbfc;
+  --input-bg: #fbfcfd;
+  --input-border: #738292;
+  --danger: #b3261e;
+  --chip-wait-bg: #f7ecd2;
+  --chip-wait-fg: #7a4d00;
   }
   body { font-family: -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 16px 0; box-sizing: border-box; }
   .card { background: var(--surface); border-radius: 12px; padding: 28px; width: 360px; box-shadow: 0 0 0 1px var(--border); }

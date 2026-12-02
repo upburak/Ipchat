@@ -58,6 +58,60 @@
   --radius: 12px;
 }
 
+/* Acik tema (tema menusu, tasarim 2026-12-02): ayni rol adlari. Zemin saf beyaz degil (soguk acik
+   gri-mavi), yuzeyler zeminden biraz acik ve ince kenarlikla ayrilir, vurgu ayni camgobegi ailesinin
+   koyulastirilmis tonu. Degerler olculerek secildi (theme-contrast.test.js). */
+:root[data-theme='acik'] {
+  color-scheme: light;
+
+  --bg: #e8edf2;
+  --surface: #f3f6f9;
+  --surface-raised: #f8fafc;
+  --border: #cbd5df;
+  --edge-light: rgba(255, 255, 255, 0.7);
+  --scrim: rgba(21, 33, 45, 0.4);
+  --viewer-scrim: rgba(10, 16, 24, 0.88); /* resim goruntuleyici: resim koyu zeminde daha iyi gorunur */
+
+  --text: #15212d;
+  --muted: #4c5d6d;
+  --placeholder: #5c6c7c;
+
+  --accent: #0a6c78;
+  --accent-hover: #085a65;
+  --accent-soft: #d6edf1;
+  --accent-wash: rgba(10, 108, 120, 0.08);
+  --on-accent: #f5fbfc;
+
+  --input-bg: #fbfcfd;
+  --input-border: #738292;
+  --hover: #e3e9ef;
+
+  --own-bubble: #d9eef2;
+  --own-text: #15212d;
+  --own-time: #3e5964;
+  --own-border: rgba(10, 108, 120, 0.3);
+
+  --danger: #b3261e;
+  --danger-bg: #fbe7e5;
+  --danger-bg-hover: #f7d9d6;
+  --danger-border: #e3b0ab;
+  --online: #127555;
+  --offline: #a7b4c1;
+  --unread: #d0342c;
+  --badge-bg: #c0322a;
+  --badge-fg: #fff8f7;
+  --chip-ok-bg: #d9f0e6;
+  --chip-ok-fg: #0c5e43;
+  --chip-wait-bg: #f7ecd2;
+  --chip-wait-fg: #7a4d00;
+  --chip-off-bg: #e2e8ee;
+  --chip-off-fg: #475766;
+
+  --avatar-fg: #e6eef5;
+
+  --radius: 12px;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -314,6 +368,91 @@ input[type='checkbox'] {
 
 .sidebar-header strong {
   font-size: 1rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+}
+
+/* Tema menusu: dugmenin altinda, kenar cubugunun icinde acilir (kesilmez) */
+.theme-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.theme-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--accent);
+}
+
+.theme-menu-btn:hover,
+.theme-menu-btn[aria-expanded='true'] {
+  background: var(--accent-soft);
+}
+
+.theme-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 148px;
+  padding: 4px;
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  box-shadow: inset 0 1px 0 var(--edge-light);
+}
+
+.theme-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.theme-menu-item:hover {
+  background: var(--hover);
+}
+
+.theme-menu-item[aria-checked='true'] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.theme-menu-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.theme-menu-check {
+  width: 14px;
+  flex: none;
+  text-align: center;
 }
 
 .contact-search {

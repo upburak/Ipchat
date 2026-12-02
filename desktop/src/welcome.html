@@ -3,6 +3,26 @@
 <head>
 <meta charset="utf-8" />
 <title>Ipchat'i kullanmaya başlamadan önce</title>
+<script>
+  /* Tema ilk boyanistan once: ana surec secimi ?theme= ile verir (koyu | acik | otomatik); gecersizse koyu. */
+  (function () {
+    var root = document.documentElement;
+    function set(theme) {
+      root.dataset.theme = theme;
+      root.style.colorScheme = theme === 'acik' ? 'light' : 'dark';
+    }
+    var choice = null;
+    try { choice = new URLSearchParams(location.search).get('theme'); } catch (e) { choice = null; }
+    if (choice === 'acik') set('acik');
+    else if (choice === 'otomatik') {
+      try {
+        var mql = window.matchMedia('(prefers-color-scheme: dark)');
+        set(mql.matches ? 'koyu' : 'acik');
+        mql.addEventListener('change', function (e) { set(e.matches ? 'koyu' : 'acik'); });
+      } catch (e) { set('koyu'); }
+    } else set('koyu');
+  })();
+</script>
 <style>
   /* connect.html ile aynı yazı tipi, renkler ve kart. Pencere 800x620 sabit.
      Renkler yalnızca bu blokta durur (web/src/style.css ile aynı ad ve değer; test eşitliği denetler). */
@@ -17,6 +37,18 @@
   --accent-soft: #0f3440;
   --on-accent: #06222a;
   --danger: #f87171;
+  }
+  :root[data-theme='acik'] {
+  color-scheme: light;
+  --bg: #e8edf2;
+  --surface: #f3f6f9;
+  --border: #cbd5df;
+  --text: #15212d;
+  --muted: #4c5d6d;
+  --accent: #0a6c78;
+  --accent-soft: #d6edf1;
+  --on-accent: #f5fbfc;
+  --danger: #b3261e;
   }
   html, body { height: 100%; }
   body { font-family: -apple-system, 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 16px; box-sizing: border-box; color: var(--text); }

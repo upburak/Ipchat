@@ -1,4 +1,12 @@
-export function windowOptions() {
+// Pencerenin ilk boyanis rengi: web --bg ile ayni (test esitligi denetler), pencere ilk karede
+// yanlis renkte parlamasin. theme = cozulmus tema ('koyu' | 'acik'); baska her deger koyu.
+const BACKGROUNDS = { koyu: '#0a1018', acik: '#e8edf2' };
+
+export function backgroundFor(theme) {
+  return theme === 'acik' ? BACKGROUNDS.acik : BACKGROUNDS.koyu;
+}
+
+export function windowOptions(theme = 'koyu') {
   return {
     width: 800,
     height: 620,
@@ -8,8 +16,7 @@ export function windowOptions() {
     autoHideMenuBar: true,
     title: 'Ipchat',
     show: false,
-    // Web --bg ile aynı (test eşitliği denetler): pencere ilk karede beyaz parlamasın.
-    backgroundColor: '#0a1018',
+    backgroundColor: backgroundFor(theme),
   };
 }
 

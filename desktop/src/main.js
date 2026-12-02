@@ -18,7 +18,8 @@ import {
 } from './connect-policy.js';
 import { loadConfig, saveConfig } from './config.js';
 import { normalizeServerUrl } from './normalize-url.js';
-import { windowOptions, webPreferences } from './window-options.js';
+import { windowOptions, webPreferences, backgroundFor } from './window-options.js';
+import { themeFromConfig, withTheme, themeSourceFor, resolveDesktopTheme, isThemeSender } from './theme.js';
 import { isTrustedSender, isServerSender, shouldAllowNavigation } from './navigation.js';
 import { createTray } from './tray.js';
 import { readFirewallPolicy } from './firewall-policy.js';
@@ -83,6 +84,18 @@ if (process.platform === 'win32') app.setAppUserModelId('com.ipchat.desktop');
 
 const configDir = () => app.getPath('userData');
 const alive = () => win && !win.isDestroyed();
+
+// Tema (tasarım 2026-12-02-tema-menusu-design.md §5): seçim config.json'da `theme`; geçersiz/eksikse koyu.
+// nativeTheme.themeSource pencere çerçevesini, sistem pencerelerini ve sayfalardaki prefers-color-scheme'i
+// belirler (Otomatik = 'system'). Windows başlık çubuğuna etkisi sistem sürümüne bağlıdır; gerçek
+// Electron'da DENENMEDİ.
+const themeChoice = () => themeFromConfig(loadConfig(configDir()));
+const resolvedTheme = () => resolveDesktopTheme(themeChoice(), nativeTheme.shouldUseDarkColors);
+
+function applyNativeTheme() {
+  nativeTheme.themeSource = themeSourceFor(themeChoice());
+  if (alive()) win.setBackgroundColor(backgroundFor(resolvedTheme()));
+}
 
 function serverPaths() {
   const bundle = path.join(here, '..', 'bundle');
@@ -401,7 +414,7 @@ function showConnectPage(mode, servers = [], extra) {
   if (servers.length) knownServers = servers;
   else if (extra?.url && extra?.name) knownServers = [{ url: extra.url, name: extra.name }];
   tray?.update({ connected: false, serverLabel: '' });
-  const query = { mode };
+  const query = { mode, theme: themeChoice() };
   if (servers.length) query.servers = JSON.stringify(servers);
   if (extra) query[mode === 'found' ? 'found' : 'changed'] = JSON.stringify(extra);
   foundShownUrl = mode === 'found' ? extra?.url ?? null : null;
@@ -531,7 +544,7 @@ async function changeServer() {
 
 function createWindow() {
   win = new BrowserWindow({
-    ...windowOptions(),
+    ...windowOptions(resolvedTheme()),
     icon: path.join(here, '..', 'assets', 'icon.png'),
     webPreferences: webPreferences(path.join(here, 'preload.cjs')),
   });
@@ -724,6 +737,26 @@ ipcMain.handle('welcome:quit', (event) => {
   return { ok: true };
 });
 
+// Tema köprüsü: bağlı sunucunun sayfası (web arayüzü) ve uygulamanın kendi sayfaları okuyabilir;
+// yazma yalnızca bağlı sunucunun sayfasından (menü oradadır). Değer üç seçenekle denetlenir.
+ipcMain.handle('theme:get', (event) => {
+  if (!isThemeSender(event.senderFrame?.url, serverUrl, [connectFileUrl, welcomeFileUrl])) return { error: 'İzin verilmedi' };
+  return themeChoice();
+});
+
+ipcMain.handle('theme:set', (event, choice) => {
+  if (!isThemeSender(event.senderFrame?.url, serverUrl, [])) return { error: 'İzin verilmedi' };
+  const next = withTheme(loadConfig(configDir()), choice);
+  if (!next) return { error: 'Geçersiz tema' };
+  try {
+    saveConfig(configDir(), next);
+  } catch {
+    return { error: 'Tema kaydedilemedi' };
+  }
+  applyNativeTheme();
+  return { ok: true, theme: choice };
+});
+
 function start() {
   app.on('second-instance', showWindow);
   app.on('activate', showWindow);
@@ -736,13 +769,18 @@ function start() {
   });
 
   app.whenReady().then(() => {
-    // Pencere çerçevesi ve sistem iletişim kutuları koyu olsun (Windows başlık çubuğunda etkisi sistem sürümüne bağlı).
-    nativeTheme.themeSource = 'dark';
+    // Pencere çerçevesi ve sistem iletişim kutuları seçilen temayı izlesin (pencere açılmadan önce;
+    // Windows başlık çubuğunda etkisi sistem sürümüne bağlı, gerçek Electron'da denenmedi).
+    nativeTheme.themeSource = themeSourceFor(themeChoice());
+    // Otomatik'te işletim sistemi ayarı değişince pencere zemini de değişsin (sayfalar kendileri izler).
+    nativeTheme.on('updated', () => {
+      if (alive()) win.setBackgroundColor(backgroundFor(resolvedTheme()));
+    });
     if (needsWelcome(loadConfig(configDir()), app.isPackaged)) {
       // Kapı (tasarım §7.4): yalnızca pencere ve onay ekranı. Gerisi welcome:accept'te startApp ile.
       welcomePending = true;
       createWindow();
-      win.loadFile(path.join(here, 'welcome.html')).catch(() => {});
+      win.loadFile(path.join(here, 'welcome.html'), { query: { theme: themeChoice() } }).catch(() => {});
       return;
     }
     startApp();

@@ -33,3 +33,26 @@ test('windowOptions() carries the dark background colour equal to web --bg', () 
   assert.equal(typeof o.backgroundColor, 'string');
   assert.equal(o.backgroundColor.toLowerCase(), bg[1].toLowerCase());
 });
+
+import { backgroundFor } from '../src/window-options.js';
+
+const webBg = (theme) => {
+  const css = readFileSync(fileURLToPath(new URL('../../web/src/style.css', import.meta.url)), 'utf8');
+  const m = new RegExp(`:root\\[data-theme=['"]${theme}['"]\\]\\s*\\{[^}]*?--bg:\\s*(#[0-9a-f]{6})\\s*;`, 'i').exec(css);
+  assert.ok(m, `web ${theme} --bg bulunamadi`);
+  return m[1].toLowerCase();
+};
+
+test('backgroundFor: each resolved theme gives its web --bg, invalid falls back to dark', () => {
+  assert.equal(backgroundFor('koyu'), '#0a1018');
+  assert.equal(backgroundFor('koyu'), webBg('koyu'));
+  assert.equal(backgroundFor('acik'), webBg('acik'));
+  assert.notEqual(backgroundFor('acik'), backgroundFor('koyu'));
+  for (const bad of [undefined, null, 'otomatik', 'mor']) assert.equal(backgroundFor(bad), '#0a1018');
+});
+
+test('windowOptions(theme) uses backgroundFor(theme); default stays dark', () => {
+  assert.equal(windowOptions().backgroundColor, '#0a1018');
+  assert.equal(windowOptions('acik').backgroundColor, webBg('acik'));
+  assert.equal(windowOptions('koyu').backgroundColor, webBg('koyu'));
+});

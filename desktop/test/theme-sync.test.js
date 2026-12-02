@@ -105,9 +105,39 @@ for (const page of PAGES) {
   test(`${page.file}: desktop pages declare the dark theme on the root element`, () => {
     assert.match(page.html, /<html\b[^>]*\sdata-theme=["']koyu["']/i);
     assert.ok(page.themes.length >= 1, 'iç CSS\'te :root[data-theme] blogu yok');
+    const scheme = { koyu: 'dark', acik: 'light' };
     for (const t of page.themes) {
-      assert.match(t.body, /color-scheme:\s*dark\s*;/, `${t.name} blogunda color-scheme: dark yok`);
+      assert.ok(scheme[t.name], `bilinmeyen tema blogu: ${t.name}`);
+      assert.match(t.body, new RegExp(`color-scheme:\\s*${scheme[t.name]}\\s*;`), `${t.name} blogunda color-scheme: ${scheme[t.name]} yok`);
     }
+  });
+
+  test(`${page.file}: carries both the koyu and the acik copy with the same token names`, () => {
+    assert.deepEqual(page.themes.map((t) => t.name).sort(), ['acik', 'koyu']);
+    assert.deepEqual(Object.keys(page.tokens.acik).sort(), Object.keys(page.tokens.koyu).sort());
+  });
+
+  test(`${page.file}: applies the theme passed by the main process before first paint`, () => {
+    const head = page.html.slice(0, page.html.indexOf('</head>'));
+    const script = /<script>([\s\S]*?)<\/script>/.exec(head);
+    assert.ok(script, '<head> icinde erken tema betigi yok');
+    assert.ok(head.indexOf(script[0]) < head.indexOf('<style'), 'tema betigi stilden once olmali');
+    const run = (search, dark) => {
+      const root = { dataset: { theme: 'koyu' }, style: {} };
+      const listeners = [];
+      const window = { matchMedia: () => ({ matches: dark, addEventListener: (_t, fn) => listeners.push(fn) }) };
+      const location = { search };
+      new Function('window', 'document', 'location', 'URLSearchParams', script[1])(window, { documentElement: root }, location, URLSearchParams);
+      return { theme: root.dataset.theme, scheme: root.style.colorScheme, listeners };
+    };
+    assert.equal(run('', false).theme, 'koyu');
+    assert.equal(run('?mode=manual&theme=acik', true).theme, 'acik');
+    assert.equal(run('?theme=acik', true).scheme, 'light');
+    assert.equal(run('?theme=koyu', false).theme, 'koyu');
+    assert.equal(run('?theme=otomatik', false).theme, 'acik');
+    assert.equal(run('?theme=otomatik', true).theme, 'koyu');
+    assert.equal(run('?theme=otomatik', true).listeners.length, 1, 'Otomatik canli izlenmeli');
+    assert.equal(run('?theme=%3Cscript%3E', false).theme, 'koyu');
   });
 
   test(`${page.file}: every token a desktop page declares has the same value as the web token`, () => {

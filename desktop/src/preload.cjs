@@ -10,6 +10,9 @@ contextBridge.exposeInMainWorld('ipchat', {
   getWelcomeText: () => ipcRenderer.invoke('welcome:text'),
   acceptWelcome: () => ipcRenderer.invoke('welcome:accept'),
   quitApp: () => ipcRenderer.invoke('welcome:quit'),
+  // Tema seçimi (koyu | acik | otomatik), config.json'da saklanır; ana süreç göndericiyi ve değeri denetler.
+  getTheme: () => ipcRenderer.invoke('theme:get'),
+  setTheme: (choice) => ipcRenderer.invoke('theme:set', choice),
   notify: (payload) => ipcRenderer.invoke('app:notify', payload),
   setBadge: (count) => ipcRenderer.invoke('app:badge', count),
   setUnread: (count) => ipcRenderer.invoke('app:unread', count),

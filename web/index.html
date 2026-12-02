@@ -4,6 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
+    <!-- Tema ilk boyanistan once uygulanir (yanip sonme olmasin); kurallar src/lib/theme.js ile ayni. -->
+    <script>
+      (function () {
+        var theme = 'koyu';
+        try {
+          var choice = window.localStorage.getItem('ipchat-theme');
+          if (choice === 'acik') theme = 'acik';
+          else if (choice === 'otomatik') {
+            theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'koyu' : 'acik';
+          }
+        } catch (e) {
+          theme = 'koyu';
+        }
+        var scheme = theme === 'acik' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = scheme;
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.content = scheme;
+      })();
+    </script>
     <title>Ipchat</title>
   </head>
   <body>

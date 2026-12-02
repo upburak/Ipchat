@@ -239,6 +239,32 @@ test('at least one theme block exists and each defines every required token', ()
   }
 });
 
+test('koyu and acik themes exist, share exactly the same token names and declare their color-scheme', () => {
+  const byName = Object.fromEntries(themeTokens.map((t) => [t.name, t.tokens]));
+  assert.ok(byName.koyu, 'koyu temasi yok');
+  assert.ok(byName.acik, 'acik temasi yok (tema menusu, tasarim 2026-12-02)');
+  const names = (tokens) => Object.keys(tokens).sort();
+  for (const { name, tokens } of themeTokens) {
+    assert.deepEqual(names(tokens), names(byName.koyu), `[${name}] belirtec adlari koyu ile ayni degil`);
+  }
+  const scheme = (name) => /color-scheme\s*:\s*(\w+)\s*;/.exec(themes.find((t) => t.name === name).body)?.[1];
+  assert.equal(scheme('koyu'), 'dark');
+  assert.equal(scheme('acik'), 'light');
+});
+
+test('acik theme is calm: background is not pure white and surfaces stay below near-white', () => {
+  const acik = themeTokens.find((t) => t.name === 'acik')?.tokens;
+  assert.ok(acik, 'acik temasi yok');
+  for (const n of ['bg', 'surface', 'surface-raised', 'input-bg', 'hover', 'accent-soft', 'own-bubble']) {
+    const c = themeColour('acik', acik, n);
+    assert.ok(!(c.r === 255 && c.g === 255 && c.b === 255), `[acik] --${n} saf beyaz olmamali`);
+    assert.ok(luminance(c) < 0.98, `[acik] --${n} neredeyse beyaz (${luminance(c).toFixed(3)})`);
+  }
+  // Zemin yuzeylerden koyu (yuzeyler zeminden ayrilir), parlak degil
+  assert.ok(luminance(themeColour('acik', acik, 'bg')) < 0.9, '[acik] --bg fazla parlak');
+  assert.ok(luminance(themeColour('acik', acik, 'surface')) > luminance(themeColour('acik', acik, 'bg')));
+});
+
 test('text, muted and accent pass 4.5:1 on bg, surface, surface-raised (every theme)', () => {
   for (const { name, tokens } of themeTokens) {
     for (const [fg, bg, min] of PAIRS.slice(0, 8)) assertPair(name, tokens, fg, bg, min);
