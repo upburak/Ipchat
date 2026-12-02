@@ -33,3 +33,29 @@ test('mergeHistory: gecmis + gecmisten yeni canli mesajlar, tekrarsiz, siralı',
   assert.deepEqual(mergeHistory(history, undefined).map((m) => m.id), [4, 5]);
   assert.deepEqual(mergeHistory(null, [{ id: 2 }]).map((m) => m.id), [2]);
 });
+
+import { shouldApplyHistory, emptySessionState } from '../src/lib/messages.js';
+
+test('shouldApplyHistory: gecmis yalnizca istegi baslatan oturum hala aciksa uygulanir', () => {
+  const a = { token: 't1', userId: 1 };
+  assert.equal(shouldApplyHistory(a, { token: 't1', userId: 1 }), true);
+  assert.equal(shouldApplyHistory(a, { token: '', userId: null }), false); // cikis yapildi
+  assert.equal(shouldApplyHistory(a, { token: 't2', userId: 2 }), false); // baska hesap girdi
+  assert.equal(shouldApplyHistory(a, { token: 't9', userId: 1 }), false); // ayni kisi, yeni oturum
+  assert.equal(shouldApplyHistory({ token: '', userId: null }, { token: '', userId: null }), false);
+  assert.equal(shouldApplyHistory(null, a), false);
+});
+
+test('emptySessionState: yeni oturum bos baslar (mesaj, grup, kisi, okunmamis, acik sohbet)', () => {
+  const s = emptySessionState();
+  assert.deepEqual(s.messages, {});
+  assert.deepEqual(s.groups, []);
+  assert.deepEqual(s.contacts, []);
+  assert.deepEqual(s.presence, {});
+  assert.deepEqual(s.unread, {});
+  assert.equal(s.activeConversation, null);
+  assert.equal(s.uploadInFlight, null);
+  assert.equal(s.composerFocusRequest, s.composerFocusHandled);
+  // Her cagri yeni nesne (paylasilan dizi/nesne degil)
+  assert.notEqual(emptySessionState().messages, s.messages);
+});

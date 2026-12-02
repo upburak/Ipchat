@@ -156,3 +156,39 @@ test('requestAck: sunucu hatasi aynen, basari yanit', async () => {
   assert.deepEqual(ok, { ok: true, group: { id: 1 } });
   await assert.rejects(requestAck(fakeSocket({ reply: null }), 'x', {}), (e) => e.message === NO_REPLY);
 });
+
+import { remainingSelection, mergeGroups, NO_REPLY_GROUP } from '../src/lib/group-admin.js';
+
+test('requestAck: zaman asimi metni secilebilir (eski sunucu notu)', async () => {
+  assert.equal(NO_REPLY_GROUP, 'Sunucu yanıt vermedi. Sunucu eski sürümdeyse güncellenmesi gerekir.');
+  const s = fakeSocket({ err: new Error('operation has timed out') });
+  await assert.rejects(requestAck(s, 'group:rename', {}, undefined, NO_REPLY_GROUP), (e) => e.message === NO_REPLY_GROUP);
+  // sunucu hatasi ve baglanti yok metni degismez
+  await assert.rejects(requestAck(null, 'x', {}, undefined, NO_REPLY_GROUP), (e) => e.message === NO_SOCKET);
+  await assert.rejects(
+    requestAck(fakeSocket({ reply: { error: 'Grup bulunamadı' } }), 'x', {}, undefined, NO_REPLY_GROUP),
+    (e) => e.message === 'Grup bulunamadı',
+  );
+});
+
+test('remainingSelection: yalnizca eklenenler ve artik uye olanlar secimden cikar', () => {
+  // 2 eklendi, 3 zaten uyeydi (sunucu atladi), 5 istek surerken isaretlendi
+  assert.deepEqual(
+    remainingSelection([2, 3, 5], [{ id: 2, username: 'Ali' }], [{ id: 1 }, { id: 2 }, { id: 3 }]),
+    [5],
+  );
+  assert.deepEqual(remainingSelection([4], [], []), [4]);
+  assert.deepEqual(remainingSelection(null, null, null), []);
+});
+
+test('mergeGroups: gelenler guncellenir/eklenir, listede olmayanlar korunur', () => {
+  const existing = [{ id: 1, name: 'Eski ad', members: [] }, { id: 2, name: 'Yalniz yerelde' }];
+  const fetched = [{ id: 1, name: 'Yeni ad', members: [{ id: 9, username: 'x' }] }, { id: 3, name: 'Yeni grup', members: [] }];
+  assert.deepEqual(mergeGroups(existing, fetched), [
+    { id: 1, name: 'Yeni ad', members: [{ id: 9, username: 'x' }] },
+    { id: 2, name: 'Yalniz yerelde' },
+    { id: 3, name: 'Yeni grup', members: [] },
+  ]);
+  assert.deepEqual(mergeGroups(existing, null), existing);
+  assert.deepEqual(mergeGroups(null, [{ id: 'x' }, { id: 4, name: 'A' }]), [{ id: 4, name: 'A' }]);
+});

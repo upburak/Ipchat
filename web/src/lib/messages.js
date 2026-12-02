@@ -30,3 +30,27 @@ export function mergeHistory(history, live) {
   }
   return out;
 }
+
+// Gecmis istegi suren bir oturumdan gelir: cikis yapilip baskasi (ya da ayni kisi yeni oturumla)
+// girdiyse yanit atilir; aksi halde eski hesabin mesajlari yeni hesabin sohbetine karisirdi.
+export function shouldApplyHistory(start, now) {
+  return Boolean(
+    start && now && typeof start.token === 'string' && start.token && start.token === now.token && start.userId === now.userId,
+  );
+}
+
+// Giris ve cikista oturuma ait her sey sifirlanir (yeni oturum bos baslar).
+export function emptySessionState() {
+  return {
+    uploadInFlight: null,
+    pendingCount: 0,
+    contacts: [],
+    groups: [],
+    presence: {},
+    messages: {},
+    unread: {},
+    activeConversation: null,
+    composerFocusRequest: 0,
+    composerFocusHandled: 0,
+  };
+}

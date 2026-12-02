@@ -17,8 +17,9 @@ import {
 import { mergeContacts, trackPending, notificationText, startPoller } from '../lib/polling.js';
 import { hasFiles, dropTarget, dragDepth, NO_CHAT_NOTE } from '../lib/drop.js';
 import { addNotice } from '../lib/upload-queue.js';
-import { isSystemMessage } from '../lib/messages.js';
+import { isSystemMessage, shouldApplyHistory } from '../lib/messages.js';
 import { groupFromUpdate } from '../lib/group-admin.js';
+import { identityOf } from '../lib/upload-guard.js';
 
 const DRAG_IDLE_MS = 1000; // tarayici surukleme surerken ~350 ms'de bir dragover yollar
 const APP_NOTICE_MS = 5000;
@@ -166,6 +167,37 @@ export default function ChatApp() {
       } else {
         api.markRead(message.recipient_type, message.recipient_type === 'group' ? message.recipient_id : message.sender_id).catch(() => {});
         state.markConversationRead(key);
+      }
+    });
+    // Yeniden baglaninca (Wi-Fi kopmasi, sunucu yeniden baslamasi) arada kacirilan grup olaylari
+    // (ad degisti, gruba eklendim) ve acik sohbetin mesajlari tazelenir. Ilk baglanti atlanir
+    // (asagida zaten yukleniyor). Yanit, istegi baslatan oturum hala aciksa uygulanir.
+    let connectedOnce = false;
+    socket.on('connect', () => {
+      if (!connectedOnce) {
+        connectedOnce = true;
+        return;
+      }
+      const startIdentity = identityOf(useStore.getState());
+      const stillSame = () => shouldApplyHistory(startIdentity, identityOf(useStore.getState()));
+      api
+        .listGroups()
+        .then((fetched) => {
+          if (stillSame()) useStore.getState().mergeGroupList(fetched);
+        })
+        .catch(() => {});
+      const active = useStore.getState().activeConversation;
+      if (active) {
+        const key = useStore.getState().conversationKey(active);
+        const params = active.type === 'user' ? { withUser: active.id } : { withGroup: active.id };
+        api
+          .listMessages(params)
+          .then((msgs) => {
+            if (!stillSame()) return;
+            useStore.getState().setMessages(key, msgs);
+            markActiveRead();
+          })
+          .catch(() => {});
       }
     });
     socket.on('group:created', (group) => upsertGroup(group));

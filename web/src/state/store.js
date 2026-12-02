@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { bumpUnread as bumpCount, clearUnread as clearCount } from '../lib/unread.js';
-import { appendUnique, mergeHistory } from '../lib/messages.js';
+import { appendUnique, mergeHistory, emptySessionState } from '../lib/messages.js';
+import { mergeGroups } from '../lib/group-admin.js';
 
 const LS_SERVER_URL = 'ipchat.serverUrl';
 const LS_DEVICE_TOKEN = 'ipchat.deviceToken';
@@ -35,7 +36,8 @@ export const useStore = create((set, get) => ({
   },
 
   setSession: ({ userId, username, isAdmin, token }) => {
-    set({ currentUser: { id: userId, username, isAdmin: Boolean(isAdmin) }, token });
+    // Yeni oturum bos baslar: onceki oturumdan gec gelen gecmis/grup yaniti burada kalmasin.
+    set({ ...emptySessionState(), currentUser: { id: userId, username, isAdmin: Boolean(isAdmin) }, token });
   },
 
   setAuthPending: ({ token }) => {
@@ -56,7 +58,7 @@ export const useStore = create((set, get) => ({
 
   setUploadInFlight: (uploadInFlight) => set({ uploadInFlight }),
 
-  logout: (notice) => set({ notice: typeof notice === 'string' ? notice : '', token: '', uploadInFlight: null, pendingCount: 0, currentUser: null, contacts: [], groups: [], messages: {}, unread: {}, activeConversation: null, composerFocusRequest: 0, composerFocusHandled: 0 }),
+  logout: (notice) => set({ ...emptySessionState(), notice: typeof notice === 'string' ? notice : '', token: '', currentUser: null }),
 
   setContacts: (contacts) => set({ contacts }),
   setPendingCount: (pendingCount) => set({ pendingCount }),
@@ -93,6 +95,16 @@ export const useStore = create((set, get) => ({
       const next = appendUnique(existing, message);
       if (next === existing) return {}; // ayni satir (gecmis + canli olay) iki kez gorunmez
       return { messages: { ...state.messages, [key]: next } };
+    }),
+
+  // Yeniden baglaninca gelen grup listesi: gelenler guncellenir/eklenir, digerleri kalir; acik
+  // sohbet bu gruplardan biriyse basliktaki ad da guncellenir.
+  mergeGroupList: (fetched) =>
+    set((state) => {
+      const groups = mergeGroups(state.groups, fetched);
+      const active = state.activeConversation;
+      const g = active && active.type === 'group' ? groups.find((x) => x.id === active.id) : null;
+      return g && g.name !== active.name ? { groups, activeConversation: { ...active, name: g.name } } : { groups };
     }),
 
   // Grup eklenir ya da guncellenir (group:created, group:updated, ayarlar penceresi yaniti; ayni

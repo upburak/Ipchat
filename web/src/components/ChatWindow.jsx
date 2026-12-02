@@ -20,7 +20,7 @@ import QueueHint from './QueueHint.jsx';
 import ImageViewer from './ImageViewer.jsx';
 import ForwardDialog from './ForwardDialog.jsx';
 import GroupSettingsDialog from './GroupSettingsDialog.jsx';
-import { isSystemMessage } from '../lib/messages.js';
+import { isSystemMessage, shouldApplyHistory } from '../lib/messages.js';
 import { canForward, forwardFailedNotice, forwardLabel, forwardNotice } from '../lib/forward.js';
 import { downloadUrl, viewerLabel } from '../lib/viewer.js';
 import { identityOf, isUploadBusy, noticeFor, shouldSendAfterUpload } from '../lib/upload-guard.js';
@@ -144,13 +144,17 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   useEffect(() => {
     const params =
       activeConversation.type === 'user' ? { withUser: activeConversation.id } : { withGroup: activeConversation.id };
+    // Yanit gelene kadar cikis yapilip baska hesap girdiyse gecmis yeni oturuma yazilmaz.
+    const startIdentity = currentIdentity();
     api
       .listMessages(params)
       .then((msgs) => {
+        if (!shouldApplyHistory(startIdentity, currentIdentity())) return;
         setMessages(key, msgs);
-        return api.markRead(activeConversation.type, activeConversation.id);
+        return api.markRead(activeConversation.type, activeConversation.id).then(() => {
+          if (shouldApplyHistory(startIdentity, currentIdentity())) markConversationRead(key);
+        });
       })
-      .then(() => markConversationRead(key))
       .catch(() => {});
   }, [key]);
 
@@ -166,12 +170,17 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   useEffect(() => {
     const { composerFocusHandled, markComposerFocusHandled } = useStore.getState();
     if (composerFocusRequest === composerFocusHandled) return;
+    // Bildirim baska sohbeti actiginda grup ayarlari penceresi bu cizimde kapaniyor (asagidaki
+    // [key] etkisi): istek tuketilmez, pencere DOM'dan kalkinca (settings null) etki yeniden calisir.
+    const closingSettings =
+      settings && !(activeConversation.type === 'group' && activeConversation.id === settings.groupId);
+    if (closingSettings) return;
     markComposerFocusHandled(composerFocusRequest);
     const input = composerRef.current;
     if (!input || input.disabled) return;
     if (viewer || forward || settings || document.querySelector('[aria-modal="true"]')) return;
     input.focus();
-  }, [composerFocusRequest]);
+  }, [composerFocusRequest, settings]);
 
   // Gercek mesaj sokete geldiyse kart hemen kalkar (ayni dosya iki kez gorunmez).
   // Kart HER sohbette gorunur (tasarim §7.8): baska sohbete gecilince "Alici: <ad>" der ve

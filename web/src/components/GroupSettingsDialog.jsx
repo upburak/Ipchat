@@ -9,7 +9,9 @@ import {
   canManageGroup,
   groupFromUpdate,
   memberRows,
+  NO_REPLY_GROUP,
   READ_ONLY_NOTE,
+  remainingSelection,
   requestAck,
   summarizeAdded,
   validateGroupName,
@@ -30,11 +32,13 @@ export default function GroupSettingsDialog({ groupId, fallbackName, returnFocus
   const nameId = useId();
   const searchId = useId();
   const [name, setName] = useState(group.name || '');
-  const [nameBusy, setNameBusy] = useState(false);
+  const [nameBusy, setNameBusy] = useState(false); // yalnizca gorunum (dugme pasif)
+  const nameBusyRef = useRef(false); // cift tiklama korumasi: ayni olay dongusunde de gecerli
   const [nameResult, setNameResult] = useState(null); // { type: 'error'|'ok', text }
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState([]);
   const [addBusy, setAddBusy] = useState(false);
+  const addBusyRef = useRef(false);
   const [addResult, setAddResult] = useState(null);
   const onCloseRef = useDialogFocus({ dialogRef, initialRef: manage ? nameRef : closeRef, returnFocusTo, onClose });
 
@@ -60,16 +64,17 @@ export default function GroupSettingsDialog({ groupId, fallbackName, returnFocus
 
   async function saveName(e) {
     e.preventDefault();
-    if (nameBusy) return; // cift tiklama ikinci istek gondermesin
+    if (nameBusyRef.current) return; // cift tiklama ikinci istek gondermesin
     const check = validateGroupName(name);
     if (!check.ok) {
       setNameResult({ type: 'error', text: check.error });
       return;
     }
+    nameBusyRef.current = true;
     setNameBusy(true);
     setNameResult(null);
     try {
-      const res = await requestAck(getSocket(), 'group:rename', { groupId, name: check.name });
+      const res = await requestAck(getSocket(), 'group:rename', { groupId, name: check.name }, undefined, NO_REPLY_GROUP);
       const updated = applyReply(res);
       if (!mounted.current) return;
       if (updated) setName(updated.name);
@@ -78,29 +83,32 @@ export default function GroupSettingsDialog({ groupId, fallbackName, returnFocus
     } catch (err) {
       if (mounted.current) setNameResult({ type: 'error', text: err?.message || 'Grup adı değiştirilemedi' });
     } finally {
+      nameBusyRef.current = false;
       if (mounted.current) setNameBusy(false);
     }
   }
 
   async function addMembers(e) {
     e.preventDefault();
-    if (addBusy) return;
+    if (addBusyRef.current) return;
     if (selected.length === 0) {
       setAddResult({ type: 'error', text: 'Eklenecek kişi seçilmedi' });
       return;
     }
+    addBusyRef.current = true;
     setAddBusy(true);
     setAddResult(null);
     try {
-      const res = await requestAck(getSocket(), 'group:addMembers', { groupId, userIds: selected });
+      const res = await requestAck(getSocket(), 'group:addMembers', { groupId, userIds: selected }, undefined, NO_REPLY_GROUP);
       applyReply(res);
       if (!mounted.current) return;
-      setSelected([]);
-      setQuery('');
+      // Yalnizca eklenenler (ve artik uye olanlar) secimden cikar; istek surerken isaretlenenler kalir.
+      setSelected((prev) => remainingSelection(prev, res.added, res.members));
       setAddResult({ type: 'ok', text: summarizeAdded(res.added) });
     } catch (err) {
       if (mounted.current) setAddResult({ type: 'error', text: err?.message || 'Kişiler gruba eklenemedi' });
     } finally {
+      addBusyRef.current = false;
       if (mounted.current) setAddBusy(false);
     }
   }
@@ -131,36 +139,40 @@ export default function GroupSettingsDialog({ groupId, fallbackName, returnFocus
           Grup ayarları
         </h2>
 
-        <form className="group-name-form" onSubmit={saveName} noValidate>
-          <label htmlFor={nameId} className="group-label">
-            Grup adı
-          </label>
-          <div className="group-name-row">
-            <input
-              id={nameId}
-              ref={nameRef}
-              value={name}
-              readOnly={!manage}
-              aria-describedby={manage ? undefined : `${nameId}-note`}
-              onChange={(e) => {
-                nameDirty.current = true;
-                setName(e.target.value);
-                setNameResult(null);
-              }}
-            />
-            {manage && (
+        {manage ? (
+          <form className="group-name-form" onSubmit={saveName} noValidate>
+            <label htmlFor={nameId} className="group-label">
+              Grup adı
+            </label>
+            <div className="group-name-row">
+              <input
+                id={nameId}
+                ref={nameRef}
+                value={name}
+                onChange={(e) => {
+                  nameDirty.current = true;
+                  setName(e.target.value);
+                  setNameResult(null);
+                }}
+              />
               <button type="submit" className="btn-primary" disabled={nameBusy}>
                 Kaydet
               </button>
-            )}
-          </div>
-          {!manage && (
-            <p id={`${nameId}-note`} className="group-note">
-              {READ_ONLY_NOTE}
+            </div>
+            {result(nameResult)}
+          </form>
+        ) : (
+          // Yetkisiz uye: ad duz metin (duzenlenebilir alan gibi gorunmez) ve aciklama.
+          <div className="group-name-form">
+            <div id={nameId} className="group-label">
+              Grup adı
+            </div>
+            <p className="group-name-text" aria-labelledby={nameId}>
+              {group.name}
             </p>
-          )}
-          {result(nameResult)}
-        </form>
+            <p className="group-note">{READ_ONLY_NOTE}</p>
+          </div>
+        )}
 
         <div className="group-section" role="group" aria-label={`Üyeler (${rows.length})`}>
           <div className="forward-section-title" aria-hidden="true">

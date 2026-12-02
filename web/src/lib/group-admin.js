@@ -6,6 +6,8 @@ export const GROUP_NAME_MAX = 60;
 export const ACK_TIMEOUT_MS = 10000;
 export const NO_SOCKET = 'Bağlantı koptu, tekrar dene';
 export const NO_REPLY = 'Sunucu yanıt vermedi, tekrar dene';
+// Grup ayarlarinda zaman asimi: eski sunucu bu olaylari bilmez ve hic yanit vermez.
+export const NO_REPLY_GROUP = 'Sunucu yanıt vermedi. Sunucu eski sürümdeyse güncellenmesi gerekir.';
 export const READ_ONLY_NOTE = 'Adı yalnızca grubu oluşturan ya da yönetici değiştirebilir';
 
 // Grubu olusturan ya da sunucu yoneticisi. Tur karisikligi (ör. '1' ile 1) yetki vermez.
@@ -77,14 +79,38 @@ export function groupFromUpdate(payload) {
 
 // Onayli soket istegi: soket yok/bagli degilse hic gonderilmez (sonradan sessizce gitmesin),
 // 10 sn'de yanit yoksa NO_REPLY, sunucu hatasi aynen gosterilir.
-export function requestAck(socket, event, payload, ms = ACK_TIMEOUT_MS) {
+export function requestAck(socket, event, payload, ms = ACK_TIMEOUT_MS, noReplyText = NO_REPLY) {
   return new Promise((resolve, reject) => {
     if (!socket || !socket.connected) return reject(new Error(NO_SOCKET));
     socket.timeout(ms).emit(event, payload, (err, res) => {
-      if (err) return reject(new Error(NO_REPLY));
-      if (!res || typeof res !== 'object') return reject(new Error(NO_REPLY));
+      if (err) return reject(new Error(noReplyText));
+      if (!res || typeof res !== 'object') return reject(new Error(noReplyText));
       if (typeof res.error === 'string') return reject(new Error(res.error));
       resolve(res);
     });
   });
+}
+
+// Basarili eklemeden sonra secim: eklenenler ve artik uye olanlar cikar; istek surerken
+// isaretlenen diger kutular kalir.
+export function remainingSelection(selected, added, members) {
+  const drop = new Set();
+  for (const u of Array.isArray(added) ? added : []) if (u && typeof u === 'object') drop.add(u.id);
+  for (const m of Array.isArray(members) ? members : []) if (m && typeof m === 'object') drop.add(m.id);
+  return (Array.isArray(selected) ? selected : []).filter((id) => !drop.has(id));
+}
+
+// Yeniden baglaninca gelen grup listesi: gelenler guncellenir ya da sona eklenir; yerelde olup
+// listede olmayanlar silinmez (uye cikarma yok; liste gecici olarak eksik donerse kaybolmasin).
+export function mergeGroups(existing, fetched) {
+  const out = (Array.isArray(existing) ? existing : []).filter((g) => g && Number.isInteger(g.id));
+  if (!Array.isArray(fetched)) return out;
+  const next = [...out];
+  for (const g of fetched) {
+    if (!g || typeof g !== 'object' || !Number.isInteger(g.id) || typeof g.name !== 'string') continue;
+    const i = next.findIndex((x) => x.id === g.id);
+    if (i === -1) next.push(g);
+    else next[i] = { ...next[i], ...g };
+  }
+  return next;
 }
