@@ -11,6 +11,7 @@ import {
   notSentNotice,
   rejectedNotice,
   shortName,
+  addNotice,
 } from '../src/lib/upload-queue.js';
 import { checkFile, MAX_UPLOAD_BYTES } from '../src/lib/files.js';
 
@@ -141,4 +142,43 @@ test('rejectedNotice: adlarla tek satir; bos listede bos', () => {
   );
   assert.equal(rejectedNotice([]), '');
   assert.equal(rejectedNotice(null), '');
+});
+
+test('rejectedNotice: en cok 3 ad, kalani "ve N dosya daha"', () => {
+  const err = 'Dosya çok büyük (en çok 25 MB)';
+  const r = (n) => ({ name: n, error: err });
+  assert.equal(
+    rejectedNotice([r('a'), r('b'), r('c')]),
+    `a, b, c gönderilemedi: ${err}`,
+  );
+  assert.equal(
+    rejectedNotice([r('a'), r('b'), r('c'), r('d'), r('e')]),
+    `a, b, c ve 2 dosya daha gönderilemedi: ${err}`,
+  );
+  assert.equal(
+    rejectedNotice([{ name: 'a', error: 'X' }, { name: 'b', error: 'Y' }, { name: 'c', error: 'X' }, { name: 'd', error: 'Y' }]),
+    'a gönderilemedi: X; b gönderilemedi: Y; c gönderilemedi: X; ve 1 dosya daha gönderilemedi',
+  );
+});
+
+test('notSentNotice: neden baglanti koptu', () => {
+  assert.equal(notSentNotice(2, 'connection'), '2 dosya gönderilmedi (bağlantı koptu).');
+  assert.equal(notSentNotice(1, 'left'), '1 dosya gönderilmedi (sohbetten çıkıldı).');
+  assert.equal(notSentNotice(1, 'baska'), '1 dosya gönderilmedi (sohbetten çıkıldı).');
+  assert.equal(notSentNotice(0, 'connection'), '');
+});
+
+test('addNotice: ayni tur+metin ust uste dizilmez (eskisi kalkar, yenisi sona), en cok max', () => {
+  const a = { id: 1, type: 'info', text: 'A' };
+  const b = { id: 2, type: 'error', text: 'B' };
+  assert.deepEqual(addNotice([a, b], { id: 3, type: 'info', text: 'A' }, 3), [b, { id: 3, type: 'info', text: 'A' }]);
+  // ayni metin farkli tur: ikisi de kalir
+  assert.deepEqual(addNotice([a], { id: 4, type: 'error', text: 'A' }, 3).map((n) => n.id), [1, 4]);
+  // sinir
+  const many = [1, 2, 3].map((id) => ({ id, type: 'info', text: String(id) }));
+  assert.deepEqual(addNotice(many, { id: 9, type: 'info', text: 'x' }, 3).map((n) => n.id), [2, 3, 9]);
+  // bozuk girdi
+  assert.deepEqual(addNotice(null, b, 3), [b]);
+  assert.deepEqual(addNotice([a], null, 3), [a]);
+  assert.deepEqual(addNotice([a], { id: 5, type: 'info', text: '' }, 3), [a]);
 });

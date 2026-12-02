@@ -10,6 +10,7 @@
   --border: #1b2a3a;
   --edge-light: rgba(255, 255, 255, 0.05);
   --scrim: rgba(3, 7, 12, 0.65);
+  --viewer-scrim: rgba(3, 7, 12, 0.92); /* resim goruntuleyici: arka plan neredeyse kapali */
 
   /* Yazi */
   --text: #e6eef5;
@@ -702,6 +703,15 @@ input[type='checkbox'] {
   display: none;
 }
 
+/* Baska sohbetteyken kartin hangi sohbete gittigi */
+.upload-recipient {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--own-time);
+}
+
 .upload-cancel {
   flex: none;
   min-height: 32px;
@@ -1092,4 +1102,99 @@ input[type='checkbox'] {
   font-size: 11px;
   line-height: 18px;
   text-align: center;
+}
+
+/* Resim mesaji: tiklaninca buyuk gorunum (tasarim §7.8) */
+.image-open {
+  display: block;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.image-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.viewer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--viewer-scrim);
+  overflow: hidden;
+}
+
+.viewer-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  max-width: 100%;
+}
+
+.viewer-image {
+  display: block;
+  max-width: 90vw;
+  max-height: 80vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.viewer-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(90vw, 640px);
+  min-width: 0;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.viewer-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.viewer-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 6px 14px;
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.viewer-download {
+  color: var(--accent);
+}
+
+.viewer-close {
+  color: var(--text);
+}
+
+.viewer-btn:hover {
+  background: var(--hover);
 }

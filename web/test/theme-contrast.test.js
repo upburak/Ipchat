@@ -24,6 +24,8 @@ const REQUIRED = [
   'scrim', 'edge-light', 'avatar-fg',
   // Gorevin ekledigi belirtecler
   'input-bg', 'input-border', 'placeholder', 'hover', 'accent-wash', 'own-border',
+  // Resim goruntuleyici katmani (tasarim §7.8)
+  'viewer-scrim',
 ];
 
 // [on, zemin, en az oran]: yazi 4.5, bilesen kenari 3
@@ -48,6 +50,10 @@ const PAIRS = [
   ['accent', 'bg', 3],
   // Sira unlem isareti (cizgi ikonu) kendi balonda, uzerine gelince de; baloncuk yazisi ve kenari
   ['accent-hover', 'own-bubble', 3], ['text', 'surface-raised', 4.5], ['input-border', 'surface-raised', 3],
+  // Resim goruntuleyici alt cubugu: ad (surface), Indir/Kapat (surface-raised, uzerine gelince hover),
+  // dugme kenari cubuk zemininde
+  ['text', 'surface', 4.5], ['accent', 'surface-raised', 4.5], ['accent', 'hover', 4.5], ['text', 'hover', 4.5],
+  ['input-border', 'surface', 3],
 ];
 
 // ---------------------------------------------------------------- ayristirma

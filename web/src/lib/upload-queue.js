@@ -78,9 +78,11 @@ export function notStartedCount(q) {
   return Math.max(0, q.files.length - q.next);
 }
 
-export function notSentNotice(count) {
+// reason: 'left' (sohbetten cikildi, varsayilan) | 'connection' (baglanti koptu)
+export function notSentNotice(count, reason = 'left') {
   if (!isCount(count) || count < 1) return '';
-  return `${count} dosya gönderilmedi (sohbetten çıkıldı).`;
+  const why = reason === 'connection' ? 'bağlantı koptu' : 'sohbetten çıkıldı';
+  return `${count} dosya gönderilmedi (${why}).`;
 }
 
 // Bildirimde dosya adi: cok uzunsa kisaltilir.
@@ -89,13 +91,29 @@ export function shortName(name) {
   return name.length > 60 ? `${name.slice(0, 57)}…` : name;
 }
 
-// Secimde reddedilen dosyalar icin tek satir (ad(lar) + neden).
+const MAX_NAMES = 3;
+
+// Secimde reddedilen dosyalar icin tek satir (en cok 3 ad, kalani "ve N dosya daha").
 export function rejectedNotice(rejected) {
   const list = Array.isArray(rejected) ? rejected.filter((r) => r && typeof r === 'object') : [];
   if (list.length === 0) return '';
+  const shown = list.slice(0, MAX_NAMES);
+  const more = list.length - shown.length;
   const errors = new Set(list.map((r) => r.error));
   if (errors.size === 1) {
-    return `${list.map((r) => shortName(r.name)).join(', ')} gönderilemedi: ${list[0].error}`;
+    const names = shown.map((r) => shortName(r.name)).join(', ');
+    return `${names}${more > 0 ? ` ve ${more} dosya daha` : ''} gönderilemedi: ${list[0].error}`;
   }
-  return list.map((r) => `${shortName(r.name)} gönderilemedi: ${r.error}`).join('; ');
+  const parts = shown.map((r) => `${shortName(r.name)} gönderilemedi: ${r.error}`);
+  if (more > 0) parts.push(`ve ${more} dosya daha gönderilemedi`);
+  return parts.join('; ');
+}
+
+// Hata/bilgi satiri listesine ekler: ayni tur ve metin ust uste dizilmez (eskisi kalkar,
+// yenisi sona gelir); en cok `max` satir.
+export function addNotice(list, notice, max) {
+  const cur = Array.isArray(list) ? list : [];
+  if (!notice || typeof notice !== 'object' || typeof notice.text !== 'string' || !notice.text) return cur;
+  const limit = isCount(max) && max > 0 ? max : 1;
+  return [...cur.filter((n) => !(n && n.type === notice.type && n.text === notice.text)), notice].slice(-limit);
 }

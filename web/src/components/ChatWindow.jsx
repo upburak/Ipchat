@@ -17,8 +17,11 @@ import {
 import FileIcon from './FileIcon.jsx';
 import FileCard from './FileCard.jsx';
 import QueueHint from './QueueHint.jsx';
+import ImageViewer from './ImageViewer.jsx';
+import { downloadUrl, viewerLabel } from '../lib/viewer.js';
 import { identityOf, isUploadBusy, noticeFor, shouldSendAfterUpload } from '../lib/upload-guard.js';
 import {
+  addNotice,
   cancelQueue,
   createQueue,
   notSentNotice,
@@ -56,6 +59,7 @@ let noticeListener = null;
 let pendingNotices = [];
 let flightSeq = 0;
 const SESSION_CHANGED = 'SESSION_CHANGED';
+const SOCKET_LOST = 'SOCKET_LOST'; // mesaj gonderilemedi: soket yok ya da onay gelmedi (sira durur)
 function currentIdentity() {
   return identityOf(useStore.getState());
 }
@@ -66,18 +70,27 @@ function deliverNotice(notice) {
 }
 
 function downloadHref(serverUrl, m) {
-  const base = `${serverUrl}${m.file_url}`;
-  return m.file_name ? `${base}?name=${encodeURIComponent(m.file_name)}` : base;
+  return downloadUrl(serverUrl, m.file_url, m.file_name);
+}
+
+// Sohbet anahtarindan (ör. 'user:5') aliciyi bulur; bilinmiyorsa ''.
+function recipientName(conversationKeyValue, contacts, groups) {
+  const [type, rawId] = String(conversationKeyValue || '').split(':');
+  const id = Number(rawId);
+  if (type === 'user') return contacts.find((c) => c.id === id)?.username || '';
+  if (type === 'group') return groups.find((g) => g.id === id)?.name || '';
+  return '';
 }
 
 export default function ChatWindow() {
-  const { activeConversation, messages, setMessages, markConversationRead, conversationKey, currentUser, serverUrl, contacts, token, uploadInFlight } = useStore();
+  const { activeConversation, messages, setMessages, markConversationRead, conversationKey, currentUser, serverUrl, contacts, groups, token, uploadInFlight } = useStore();
   const key = conversationKey(activeConversation);
   const list = messages[key] || [];
   const [text, setText] = useState('');
   const [upload, setUpload] = useState(null); // { id, key, name, size, kind, label, pct, url, position, total, multi }
   const [notices, setNotices] = useState([]); // [{ id, type: 'error' | 'info', text }]
   const [dragOver, setDragOver] = useState(false);
+  const [viewer, setViewer] = useState(null); // { src, name, href, trigger }
   const bottomRef = useRef(null);
   const fileInputRef = useRef(null);
   const activeUpload = useRef(null); // { id, abort }: o an yuklenen dosya
@@ -132,8 +145,11 @@ export default function ChatWindow() {
   }, [key]);
 
   // Gercek mesaj sokete geldiyse kart hemen kalkar (ayni dosya iki kez gorunmez).
-  const cardDone = upload?.url && list.some((m) => m.file_url === upload.url);
-  const showCard = upload && upload.key === key && !cardDone;
+  // Kart HER sohbette gorunur (tasarim §7.8): baska sohbete gecilince "Alici: <ad>" der ve
+  // Iptal orada da calisir; sohbet degistirmek sirayi durdurmaz.
+  const cardDone = upload?.url && (messages[upload.key] || []).some((m) => m.file_url === upload.url);
+  const showCard = upload && !cardDone;
+  const cardRecipient = showCard && upload.key !== key ? recipientName(upload.key, contacts, groups) : '';
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -142,7 +158,8 @@ export default function ChatWindow() {
   function showNotice(type, noticeText) {
     if (!mounted.current || !noticeText) return;
     const id = ++noticeSeq.current;
-    setNotices((list) => [...list, { id, type, text: noticeText }].slice(-MAX_NOTICES));
+    // Ayni satir ust uste dizilmez: eskisi kalkar (zamanlayicisi bos yere calisir), yenisi sona gelir.
+    setNotices((list) => addNotice(list, { id, type, text: noticeText }, MAX_NOTICES));
     const timer = setTimeout(() => {
       noticeTimers.current.delete(timer);
       if (mounted.current) setNotices((list) => list.filter((n) => n.id !== id));
@@ -184,9 +201,10 @@ export default function ChatWindow() {
       if (!shouldSendAfterUpload(startIdentity, currentIdentity())) {
         return reject(Object.assign(new Error(SESSION_CHANGED), { code: SESSION_CHANGED }));
       }
-      if (!socket) return reject(new Error(CONNECTION_LOST));
+      const lost = () => Object.assign(new Error(CONNECTION_LOST), { code: SOCKET_LOST });
+      if (!socket) return reject(lost());
       socket.timeout(ACK_TIMEOUT_MS).emit('message:send', messagePayload(conversation, '', file), (err, res) => {
-        if (err) return reject(new Error(CONNECTION_LOST));
+        if (err) return reject(lost());
         if (res && typeof res.error === 'string') return reject(new Error(res.error));
         resolve(res?.message);
       });
@@ -205,7 +223,8 @@ export default function ChatWindow() {
   }
 
   // Tek dosyanin yuklenmesi ve mesajinin gonderilmesi. Asla firlatmaz; sonucu doner:
-  // 'ok' | 'failed' (hata satiri gosterildi) | 'aborted' (Iptal) | 'session' (oturum degisti).
+  // 'ok' | 'failed' (hata satiri gosterildi) | 'aborted' (Iptal) | 'session' (oturum degisti) |
+  // 'disconnected' (hata satiri gosterildi; mesaj soketten gidemedi, sira durur).
   async function uploadOne(item, ctx) {
     const { file, position, total } = item;
     const { ctl, socket, startIdentity, conversation, multi } = ctx;
@@ -252,7 +271,7 @@ export default function ChatWindow() {
       const n = { type: 'error', text: failedNotice(file.name, err?.message || 'Yükleme başarısız'), ...startIdentity };
       if (mounted.current) showNotice(n.type, n.text);
       else deliverNotice(n);
-      return 'failed';
+      return err?.code === SOCKET_LOST ? 'disconnected' : 'failed';
     } finally {
       ctl.abort = null;
       if (activeUpload.current?.id === id) activeUpload.current = null;
@@ -287,6 +306,13 @@ export default function ChatWindow() {
         if (!next.item) break;
         const outcome = await uploadOne(next.item, { ctl, socket, startIdentity, conversation, multi });
         if (outcome === 'aborted') queue = cancelQueue(queue);
+        // Baglanti koptu: kalanlar yuklenmez (sunucuda yetim dosya birakmasin), ayni oturuma soylenir.
+        // Dosyanin kendi yukleme hatasinda ('failed') sira devam eder.
+        if (outcome === 'disconnected') {
+          const left = notStartedCount(queue);
+          if (left > 0) deliverNotice({ type: 'info', text: notSentNotice(left, 'connection'), ...startIdentity });
+          break;
+        }
       }
     } finally {
       if (useStore.getState().uploadInFlight === flight) useStore.getState().setUploadInFlight(null);
@@ -306,7 +332,10 @@ export default function ChatWindow() {
     const { accepted, rejected } = planQueue(selected, { checkFile });
     if (rejected.length > 0) showNotice('error', rejectedNotice(rejected));
     if (accepted.length === 0) return;
-    runQueue(accepted, showQueueHint(selected.length));
+    runQueue(accepted, showQueueHint(accepted.length)).catch(() => {
+      // Beklenmeyen hata: bayraklar runQueue'nun finally'sinde temizlendi; sessiz kalmasin.
+      showNotice('error', 'Yükleme başarısız');
+    });
   }
 
   function cancelUpload() {
@@ -364,7 +393,21 @@ export default function ChatWindow() {
                 {m.body && <p>{m.body}</p>}
                 {isImage && (
                   <>
-                    <img src={`${serverUrl}${m.file_url}`} alt={m.file_name || ''} className="message-image" />
+                    <button
+                      type="button"
+                      className="image-open"
+                      aria-label={viewerLabel(m.file_name)}
+                      onClick={(e) =>
+                        setViewer({
+                          src: `${serverUrl}${m.file_url}`,
+                          name: m.file_name || '',
+                          href: downloadHref(serverUrl, m),
+                          trigger: e.currentTarget,
+                        })
+                      }
+                    >
+                      <img src={`${serverUrl}${m.file_url}`} alt="" className="message-image" />
+                    </button>
                     <span className="file-meta" title={m.file_name || ''}>
                       <span className="file-name">{m.file_name}</span>
                       {size && <span className="file-size">{size}</span>}
@@ -391,8 +434,13 @@ export default function ChatWindow() {
           <div
             className="message own upload-card"
             role="group"
-            aria-label={`Gönderiliyor${queueLabel(upload.position, upload.total) ? ` (${queueLabel(upload.position, upload.total)})` : ''}: ${upload.name}`}
+            aria-label={`Gönderiliyor${queueLabel(upload.position, upload.total) ? ` (${queueLabel(upload.position, upload.total)})` : ''}: ${upload.name}${cardRecipient ? `, alıcı: ${cardRecipient}` : ''}`}
           >
+            {cardRecipient && (
+              <span className="upload-recipient" title={cardRecipient}>
+                Alıcı: {cardRecipient}
+              </span>
+            )}
             <div className="upload-card-row">
               <FileIcon kind={upload.kind} label={upload.label} />
               <span className="file-card-text">
@@ -438,6 +486,16 @@ export default function ChatWindow() {
           {n.text}
         </div>
       ))}
+
+      {viewer && (
+        <ImageViewer
+          src={viewer.src}
+          name={viewer.name}
+          href={viewer.href}
+          returnFocusTo={viewer.trigger}
+          onClose={() => setViewer(null)}
+        />
+      )}
 
       {dragOver && <div className="drop-hint">Dosyayı buraya bırak</div>}
 
