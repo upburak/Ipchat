@@ -80,6 +80,16 @@ Kullanıcının sözü: *"dosya seçiminde birden fazla dosya seçilse de dosyal
 - Sohbet ekranından çıkılır ya da oturum/kimlik değişirse, başlamamış sıradaki dosyalar **gönderilmez**; kullanıcı sohbete dönünce (aynı oturumdaysa) kaç dosyanın gönderilmediğini söyleyen bir bilgi satırı görür. Başlamış yükleme eskisi gibi biter.
 - Kapsam dışı: sıra yeniden düzenleme, sıradan tek dosya çıkarma, aynı anda paralel yükleme.
 
+### 7.8 Resme tıklayınca büyük görünüm ve sıra kartı her sohbette (gerçek denemeden, 2 Aralık 2026)
+
+Kullanıcı 0.6.2'yi gerçek Windows'ta denedi: *"görsel fotoğraf ya da resim gönderildiğinde resim tıklanıp açılmıyor, tıklama özelliği yok."* (Tasarım §7.3 resmi yalnızca gösteriyordu; tıklama düşünülmemişti.)
+
+- **Resim görüntüleyici (uygulama içi):** sohbetteki resme tıklayınca (ya da klavyeyle Enter/Boşluk) ekranı kaplayan koyu bir katman içinde resim büyük görünür (ekranın en çok %90 genişliği ve %80 yüksekliği, oran korunur). Katmanda dosya adı, **İndir** bağlantısı (`?name=` ile özgün ad) ve **Kapat** düğmesi vardır. **Esc**, Kapat ya da resmin dışına tıklamak kapatır; kapanınca odak resme döner. Sistem tarayıcısı açılmaz. Yalnızca sunucunun kendi yükleme adresi biçimindeki resimler açılır (§7.6'daki `isOwnUploadUrl` denetimi). Tema belirteçleri, yeni bağımlılık yok.
+- **Sıra kartı her sohbette görünür:** sıra sürerken başka bir sohbete geçilirse yükleme kartı (ad, yüzde, `1/3`, İptal) orada da görünür ve "Alıcı: <ad>" der; böylece hangi sohbete gittiği ve iptal edilebildiği anlaşılır. Sohbet değiştirmek sırayı durdurmaz.
+- **Ünlem işareti** seçilen değil **kabul edilen** dosya sayısına bağlıdır (en az 2 kabul edilen dosya).
+- **Bağlantı koparsa** (soket yok ya da onay zaman aşımı) sıra durur; kalan dosyalar yüklenmez ve "N dosya gönderilmedi (bağlantı koptu)." denir. Dosya yüklemesinin kendi hatasında sıra devam eder.
+- Reddedilen dosyaların hata satırı en çok 3 ad sayar, kalanı "ve N dosya daha" der; aynı bilgi satırı üst üste dizilmez.
+
 ## 8. Builder'a bırakılanlar
 
 İkon çizimleri (sade satır içi SVG'ler), kartın CSS'i (tema belirteçlerinden, gerekirse yeni belirteç tema testine eklenerek), `xhr` sarmalayıcısının biçimi (saf, test edilebilir parçalar ayrı: `formatSize`, `fileKind`, yüzde hesabı), 600 ms en az görünürlüğün uygulanışı, sunucuda `file_size` göçü ve yol güvenliği testleri, Playwright ile ekran ölçümü (yükleme kartı, dosya kartları, hata).
