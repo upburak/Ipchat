@@ -39,6 +39,10 @@ export function shouldApplyHistory(start, now) {
   );
 }
 
+// Ayni kural, gecmis disindaki yanitlar icin (ilk kisi/grup listesi, sayaclar): istegi baslatan
+// oturum degistiyse yanit atilir.
+export const sameSession = shouldApplyHistory;
+
 // Giris ve cikista oturuma ait her sey sifirlanir (yeni oturum bos baslar).
 export function emptySessionState() {
   return {

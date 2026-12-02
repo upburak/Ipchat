@@ -59,3 +59,13 @@ test('emptySessionState: yeni oturum bos baslar (mesaj, grup, kisi, okunmamis, a
   // Her cagri yeni nesne (paylasilan dizi/nesne degil)
   assert.notEqual(emptySessionState().messages, s.messages);
 });
+
+import { sameSession } from '../src/lib/messages.js';
+
+test('sameSession: ilk liste/sayac yanitlari yalnizca istegi baslatan oturuma uygulanir', () => {
+  const a = { token: 'tA', userId: 1 };
+  assert.equal(sameSession(a, { token: 'tA', userId: 1 }), true);
+  assert.equal(sameSession(a, { token: '', userId: null }), false); // A cikti
+  assert.equal(sameSession(a, { token: 'tB', userId: 2 }), false); // B girdi
+  assert.equal(sameSession(undefined, a), false);
+});

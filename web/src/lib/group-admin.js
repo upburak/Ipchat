@@ -7,6 +7,7 @@ export const ACK_TIMEOUT_MS = 10000;
 export const NO_SOCKET = 'Bağlantı koptu, tekrar dene';
 export const NO_REPLY = 'Sunucu yanıt vermedi, tekrar dene';
 // Grup ayarlarinda zaman asimi: eski sunucu bu olaylari bilmez ve hic yanit vermez.
+export const UNEXPECTED_REPLY = 'Beklenmeyen yanıt, tekrar dene.';
 export const NO_REPLY_GROUP = 'Sunucu yanıt vermedi. Sunucu eski sürümdeyse güncellenmesi gerekir.';
 export const READ_ONLY_NOTE = 'Adı yalnızca grubu oluşturan ya da yönetici değiştirebilir';
 
@@ -84,7 +85,7 @@ export function requestAck(socket, event, payload, ms = ACK_TIMEOUT_MS, noReplyT
     if (!socket || !socket.connected) return reject(new Error(NO_SOCKET));
     socket.timeout(ms).emit(event, payload, (err, res) => {
       if (err) return reject(new Error(noReplyText));
-      if (!res || typeof res !== 'object') return reject(new Error(noReplyText));
+      if (!res || typeof res !== 'object') return reject(new Error(UNEXPECTED_REPLY));
       if (typeof res.error === 'string') return reject(new Error(res.error));
       resolve(res);
     });

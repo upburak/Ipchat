@@ -17,7 +17,7 @@ import {
 import { mergeContacts, trackPending, notificationText, startPoller } from '../lib/polling.js';
 import { hasFiles, dropTarget, dragDepth, NO_CHAT_NOTE } from '../lib/drop.js';
 import { addNotice } from '../lib/upload-queue.js';
-import { isSystemMessage, shouldApplyHistory } from '../lib/messages.js';
+import { isSystemMessage, sameSession, shouldApplyHistory } from '../lib/messages.js';
 import { groupFromUpdate } from '../lib/group-admin.js';
 import { identityOf } from '../lib/upload-guard.js';
 
@@ -118,6 +118,10 @@ export default function ChatApp() {
 
   useEffect(() => {
     const socket = connectSocket(serverUrl, token);
+    // Bu bilesenin oturumu: cikis yapilip baska hesap girdikten sonra gelen gec yanitlar
+    // (kisi/grup listesi, okunmamis ve bekleyen sayaci) yeni oturumun store'una yazilmaz.
+    const sessionIdentity = identityOf(useStore.getState());
+    const live = () => sameSession(sessionIdentity, identityOf(useStore.getState()));
 
     const reflectUnread = (counts) => {
       window.ipchat?.setUnread?.(totalUnread(counts));
@@ -207,16 +211,26 @@ export default function ChatApp() {
       if (group) upsertGroup(group);
     });
 
-    api.listUsers().then(setContacts).catch(() => {});
-    api.listGroups().then(setGroups).catch(() => {});
+    api
+      .listUsers()
+      .then((users) => {
+        if (live()) setContacts(users);
+      })
+      .catch(() => {});
+    api
+      .listGroups()
+      .then((groups) => {
+        if (live()) setGroups(groups);
+      })
+      .catch(() => {});
 
     const stopContacts = startPoller(async (isStopped) => {
       const users = await api.listUsers();
-      if (isStopped()) return;
+      if (isStopped() || !live()) return;
       setContacts(mergeContacts(users, useStore.getState().presence));
       clearPresence();
       const counts = await api.listUnread();
-      if (isStopped()) return;
+      if (isStopped() || !live()) return;
       useStore.getState().setUnread(counts);
       reflectUnread(counts);
     });
@@ -236,7 +250,7 @@ export default function ChatApp() {
       let first = true;
       stopPending = startPoller(async (isStopped) => {
         const { count, latest } = await api.adminPendingCount();
-        if (isStopped()) return;
+        if (isStopped() || !live()) return;
         setPendingCount(count);
         const result = trackPending(seen, latest, first);
         seen = result.seen;

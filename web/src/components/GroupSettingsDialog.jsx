@@ -162,16 +162,13 @@ export default function GroupSettingsDialog({ groupId, fallbackName, returnFocus
             {result(nameResult)}
           </form>
         ) : (
-          // Yetkisiz uye: ad duz metin (duzenlenebilir alan gibi gorunmez) ve aciklama.
-          <div className="group-name-form">
-            <div id={nameId} className="group-label">
-              Grup adı
-            </div>
-            <p className="group-name-text" aria-labelledby={nameId}>
-              {group.name}
-            </p>
-            <p className="group-note">{READ_ONLY_NOTE}</p>
-          </div>
+          // Yetkisiz uye: ad duz metin (duzenlenebilir alan gibi gorunmez) ve aciklama; etiket-deger
+          // eslesmesi tanim listesiyle (dt/dd) kurulur.
+          <dl className="group-name-form group-name-dl">
+            <dt className="group-label">Grup adı</dt>
+            <dd className="group-name-text">{group.name}</dd>
+            <dd className="group-note">{READ_ONLY_NOTE}</dd>
+          </dl>
         )}
 
         <div className="group-section" role="group" aria-label={`Üyeler (${rows.length})`}>

@@ -12,6 +12,7 @@ import {
   GROUP_NAME_MAX,
   NO_SOCKET,
   NO_REPLY,
+  UNEXPECTED_REPLY,
 } from '../src/lib/group-admin.js';
 
 const me = { id: 1, username: 'burki', isAdmin: false };
@@ -154,7 +155,13 @@ test('requestAck: sunucu hatasi aynen, basari yanit', async () => {
   );
   const ok = await requestAck(fakeSocket({ reply: { ok: true, group: { id: 1 } } }), 'group:addMembers', {});
   assert.deepEqual(ok, { ok: true, group: { id: 1 } });
-  await assert.rejects(requestAck(fakeSocket({ reply: null }), 'x', {}), (e) => e.message === NO_REPLY);
+  // Nesne olmayan yanit zaman asimi degildir: ayri, genel metin (eski sunucu notu yalnizca 10 sn icin)
+  await assert.rejects(requestAck(fakeSocket({ reply: null }), 'x', {}), (e) => e.message === UNEXPECTED_REPLY);
+  await assert.rejects(
+    requestAck(fakeSocket({ reply: 'tamam' }), 'x', {}, undefined, 'Sunucu yanıt vermedi. Sunucu eski sürümdeyse güncellenmesi gerekir.'),
+    (e) => e.message === UNEXPECTED_REPLY,
+  );
+  assert.equal(UNEXPECTED_REPLY, 'Beklenmeyen yanıt, tekrar dene.');
 });
 
 import { remainingSelection, mergeGroups, NO_REPLY_GROUP } from '../src/lib/group-admin.js';
