@@ -67,6 +67,15 @@ Ekran **her kullanıcı için bir kez** çıkar. Bu sürüme ilk güncellemede d
 >
 > Bu adım sonraki güncellemelerde gerekmez.
 
+### İlk bağlantıda bilgi ekranı
+
+Hiçbir sunucu hatırlanmıyorken ağda **tek bir** Ipchat sunucusu bulunursa uygulama artık hemen ve sessizce bağlanmaz; önce **"Ağda bir sunucu buldum."** ekranını gösterir: sunucunun adı ve adresi, "Bu bilgisayar bu sunucuya bağlanacak ve bir dahaki sefere kendiliğinden bağlanacak." cümlesi ve **5 saniyelik geri sayım**. İki seçenek vardır:
+
+- **Bağlan** (ya da hiçbir şeye basmadan 5 saniye beklemek): sunucuya bağlanır ve onu hatırlar.
+- **Başka bir adres yaz:** geri sayım durur, adres yazma ekranı açılır. Bu sunucu, uygulama yeniden açılana kadar bir daha önerilmez.
+
+Bu ekran **yalnızca ilk bağlantıda** çıkar; sunucu hatırlandıktan sonra uygulama doğrudan bağlanır. İki ya da daha çok sunucu varsa eskisi gibi seçim listesi çıkar.
+
 ### Sunucu olmak
 
 Uygulamayı aç; ağda sunucu bulamazsa çıkan ekranda **"Bu bilgisayar sunucu olsun"**a tıkla. Onay sorulur, sonra sunucu arka planda çalışmaya başlar — pencere veya terminal açılmaz. Tepsi menüsünde adres görünür, tıklayınca kopyalanır. Ayar hatırlanır; uygulama her açıldığında sunucu da başlar.
@@ -80,6 +89,7 @@ Kapatmak: tepsi menüsünden "Sunucu modunu kapat".
 - Sunucuda **ilk açılan hesap yöneticidir** ve doğrudan girer.
 - Sonraki herkes kayıt olur ama hesabı **"onay bekliyor"** durumunda kalır; yönetici onaylayana kadar giremez.
 - Giriş: ilk seferde kullanıcı adı + şifre, sonra o cihaz için 4 haneli PIN.
+- Giriş, kayıt, "onay bekliyor" ve PIN ekranlarında kısa **açıklama yazıları** vardır: hesabın varsa nasıl girileceği, yoksa kayıt olunacağı, hesabın yönetici onayıyla açıldığı (sunucuya ilk kayıt olan yönetici olur ve onay beklemez), onay gecikirse yöneticiye haber verilmesi, PIN unutulursa "Farklı hesapla giriş yap"la şifreyle girilmesi. İşlevler değişmedi, yalnızca yazı eklendi.
 
 Yönetici **Hesaplar** ekranından bekleyenleri onaylar/reddeder, hesap kapatır/açar, başkasını yönetici yapabilir. Geri alınamayan işlemler (reddet, kapat, yöneticiliği al) onay sorar. Her satırda hesabın durumu (Onaylı / Onay bekliyor / Reddedildi / Kapatıldı) ve ayrıca o an **Çevrimiçi/Çevrimdışı** olduğu görünür — bunlar farklı şeylerdir. Kapatılan kullanıcının açık oturumu hemen düşer.
 
@@ -93,7 +103,16 @@ npm run reset-admin -- <kullanici-adi> <yeni-sifre>
 
 - Soldaki listeden bir kişiyle veya **+ Yeni** ile kurduğun grupla sohbet et. Liste kalabalıklaşınca üstteki kutudan ara.
 - Her mesajda saat, grup sohbetlerinde gönderenin adı, gün değişince "Bugün / Dün / 12 Kasım" ayracı görünür.
-- Ataç ikonuyla ya da sürükle-bırak ile dosya ve resim gönderilir.
+- Ataç ikonuyla ya da sürükle-bırak ile dosya ve resim gönderilir (0.6.2'de görünümü yenilendi, ayrıntı aşağıda).
+
+**Dosya gönderme.**
+
+- Dosya seçilince sohbetin altında bir **yükleme kartı** çıkar: dosyanın türüne göre ikon, adı, **gerçek boyutu**, **gerçek ilerleme çubuğu** (yüzde, sunucuya gerçekten giden bayt oranıdır; süs değildir) ve **İptal** düğmesi. İptal edersen kart sessizce kalkar, mesaj gitmez. Yükleme bitince dosya mesaj olarak görünür.
+- Gönderilmiş her dosya mesajı bir **dosya kartıdır**: tür ikonu (resim, PDF, Word, Excel, PowerPoint, metin, sıkıştırılmış, ses, video ya da "diğer"), ad ve boyut. **Kartın tamamı indirme bağlantısıdır.** Resimler eskisi gibi resim olarak görünür, altında ad ve boyutu yazar. Dosya, gönderenin verdiği **özgün adıyla** indirilir (Türkçe karakterli adların gerçek bilgisayarda kaydedilişi **denenmedi**, bkz. "Sınırlar").
+- **Program dosyaları** (`.exe`, `.msi`, `.bat`, `.cmd`, `.scr`, `.ps1`, `.vbs`, `.js`, `.jar`, `.lnk`, `.reg` gibi; `rapor.pdf.exe` gibi çift uzantıda sonuncusu sayılır) farklı, amber renkli bir ikonla ve **"Program dosyası: tanıdığın biri göndermediyse açma."** notuyla görünür. Hiçbir şey engellenmez, yalnızca uyarılır.
+- **Bir seferde bir dosya** gönderilir. Birden çok dosya seçilir ya da bırakılırsa ilki gider ve "Aynı anda bir dosya gönderilebilir; ilk dosya gönderildi." yazılır. Bir dosya hâlâ yüklenirken yenisi seçilirse o gitmez ve "Önceki dosya hâlâ gönderiliyor; bitince tekrar dene." yazılır.
+- **En çok 25 MB.** Daha büyük dosya hiç yüklenmeden "Dosya çok büyük (en çok 25 MB)" uyarısı verir.
+- Boyutu, dosya sunucuya ulaşınca sunucu diskten ölçer; gönderenin söylediğine güvenilmez. **0.6.2'den önce gönderilmiş dosyalarda boyut kayıtlı değildir**, o kartlarda boyut yazmaz (ikon ve ad görünür).
 
 ### Okunmamış mesajlar ve bildirimler
 
@@ -112,7 +131,7 @@ Pencere sabit boyutludur (800x620). Kapatınca tepsiye iner; tamamen çıkmak i�
 
 Ipchat'in sunucusu ilk açıldığında kendine bir **kimlik** (bir anahtar çifti) üretir ve `server-data` klasöründe saklar. Masaüstü uygulaması bağlandığı sunucuyu bu kimlikle **tanır ve hatırlar**. Sohbet sayfasını açmadan önce sunucuya bir "kimlik sorusu" sorar ve yanıtın, o kimliğin gizli anahtarıyla imzalandığını denetler. Böylece kendini sunucu diye **tanıtan** ama gizli anahtarı bilmeyen bir bilgisayar (örneğin ağda yeni kurulmuş ikinci bir Ipchat sunucusu) yakalanır ve uyarı ekranı çıkar. Kimlik adrese (IP) bağlı değildir, yani sunucunun adresi değişse bile aynı sunucu olarak tanınır. **Bu denetim her kötü niyeti durdurmaz;** neyi durdurmadığı aşağıdaki kutuda ve "Sınırlar"da yazılı.
 
-- **İlk bağlantıda soru sorulmaz.** Daha önce hiçbir sunucu hatırlanmadıysa uygulama bağlandığı sunucunun kimliğini sessizce kaydeder. Hatırlanan bir **kimlik** yokken ağda **tam bir** sunucu bulunursa seçim listesi de gösterilmez: uygulama ona kendiliğinden bağlanır ve hatırlar. Liste yalnızca **iki ya da daha çok** sunucu bulunursa çıkar ve hangisine bağlanacağını sen seçersin. Tek istisna tepsideki **"Başka bir sunucuya bağlan…"**: orada ağda tek sunucu olsa bile tek girişli liste gösterilir (az önce ayrıldığın sunucuya kendiliğinden geri bağlanılmasın diye).
+- **İlk bağlantıda soru sorulmaz.** Daha önce hiçbir sunucu hatırlanmadıysa uygulama bağlandığı sunucunun kimliğini sessizce kaydeder. Hatırlanan bir **kimlik** yokken ağda **tam bir** sunucu bulunursa seçim listesi de gösterilmez: uygulama (0.6.2'den beri önce 5 saniyelik "Ağda bir sunucu buldum." bilgi ekranını gösterip, bkz. "İlk bağlantıda bilgi ekranı") ona kendiliğinden bağlanır ve hatırlar. Liste yalnızca **iki ya da daha çok** sunucu bulunursa çıkar ve hangisine bağlanacağını sen seçersin. Tek istisna tepsideki **"Başka bir sunucuya bağlan…"**: orada ağda tek sunucu olsa bile tek girişli liste gösterilir (az önce ayrıldığın sunucuya kendiliğinden geri bağlanılmasın diye).
 - Sunucu modunu açan bilgisayar kendi sunucusunun kimliğini kendi klasöründen okuyup denetler ve soru sormadan hatırlar.
 - Bir kez hatırlanan kimlik, sonraki bağlanışlarda her seferinde denetlenir. Eşleşiyorsa hiçbir şey görmezsin.
 
@@ -206,7 +225,7 @@ npm test -w desktop
 Derleme ve dosyalar GitHub Actions ile üretilir, bilgisayara bağlı değildir:
 
 1. `desktop/package.json` içindeki `version` alanını artır.
-2. GitHub'da **Releases → Draft a new release**, etiket olarak `test-0.6.2` gibi bir ad yaz ve yayınla.
+2. GitHub'da **Releases → Draft a new release**, etiket olarak `test-0.6.3` gibi bir ad yaz ve yayınla.
 3. İş akışı derler, `.exe` ve Mac zip'ini o Release'e ekler (~3 dakika).
 
 ---
@@ -235,11 +254,16 @@ Kurulum dosyaları [Releases](https://github.com/upburak/Ipchat/releases) sayfas
 
 - Yalnızca yerel ağ. HTTPS yok, sunucu internete açılmamalı.
 - Sunucu kimliği, kimlik sorusunu yanıtlayanın sunucunun gizli anahtarını bildiğini kanıtlar; yalnızca kendini sunucu diye **tanıtan** bir bilgisayarı (örneğin yeni kurulmuş ikinci bir sunucuyu) yakalar. **Soruyu gerçek sunucuya iletip kendi sayfasını gösteren bir bilgisayarı durdurmaz** (bkz. "Sunucu kimliği"), **trafiği şifrelemez** ve ağı dinleyen birini durdurmaz. Bunlar sonraki işin konusudur: **kanal bağlama** (sunucunun hangi adresten sorulduğunu da imzalaması) ve **şifreleme**. Dosya paylaşımı ondan önce açılmayacak.
-- İlk bağlantıda (hiçbir sunucu hatırlanmıyorken) kimlik sorusuz kaydedilir; o anda bağlanılan sunucu sahteyse onun kimliği hatırlanır. Hatırlanan kimlik yokken ağda tek sunucu bulunursa liste de gösterilmez ve ona otomatik bağlanılır; yani o sırada ağda yalnızca kötü niyetli bir bilgisayar yanıt veriyorsa ona bağlanılır.
-- Tek sunucuya otomatik bağlanma yalnızca açılışta değil, uygulamanın **10 saniyede bir yaptığı arka plan yeniden denemesinde** de çalışır: elle bağlanma sayfasında bekleyen biri, ağda tek bir sunucu belirdiğinde kendiliğinden o sunucuya geçirilir; iki sunuculu bir listeye bakan biri de, ikisinden biri çevrimdışı olursa kalan sunucuya geçirilir.
+- İlk bağlantıda (hiçbir sunucu hatırlanmıyorken) kimlik sorusuz kaydedilir; o anda bağlanılan sunucu sahteyse onun kimliği hatırlanır. Hatırlanan kimlik yokken ağda tek sunucu bulunursa liste de gösterilmez ve (5 saniyelik bilgi ekranından sonra, kullanıcı "Başka bir adres yaz"a basmadıysa) ona otomatik bağlanılır; yani o sırada ağda yalnızca kötü niyetli bir bilgisayar yanıt veriyorsa ona bağlanılır.
+- Tek sunucuya otomatik bağlanma yalnızca açılışta değil, uygulamanın **10 saniyede bir yaptığı arka plan yeniden denemesinde** de çalışır: elle bağlanma sayfasında bekleyen biri, ağda tek bir sunucu belirdiğinde kendiliğinden o sunucunun bilgi ekranına (5 saniye sonra bağlanır) geçirilir; iki sunuculu bir listeye bakan biri de, ikisinden biri çevrimdışı olursa kalan sunucunun bilgi ekranına geçirilir. (Bilgi ekranının bu arka plan yollarında davranışı Electron'da **denenmedi**; kod okunarak izlendi.)
 - **Kesinti sırasında yanlış sunucuya sabitlenmiş istemciyi düzeltmek:** sunucu kapalıyken bir istemci ağda yanıt veren tek bilgisayara, o kötü niyetli olsa bile, otomatik bağlanıp onun kimliğini hatırlayabilir. Gerçek sunucu geri gelince o kullanıcı, **gerçek sunucu için** "Bu sunucu daha önce bağlandığın sunucu değil" ekranını görür. Ne yapılır: (1) Ekranda gösterilen adresin, gerçek sunucuyu çalıştıran bilgisayarın adresi olup olmadığını sunucu bilgisayarındaki kişiden ya da yöneticiden öğren. (2) Emin değilsen **"Vazgeç"**e bas ve yöneticiye sor. (3) Yalnızca bunun kendi sunucun olduğundan eminsen **"Bağlan ve yeni sunucuyu hatırla"**ya bas; uygulama hatırladığı kimliği yenisiyle değiştirir. Daha önce şifreni sahte olabilecek bir sayfaya yazdığından şüphen varsa, şifreni değiştirmenin yolunu yöneticiye sor.
 - Kimlik denetimi, uygulamanın **kendi başlattığı yüklemeleri** kapsar (açılış, sunucu seçimi, arka plandaki yeniden deneme, yükleme hatasından sonra yeniden bağlanma). Pencere içinde sayfayı yenilemek ya da bağlantı kopup kendiliğinden yeniden kurulması yeniden denetlenmez (bilinen sınır).
 - **Otomatik güncelleme yok.** Yeni sürümler elle kurulur (bilerek böyle bırakıldı). Bu sürüme (0.6.0) ilk güncellemede sunucu bilgisayarında önce "Devam et"e basılması gerekir, yoksa sunucu başlamaz; sonraki güncellemelerde gerekmez (bkz. "İlk açılış").
+- **Yüklenen dosyalar sunucuda hiçbir zaman silinmez.** Her dosya (25 MB'a kadar) sunucu bilgisayarındaki `server-data/uploads` klasöründe sonsuza kadar kalır; iptal edilmiş ya da mesajı hiç gitmemiş dosyalar da dahil. Aylar içinde sunucu bilgisayarının diski dolabilir. Temizlik ve klasör boyutunun gösterilmesi ileriki bir iştir; klasör elle temizlenirse mesajlardaki o dosyaların bağlantıları kırılır. (Yedek alırken `server-data` içindeki bu klasör de gelir, yedek büyüyebilir.)
+- **Dosya kartları ve giriş açıklamaları sunucudan gelir.** Sohbet ve giriş ekranları sunucunun kendi `web/dist` klasöründen açılır; 0.6.2'nin dosya görünümünü ve giriş yazılarını görmek için **önce sunucu bilgisayarını güncelle**. Güncellenmemiş bir sunucuya bağlanan 0.6.2 istemcisi eski dosya bağlantısını ve eski giriş ekranını görür. İlk bağlantı bilgi ekranı ise istemcinin içindedir.
+- Dosya kartı yalnızca sunucunun kendi yükleme adres biçimi için (`/uploads/<32 küçük hex harf>` ve en çok 10 harf/rakamlı uzantı) bağlantı olur. Başka biçimde bir adresle gelen dosya mesajı **bağlantısız, düz metin ad** olarak gösterilir (sunucu da böyle bir adresi saklamaz). Eski yüklemelerden alfasayısal olmayan uzantılı olanlar (ör. `.dösya`) web arayüzünde kart olur ama boyutları yazmaz.
+- Yükleme sırasında ağ gerçekten koparsa hata, bağlantının zaman aşımına kadar gecikebilir (yüklemeye ayrı bir zaman aşımı konmadı); o durumda **İptal**'e basılabilir. Yükleme sürerken **Çıkış** yapılırsa dosya sunucuya yine de gider ama mesaj gönderilmez; sunucuda mesajsız bir dosya kalır.
+- Türkçe karakterli dosya adlarının (örn. `Öğrenci Listesi.pdf`) Windows ve Mac'te doğru adla kaydedilmesi gerçek bilgisayarda **denenmedi**. Sunucu adı doğru kodlayıp gönderiyor; ama yalnızca Linux'taki başsız (ekransız) Chromium'da denendi ve orada tarayıcı ASCII olmayan her adı `download` olarak kaydetti. Gerçek tarayıcıda/Electron'da nasıl davranacağı bilinmiyor.
 - Sunucu olan bilgisayar açık ve oturumu açık olmalı.
 - Mac uygulaması Apple tarafından onaylı (notarized) değil; her indirmede karantina adımı gerekir.
 - Mesaj geçmişi yalnızca sunucu bilgisayarındadır ve kendiliğinden yedeklenmez — yedeği elle alman gerekir (yukarıdaki "Yedek almak").

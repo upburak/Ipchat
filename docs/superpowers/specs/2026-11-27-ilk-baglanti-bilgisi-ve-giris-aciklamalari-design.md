@@ -1,7 +1,7 @@
 # İlk Bağlantı Bilgi Ekranı ve Giriş Açıklamaları (kısa tasarım)
 
 Tarih: 2026-11-27
-Durum: onaylandı (kullanıcı, 2026-11-27); 0.6.2 sürümünde çıkacak
+Durum: onaylandı (kullanıcı, 2026-11-27); uygulandı (0.6.2, dalda); yalnızca Linux'ta Playwright ile ölçüldü, gerçek ortamda denenmedi
 İlgili: `2026-11-26-sunucu-kimligi-design.md` (§7.5 düzeltmesi: tek sunucuya otomatik bağlanma), `2026-11-27-koyu-tema-design.md`
 
 ## 1. Amaç ve neden
