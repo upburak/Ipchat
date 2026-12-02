@@ -1,7 +1,7 @@
 # Emoji Seçici (kısa tasarım)
 
 Tarih: 2026-12-02
-Durum: kullanıcı istedi (2 Aralık 2026: "emojiler yok, konuşmada kullanmak için"); tasarımı kullanıcıya yazıyla sunuldu ve itiraz gelmedi (açık "onaylıyorum" sözü yok); uygulandı (0.6.6, dalda); yalnızca Linux'ta başsız tarayıcıda ölçüldü, gerçek ortamda denenmedi
+Durum: kullanıcı istedi (2 Aralık 2026: "emojiler yok, konuşmada kullanmak için"); tasarımı kullanıcıya yazıyla sunuldu ve itiraz gelmedi (açık "onaylıyorum" sözü yok); uygulandı (0.6.6, `main`'de); denenmedi (yalnızca Linux'ta başsız tarayıcıda ölçüldü)
 İlgili: `2026-12-02-grup-yonetimi-design.md` (aynı sürüm), CLAUDE.md "Sıradaki işler" (eski not: "Emoji seçici ... kullanıcı 'şu an yok' dedi", 2 Aralık'ta kullanıcı istedi)
 
 ## 1. Amaç ve neden

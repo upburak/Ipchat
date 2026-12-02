@@ -1,7 +1,7 @@
 # Grup Yönetimi: Üye Ekleme ve Ad Değiştirme (kısa tasarım)
 
 Tarih: 2026-12-02
-Durum: kullanıcı onayladı (2 Aralık 2026); henüz uygulanmadı
+Durum: kullanıcı onayladı (2 Aralık 2026); uygulandı (0.6.6, `main`'de); gerçek ortamda denenmedi (yalnızca Linux'ta başsız tarayıcıda ölçüldü)
 İlgili: `2026-11-27-dosya-gonderimi-gorunumu-design.md` (mesaj/dosya kuralları), 0.3.0 okunmamış sayımı (CLAUDE.md "Okunmamış sayımı baseline'a dayanır")
 
 ## 1. Amaç ve neden
