@@ -112,3 +112,9 @@ export function isOwnUploadUrl(url) {
   if (typeof url !== 'string') return false;
   return OWN_UPLOAD.test(url) || LEGACY_UPLOAD.test(url);
 }
+
+// Yalnizca BUGUNKU sunucu bicimi (server/src/uploads.js UPLOAD_URL ile ayni). Sunucu
+// message:send'de baska bicimi reddeder; iletme bu yuzden eski bicimde sunulmaz.
+export function isCurrentUploadUrl(url) {
+  return typeof url === 'string' && OWN_UPLOAD.test(url);
+}

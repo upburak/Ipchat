@@ -54,6 +54,10 @@ const PAIRS = [
   // dugme kenari cubuk zemininde
   ['text', 'surface', 4.5], ['accent', 'surface-raised', 4.5], ['accent', 'hover', 4.5], ['text', 'hover', 4.5],
   ['input-border', 'surface', 3],
+  // Ilet dugmesi (tasarim §7.10): mesaj listesi zemininde (bg) vurgu yazisi/ikonu ve kenar,
+  // uzerine gelince hover; iletme penceresi satirlari liste (surface) ve hover zemininde
+  ['accent', 'bg', 4.5], ['accent', 'hover', 4.5], ['input-border', 'bg', 3],
+  ['text', 'surface', 4.5], ['muted', 'surface', 4.5], ['text', 'hover', 4.5], ['muted', 'surface-raised', 4.5],
 ];
 
 // ---------------------------------------------------------------- ayristirma

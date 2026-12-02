@@ -1210,3 +1210,151 @@ input[type='checkbox'] {
 .viewer-btn:hover {
   background: var(--hover);
 }
+
+/* Dosya iletme (tasarim §7.10): Ilet dugmesi balonun DISINDA, yaninda durur; kartin ve
+   resmin yerlesimi degismez (mutlak konum, balon icinde yer kaplamaz). */
+.message.has-forward {
+  position: relative;
+}
+
+.forward-btn {
+  position: absolute;
+  bottom: 0;
+  left: 100%;
+  margin-left: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Kendi mesajlarim sagda: dugme balonun soluna */
+.message.own > .forward-btn {
+  left: auto;
+  right: 100%;
+  margin-left: 0;
+  margin-right: 6px;
+}
+
+.forward-btn:hover {
+  background: var(--hover);
+}
+
+.forward-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.forward-icon {
+  flex: none;
+}
+
+/* Iletme penceresi resim goruntuleyicinin de ustunde (z-index 20) */
+.forward-overlay {
+  z-index: 25;
+  padding: 16px;
+}
+
+.forward-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(340px, 100%);
+  max-height: calc(100vh - 32px);
+  min-height: 0;
+}
+
+.forward-title {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.forward-file {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.modal.forward-dialog .forward-search {
+  padding: 9px 12px;
+  font-size: 0.95rem;
+}
+
+.forward-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.forward-section {
+  padding: 4px;
+}
+
+.forward-section-title {
+  padding: 6px 8px 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.forward-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font-size: 0.95rem;
+  text-align: left;
+}
+
+.forward-row:hover {
+  background: var(--hover);
+}
+
+.forward-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.forward-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.forward-row-note {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.forward-empty {
+  padding: 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}

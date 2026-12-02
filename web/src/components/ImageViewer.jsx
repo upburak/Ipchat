@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { cycleFocus } from '../lib/viewer.js';
+import { useDialogFocus } from './useDialogFocus.js';
 
 // Uygulama ici resim goruntuleyici (tasarim §7.8). Esc, Kapat ya da resmin disina tiklamak
 // kapatir; acilinca odak Kapat'a gelir, Tab katmanin icinde kalir, kapaninca odak acan dugmeye doner.
@@ -8,32 +8,7 @@ import { cycleFocus } from '../lib/viewer.js';
 export default function ImageViewer({ src, name, href, onClose, returnFocusTo }) {
   const closeRef = useRef(null);
   const dialogRef = useRef(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-
-  useEffect(() => {
-    // Mac'te dugmeye tiklamak odak vermez: acan dugme acikca verilir.
-    const opener = returnFocusTo || document.activeElement;
-    closeRef.current?.focus();
-    const onKey = (e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onCloseRef.current();
-        return;
-      }
-      if (e.key !== 'Tab' || !dialogRef.current) return;
-      const items = [...dialogRef.current.querySelectorAll('a[href], button:not([disabled])')];
-      const next = cycleFocus(items.indexOf(document.activeElement), items.length, e.shiftKey);
-      if (next < 0) return;
-      e.preventDefault();
-      items[next].focus();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus();
-    };
-  }, []);
+  const onCloseRef = useDialogFocus({ dialogRef, initialRef: closeRef, returnFocusTo, onClose });
 
   // Resmin ya da alt cubugun disina (katman/sahne zemini) tiklamak kapatir.
   function onBackdrop(e) {

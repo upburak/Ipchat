@@ -18,6 +18,8 @@ import FileIcon from './FileIcon.jsx';
 import FileCard from './FileCard.jsx';
 import QueueHint from './QueueHint.jsx';
 import ImageViewer from './ImageViewer.jsx';
+import ForwardDialog from './ForwardDialog.jsx';
+import { canForward, forwardFailedNotice, forwardLabel, forwardNotice } from '../lib/forward.js';
 import { downloadUrl, viewerLabel } from '../lib/viewer.js';
 import { identityOf, isUploadBusy, noticeFor, shouldSendAfterUpload } from '../lib/upload-guard.js';
 import {
@@ -93,6 +95,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   const [upload, setUpload] = useState(null); // { id, key, name, size, kind, label, pct, url, position, total, multi }
   const [notices, setNotices] = useState([]); // [{ id, type: 'error' | 'info', text }]
   const [viewer, setViewer] = useState(null); // { src, name, href, trigger }
+  const [forward, setForward] = useState(null); // { file: { url, fileName, fileType }, trigger, identity }
   const bottomRef = useRef(null);
   const fileInputRef = useRef(null);
   const activeUpload = useRef(null); // { id, abort }: o an yuklenen dosya
@@ -212,6 +215,42 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
         resolve(res?.message);
       });
     });
+  }
+
+  // Pencere aciksa hemen, kapandiysa (ör. Hesaplar'a gecis) ayni oturumun bir sonraki acilisinda.
+  function notify(n) {
+    if (mounted.current) showNotice(n.type, n.text);
+    else deliverNotice(n);
+  }
+
+  // Iletme (tasarim §7.10): yeniden yukleme yok; ayni dosya adresi, ad ve turle yeni bir mesaj.
+  // Oturum Ilet'e basildigi anda yakalanir; alici ve soket satira tiklandigi anda.
+  function openForward(m, trigger) {
+    setForward({
+      file: { url: m.file_url, fileName: m.file_name || '', fileType: m.file_type || '' },
+      trigger,
+      identity: currentIdentity(),
+    });
+  }
+
+  async function forwardTo(recipient) {
+    const pending = forward;
+    setForward(null);
+    if (!pending) return;
+    const { file, identity } = pending;
+    const conversation = { type: recipient.type, id: recipient.id };
+    const socket = getSocket();
+    try {
+      // Bagli olmayan sokete yazilan olay bekletilir ve baglanti donunce gidebilir: once denetlenir,
+      // boylece "iletilemedi" denen dosya sonradan sessizce gitmez.
+      if (socket && !socket.connected) throw Object.assign(new Error(CONNECTION_LOST), { code: SOCKET_LOST });
+      await sendFileMessage(socket, identity, conversation, file);
+      notify({ type: 'info', text: forwardNotice(file.fileName, recipient.name), ...identity });
+    } catch (err) {
+      // Oturum degistiyse (cikis, baska hesap) gonderilmez ve yeni kisiye bir sey gosterilmez.
+      if (err?.code === SESSION_CHANGED || !shouldSendAfterUpload(identity, currentIdentity())) return;
+      notify({ type: 'error', text: forwardFailedNotice(file.fileName, err?.message), ...identity });
+    }
   }
 
   function handleSubmit(e) {
@@ -385,10 +424,11 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
           // Uzantisi program olan dosya, turu resim gorunse de kart olarak (uyariyla) gosterilir.
           const isImage = ownFile && kind !== 'program' && m.file_type?.startsWith('image/');
           const size = ownFile ? formatSize(m.file_size) : '';
+          const forwardable = ownFile && canForward(m.file_url);
           return (
             <Fragment key={m.id}>
               {label && <div className="day-separator">{label}</div>}
-              <div className={`message ${own ? 'own' : ''}`}>
+              <div className={`message${own ? ' own' : ''}${forwardable ? ' has-forward' : ''}`}>
                 {senderName && <span className="message-sender">{senderName}</span>}
                 {m.body && <p>{m.body}</p>}
                 {isImage && (
@@ -426,6 +466,20 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
                   />
                 )}
                 {time && <span className="message-time">{time}</span>}
+                {forwardable && (
+                  <button
+                    type="button"
+                    className="forward-btn"
+                    aria-label={forwardLabel(m.file_name)}
+                    title="İlet"
+                    onClick={(e) => openForward(m, e.currentTarget)}
+                  >
+                    <svg className="forward-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                      <path d="M9 3l5 4.5L9 12M14 7.5H6.5C4 7.5 2 9.5 2 12v1" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    İlet
+                  </button>
+                )}
               </div>
             </Fragment>
           );
@@ -494,6 +548,19 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
           href={viewer.href}
           returnFocusTo={viewer.trigger}
           onClose={() => setViewer(null)}
+        />
+      )}
+
+      {forward && (
+        <ForwardDialog
+          fileName={forward.file.fileName}
+          contacts={contacts}
+          groups={groups}
+          selfId={currentUser?.id}
+          currentKey={key}
+          returnFocusTo={forward.trigger}
+          onPick={forwardTo}
+          onClose={() => setForward(null)}
         />
       )}
 
