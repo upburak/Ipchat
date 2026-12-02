@@ -1,8 +1,8 @@
 import { db } from '../db.js';
 import { addGroupMember } from '../unread.js';
-import { addedText, renamedText } from '../group-text.js';
+import { addedText, renamedText, cleanGroupName, GROUP_NAME_MAX } from '../group-text.js';
 
-export const GROUP_NAME_MAX = 60;
+export { GROUP_NAME_MAX };
 export const ADD_MEMBERS_MAX = 100;
 
 export function joinExistingGroupRooms(socket) {
@@ -22,6 +22,11 @@ export function registerGroupHandlers(io, socket) {
     const { name, memberUserIds } = payload || {};
     if (typeof name !== 'string' || !name || !Array.isArray(memberUserIds)) {
       return ack?.({ error: 'Grup adı ve üye listesi gerekli' });
+    }
+    const cleanName = cleanGroupName(name);
+    if (!cleanName) return ack?.({ error: 'Grup adı boş olamaz' });
+    if ([...cleanName].length > GROUP_NAME_MAX) {
+      return ack?.({ error: `Grup adı en çok ${GROUP_NAME_MAX} karakter olabilir` });
     }
 
     const requested = [...new Set([...memberUserIds, socket.userId].map(toId))];
@@ -44,7 +49,7 @@ export function registerGroupHandlers(io, socket) {
     let groupId;
     db.exec('BEGIN');
     try {
-      const info = db.prepare('INSERT INTO groups (name, created_by) VALUES (?, ?)').run(name.trim(), socket.userId);
+      const info = db.prepare('INSERT INTO groups (name, created_by) VALUES (?, ?)').run(cleanName, socket.userId);
       groupId = info.lastInsertRowid;
       for (const userId of memberIds) addGroupMember(groupId, userId);
       db.exec('COMMIT');
@@ -116,15 +121,16 @@ export function registerGroupManageHandlers(io, socket) {
       if (auth.error) return reply({ error: auth.error });
       const raw = payload?.name;
       if (typeof raw !== 'string') return reply({ error: 'Grup adı gerekli' });
-      const name = raw.trim();
+      const name = cleanGroupName(raw);
       if (!name) return reply({ error: 'Grup adı boş olamaz' });
-      if ([...name].length > GROUP_NAME_MAX) return reply({ error: `Grup adı en çok ${GROUP_NAME_MAX} karakter olabilir` });
 
+      // Önce eşitlik: 60 karakterden uzun eski bir adın kendisi verilirse zararsız "değişiklik yok" döner.
       const current = db.prepare('SELECT name FROM groups WHERE id = ?').get(auth.groupId);
       if (current.name === name) {
         // Değişiklik yok: bilgi satırı ve yayın yok.
         return reply({ ok: true, ...groupWithMembers(auth.groupId), message: null });
       }
+      if ([...name].length > GROUP_NAME_MAX) return reply({ error: `Grup adı en çok ${GROUP_NAME_MAX} karakter olabilir` });
 
       let messageId;
       db.exec('BEGIN');

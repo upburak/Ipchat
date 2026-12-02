@@ -168,6 +168,57 @@ test('rename: bilgi satırı yazılır, group:updated ve message:new odaya gider
   assert.equal(msgs[0].kind, 'system');
 });
 
+test('create/rename: görünmez ve yön değiştiren karakterler temizlenir; kalan boşsa reddedilir', async () => {
+  const s = await open(burki.token);
+  for (const name of ['\u200b', ' \u200b\u200f ', '\u202e', '\n\t', '\u0000', '\u2066\u2069', '   ']) {
+    const r = await emit(s, 'group:create', { name, memberUserIds: [ali.userId] });
+    assert.ok(r.error, `create kabul edilmemeli: ${JSON.stringify(name)}`);
+  }
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM groups').get().n, 0);
+  const c = await emit(s, 'group:create', { name: '\u202eevil', memberUserIds: [ali.userId] });
+  assert.equal(c.group.name, 'evil');
+  const c2 = await emit(s, 'group:create', { name: '  Mat\u200bematik\u0000 9A \n', memberUserIds: [] });
+  assert.equal(c2.group.name, 'Matematik 9A');
+  assert.equal(groupName(c.group.id), 'evil');
+
+  for (const name of ['\u200b', ' \u200f\u200e ', '\u202e', '\n\t', '\u0000']) {
+    const r = await emit(s, 'group:rename', { groupId: c.group.id, name });
+    assert.ok(r.error, `rename kabul edilmemeli: ${JSON.stringify(name)}`);
+  }
+  assert.equal(groupName(c.group.id), 'evil');
+  const r = await emit(s, 'group:rename', { groupId: c.group.id, name: '\u202egood\u200b' });
+  assert.equal(r.ok, true);
+  assert.equal(groupName(c.group.id), 'good');
+  assert.equal(r.message.body, 'Burki grubun adını "good" yaptı');
+  assert.ok(!/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/.test(r.message.body));
+});
+
+test('create: 60 karakter kabul, 61 karakter ve metin olmayan ad reddedilir; normal adlar korunur', async () => {
+  const s = await open(burki.token);
+  const long = await emit(s, 'group:create', { name: 'x'.repeat(61), memberUserIds: [ali.userId] });
+  assert.ok(long.error);
+  const ok = await emit(s, 'group:create', { name: 'ş'.repeat(60), memberUserIds: [] });
+  assert.equal(ok.group.name, 'ş'.repeat(60));
+  for (const name of [42, null, undefined, ['a'], { toString: 1 }, true, '']) {
+    assert.ok((await emit(s, 'group:create', { name, memberUserIds: [] })).error, JSON.stringify(name));
+  }
+  const n = await emit(s, 'group:create', { name: '5/A Matematik – Ödev ✓', memberUserIds: [] });
+  assert.equal(n.group.name, '5/A Matematik – Ödev ✓');
+});
+
+test('rename: eski (60 karakterden uzun) ad aynen verilirse zararsız "aynı ad" sonucu döner', async () => {
+  const { s, group } = await makeGroup('Kısa');
+  const legacy = 'u'.repeat(75);
+  db.prepare('UPDATE groups SET name = ? WHERE id = ?').run(legacy, group.id);
+  const r = await emit(s, 'group:rename', { groupId: group.id, name: legacy });
+  assert.equal(r.ok, true);
+  assert.equal(r.message, null);
+  assert.equal(groupName(group.id), legacy);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM messages WHERE kind = 'system'").get().n, 0);
+  // başka uzun ad hâlâ reddedilir
+  assert.ok((await emit(s, 'group:rename', { groupId: group.id, name: 'v'.repeat(75) })).error);
+});
+
 // ---- Üye ekleme doğrulama ----
 
 test('addMembers: zaten üye olan sessizce atlanır; hepsi üyeyse eklenen yok, bilgi satırı yok', async () => {
@@ -316,6 +367,37 @@ test('sonradan eklenen üye: canlı soketi odaya katılır, group:created ve bil
   await settle();
   assert.deepEqual(msgs.map((m) => m.body), [add.message.body, 'sonra']);
   assert.ok((await emit(sVeli, 'message:send', { recipientType: 'group', recipientId: group.id, body: 'ben' })).message);
+});
+
+test('üye olmayan yönetici kendini eklerse eski mesajları görmez', async () => {
+  const { s, group } = await makeGroup();
+  await emit(s, 'message:send', { recipientType: 'group', recipientId: group.id, body: 'gizli eski' });
+  const sAdmin = await open(admin.token);
+  const add = await emit(sAdmin, 'group:addMembers', { groupId: group.id, userIds: [admin.userId] });
+  assert.equal(add.ok, true);
+  assert.deepEqual(add.added.map((u) => u.id), [admin.userId]);
+  assert.match(add.message.body, /^admin, admin'i gruba ekledi$/);
+  const hist = await get(`/api/messages?withGroup=${group.id}`, admin.token);
+  assert.equal(hist.status, 200);
+  assert.deepEqual(hist.body.map((m) => m.body), [add.message.body]);
+  assert.deepEqual((await get('/api/unread', admin.token)).body, {});
+});
+
+test('olay sırası: eski üyeye updated → message:new; yeni üyeye created → message:new, updated gelmez', async () => {
+  const { s, group } = await makeGroup();
+  const sAli = await open(ali.token);
+  const sVeli = await open(veli.token);
+  const trace = (sock) => {
+    const seq = [];
+    for (const ev of ['group:updated', 'group:created', 'message:new']) sock.on(ev, () => seq.push(ev));
+    return seq;
+  };
+  const aliSeq = trace(sAli);
+  const veliSeq = trace(sVeli);
+  await emit(s, 'group:addMembers', { groupId: group.id, userIds: [veli.userId] });
+  await settle();
+  assert.deepEqual(aliSeq, ['group:updated', 'message:new']);
+  assert.deepEqual(veliSeq, ['group:created', 'message:new']);
 });
 
 test('GET /groups created_by ve üyeleri döner; mesajlarda kind alanı var', async () => {
