@@ -14,6 +14,7 @@ export const useStore = create((set, get) => ({
   notice: '',
   pendingCount: 0,
   currentUser: null, // { id, username }
+  uploadInFlight: null, // { id, token, userId }: sohbet penceresi kapansa da suren dosya yuklemesi
 
   contacts: [], // [{id, username, online}]
   groups: [], // [{id, name, members}]
@@ -48,7 +49,9 @@ export const useStore = create((set, get) => ({
     set({ deviceToken: '', rememberedUsername: '' });
   },
 
-  logout: (notice) => set({ notice: typeof notice === 'string' ? notice : '', token: '', pendingCount: 0, currentUser: null, contacts: [], groups: [], messages: {}, unread: {}, activeConversation: null }),
+  setUploadInFlight: (uploadInFlight) => set({ uploadInFlight }),
+
+  logout: (notice) => set({ notice: typeof notice === 'string' ? notice : '', token: '', uploadInFlight: null, pendingCount: 0, currentUser: null, contacts: [], groups: [], messages: {}, unread: {}, activeConversation: null }),
 
   setContacts: (contacts) => set({ contacts }),
   setPendingCount: (pendingCount) => set({ pendingCount }),

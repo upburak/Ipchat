@@ -16,6 +16,7 @@ import {
 } from '../lib/files.js';
 import FileIcon from './FileIcon.jsx';
 import FileCard from './FileCard.jsx';
+import { identityOf, isUploadBusy, noticeFor, shouldSendAfterUpload } from '../lib/upload-guard.js';
 
 const MIN_CARD_MS = 600; // cok kucuk dosyada kart yanip sonmesin (yuzde yine gercek)
 const ACK_TIMEOUT_MS = 10000;
@@ -36,9 +37,16 @@ function failedNotice(name, text) {
 
 // Sohbet penceresi kapandiktan sonra (ör. Hesaplar'a gecis) yukleme arka planda surer;
 // o sirada cikan hata kaybolmasin: acik pencere varsa hemen, yoksa bir sonraki acilista gosterilir.
+// Bildirim yuklemeyi baslatan oturumla etiketlidir; baska bir kullaniciya asla gosterilmez.
 let noticeListener = null;
 let pendingNotice = null;
+let flightSeq = 0;
+const SESSION_CHANGED = 'SESSION_CHANGED';
+function currentIdentity() {
+  return identityOf(useStore.getState());
+}
 function deliverNotice(notice) {
+  if (!noticeFor(notice, currentIdentity())) return;
   if (noticeListener) noticeListener(notice);
   else pendingNotice = notice;
 }
@@ -49,7 +57,7 @@ function downloadHref(serverUrl, m) {
 }
 
 export default function ChatWindow() {
-  const { activeConversation, messages, setMessages, markConversationRead, conversationKey, currentUser, serverUrl, contacts } = useStore();
+  const { activeConversation, messages, setMessages, markConversationRead, conversationKey, currentUser, serverUrl, contacts, token, uploadInFlight } = useStore();
   const key = conversationKey(activeConversation);
   const list = messages[key] || [];
   const [text, setText] = useState('');
@@ -63,16 +71,18 @@ export default function ChatWindow() {
   const noticeTimer = useRef(null);
   const waiters = useRef(new Set()); // { timer, resolve }
   const mounted = useRef(true);
-  const uploading = upload !== null;
+  // Pencere yeniden acildiginda arka planda suren yukleme de yazma alanini kilitler.
+  const backgroundBusy = isUploadBusy(uploadInFlight, identityOf({ token, currentUser }));
+  const uploading = upload !== null || backgroundBusy;
 
   useEffect(() => {
     mounted.current = true;
     const listener = (n) => showNotice(n.type, n.text);
     noticeListener = listener;
     if (pendingNotice) {
-      const n = pendingNotice;
+      const n = noticeFor(pendingNotice, currentIdentity());
       pendingNotice = null;
-      listener(n);
+      if (n) listener(n);
     }
     const pending = waiters.current;
     return () => {
@@ -145,9 +155,12 @@ export default function ChatWindow() {
   }
 
   // Dosya mesaji onayli gonderilir: sunucu reddederse ya da yanit gelmezse hata satiri cikar.
-  function sendFileMessage(conversation, file) {
+  // Secim anindaki soket ve oturum kullanilir: arada cikis yapilip baskasi girdiyse gonderilmez.
+  function sendFileMessage(socket, startIdentity, conversation, file) {
     return new Promise((resolve, reject) => {
-      const socket = getSocket();
+      if (!shouldSendAfterUpload(startIdentity, currentIdentity())) {
+        return reject(Object.assign(new Error(SESSION_CHANGED), { code: SESSION_CHANGED }));
+      }
       if (!socket) return reject(new Error(CONNECTION_LOST));
       socket.timeout(ACK_TIMEOUT_MS).emit('message:send', messagePayload(conversation, '', file), (err, res) => {
         if (err) return reject(new Error(CONNECTION_LOST));
@@ -166,7 +179,7 @@ export default function ChatWindow() {
 
   async function handleFile(file) {
     if (!file) return;
-    if (activeUpload.current) {
+    if (activeUpload.current || isUploadBusy(useStore.getState().uploadInFlight, currentIdentity())) {
       showNotice('info', fileNotice(file.name, BUSY_NOTE));
       return;
     }
@@ -180,6 +193,10 @@ export default function ChatWindow() {
     // Arayuz yalnizca pencere acikken ve bu yukleme hala gecerliyken guncellenir.
     const isCurrent = () => mounted.current && activeUpload.current?.id === id;
     const conversation = { type: activeConversation.type, id: activeConversation.id };
+    const startIdentity = currentIdentity();
+    const socket = getSocket();
+    const flight = { id: ++flightSeq, ...startIdentity };
+    useStore.getState().setUploadInFlight(flight);
     const startedAt = Date.now();
     const handle = api.startUpload(file, ({ loaded, total }) => {
       if (!isCurrent()) return;
@@ -205,14 +222,17 @@ export default function ChatWindow() {
         setUpload((u) => (u && u.id === id ? { ...u, pct: 100, url: result.url } : u));
         await wait(startedAt + MIN_CARD_MS - Date.now());
       }
-      await sendFileMessage(conversation, result);
+      await sendFileMessage(socket, startIdentity, conversation, result);
     } catch (err) {
       // Iptali kullanici istedi: kart sessizce kalkar (tasarim §7.5).
       if (err?.code === 'ABORTED') return;
-      const n = { type: 'error', text: failedNotice(file.name, err?.message || 'Yükleme başarısız') };
+      // Oturum degistiyse (cikis, baska hesap) ne gonderilir ne de yeni kisiye hata gosterilir.
+      if (err?.code === SESSION_CHANGED || !shouldSendAfterUpload(startIdentity, currentIdentity())) return;
+      const n = { type: 'error', text: failedNotice(file.name, err?.message || 'Yükleme başarısız'), ...startIdentity };
       if (mounted.current) showNotice(n.type, n.text);
       else deliverNotice(n);
     } finally {
+      if (useStore.getState().uploadInFlight === flight) useStore.getState().setUploadInFlight(null);
       if (mounted.current && activeUpload.current?.id === id) {
         activeUpload.current = null;
         setUpload(null);
@@ -223,7 +243,7 @@ export default function ChatWindow() {
   function handleFiles(files) {
     const all = Array.from(files || []);
     if (all.length === 0) return;
-    if (all.length > 1 && !activeUpload.current) showNotice('info', fileNotice(all[0].name, MULTI_FILE_NOTE));
+    if (all.length > 1 && !activeUpload.current && !isUploadBusy(useStore.getState().uploadInFlight, currentIdentity())) showNotice('info', fileNotice(all[0].name, MULTI_FILE_NOTE));
     handleFile(all[0]);
   }
 
