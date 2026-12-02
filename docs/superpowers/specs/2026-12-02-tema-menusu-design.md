@@ -1,7 +1,7 @@
 # Tema Menüsü (kısa tasarım)
 
 Tarih: 2026-12-02
-Durum: kullanıcı onayladı (2 Aralık 2026: "Koyu + Açık + Otomatik"); henüz uygulanmadı
+Durum: kullanıcı onayladı (2 Aralık 2026: "Koyu + Açık + Otomatik"); **uygulandı (0.6.5, `main`'de).** Yalnızca Linux'ta başsız Chromium ile ölçüldü; **Windows'ta ve gerçek Electron'da denenmedi** (başlık çubuğu, tepsi, `config.json` yazımı, pencere ilk rengi).
 İlgili: `2026-11-27-koyu-tema-design.md` (§9: ileride tema menüsü)
 
 ## 1. Amaç ve neden
