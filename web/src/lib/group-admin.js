@@ -15,8 +15,9 @@ export function canManageGroup(group, currentUser) {
   return Number.isInteger(currentUser.id) && group.created_by === currentUser.id;
 }
 
-// Denetim (C0/C1) ve gorunmez bicim karakterleri (sifir genislikli bosluk, yon isaretleri, BOM).
-const INVISIBLE = /[\u0000-\u001F\u007F-\u009F​-‏‪-‮⁠-⁤⁦-⁩﻿]/g;
+// Sunucudaki (server/src/group-text.js) ile ayni sinif: denetim (Cc), bicim (Cf: sifir genislik,
+// yon degistirme/izolasyon, BOM, yumusak tire) ve satir/paragraf ayiricilari.
+const INVISIBLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
 
 export function cleanGroupName(name) {
   if (typeof name !== 'string') return '';
