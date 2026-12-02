@@ -1,7 +1,7 @@
 # Dosya Gönderimi Görünümü (kısa tasarım)
 
 Tarih: 2026-11-27
-Durum: onaylandı (kullanıcı, 2026-11-27), beş ek ile (§7.6; beşincisi, meşgul uyarısı, kullanıcı onayı bekliyor); uygulandı (0.6.2, `main`'de); yalnızca Linux'ta Playwright ile ölçüldü, gerçek ortamda denenmedi
+Durum: onaylandı (kullanıcı, 2026-11-27), beş ek ile (§7.6; beşincisi, meşgul uyarısı, 2 Aralık'ta onaylandı; üçüncüsü §7.7 ile değişti); uygulandı (0.6.2, `main`'de); yalnızca Linux'ta Playwright ile ölçüldü, gerçek ortamda denenmedi
 İlgili: `2026-11-27-koyu-tema-design.md`
 
 ## 1. Amaç ve neden
@@ -64,9 +64,21 @@ Tür, **uzantıdan** (yoksa MIME'dan) belirlenir; tek bir saf fonksiyon (`fileKi
 
 1. **İndirilen dosyanın adı.** Sunucu dosyaları rastgele adla saklar (`<32 hex>.<uzantı>`); `/uploads/` yanıtı bugün `Content-Disposition: attachment` verir ama dosya adı vermez, bu yüzden tarayıcılar çoğunlukla rastgele adı kaydeder. Kart bağlantısı `…/uploads/<dosya>?name=<özgün ad>` olur; sunucu `?name=` değerini **temizleyip** (yol ayırıcılar, denetim karakterleri, tırnak, CR/LF atılır; en çok 200 karakter) `Content-Disposition: attachment; filename="<ASCII yedek>"; filename*=UTF-8''<yüzde kodlu ad>` olarak yanıta koyar; `name` yoksa bugünkü gibi yalnızca `attachment`. Başlık enjeksiyonu mümkün olmamalıdır (testle).
 2. **Program dosyası uyarısı.** `fileKind` ayrıca `program` türünü döndürür (son uzantı: `exe, msi, bat, cmd, com, scr, ps1, vbs, vbe, js, jse, wsf, jar, lnk, reg`; `rapor.pdf.exe` gibi çift uzantıda **son** uzantı sayılır). Bu türün kartında ayrı bir ikon ve küçük not görünür: *"Program dosyası: tanıdığın biri göndermediyse açma."* Hiçbir şey engellenmez.
-3. **Çoklu dosya uyarısı.** Birden çok dosya bırakılır/seçilirse **ilki** gönderilir ve kullanıcıya "Aynı anda bir dosya gönderilebilir; ilk dosya gönderildi." denir (birkaç saniye sonra kalkar); hiçbir dosya sessizce yok sayılmaz.
+3. **Çoklu dosya uyarısı.** ~~Birden çok dosya seçilirse yalnızca ilki gönderilir.~~ **Değişti (2 Aralık 2026, kullanıcı isteği, bkz. §7.7).**
 4. **Yüklenen dosyaların temizliği** bu işe **girmez**; ileriki iş: her dosya sunucu bilgisayarında sınırsız kalır (25 MB'a kadar), disk aylar içinde dolabilir. CLAUDE.md "Sıradaki işler"e ve README `Sınırlar`'a yazılır.
-5. **Meşgul uyarısı** (uygulayıcı ekledi, kullanıcı onayı bekliyor): bir dosya yüklenirken yeni dosya bırakılır/seçilirse gönderilmez ve "Önceki dosya hâlâ gönderiliyor; bitince tekrar dene." denir.
+5. **Meşgul uyarısı** (uygulayıcı ekledi; **kullanıcı onayladı, 2 Aralık 2026**, metin aynen kalır): bir dosya yüklenirken yeni dosya bırakılır/seçilirse gönderilmez ve "Önceki dosya hâlâ gönderiliyor; bitince tekrar dene." denir.
+
+### 7.7 Çoklu dosya sırayla gönderilir (kullanıcı isteği, 2 Aralık 2026)
+
+Kullanıcının sözü: *"dosya seçiminde birden fazla dosya seçilse de dosyaların sırayla gönderileceğini ünlem işareti göstergeciyle dosyanın gönderimi sırasında yanında bulunsun."*
+
+- Birden çok dosya seçilir ya da bırakılırsa **hepsi seçilme sırasıyla, birer birer** gönderilir (aynı anda değil). Her dosya kendi yükleme kartını ve gerçek yüzdesini alır; kart başlığında sıra görünür (`1/3`).
+- Gönderim sırasında dosyanın yanında bir **ünlem işareti göstergeci** (`!`) bulunur; üzerine gelince, odaklanınca ya da dokununca şu metin görünür: *"Birden fazla dosya seçtin; dosyalar sırayla gönderilir. İptal, sıradakileri de durdurur."* Gösterge yalnızca bir seferde birden çok dosya seçildiğinde çıkar (tek dosyada yok). Klavyeyle ulaşılır, `aria-label` ve `aria-describedby` ile okunur.
+- Seçilirken 25 MB'ı aşan dosya sıraya girmez; adıyla bir hata satırı çıkar, diğerleri gönderilir. Bir dosyanın yüklemesi hata verirse hata satırı çıkar ve **sıradaki dosyaya geçilir**.
+- **İptal** o anki dosyayı ve sıradaki dosyaları iptal eder (karar: kullanıcı "İptal" dediyse beklemediği dosyalar gitmemeli).
+- Eski "ilk dosya gönderildi" metni (`MULTI_FILE_NOTE`) kalkar. §7.6.5'teki meşgul uyarısı aynen kalır: bir sıra sürerken **yeni** bir seçim/bırakma gelirse sıraya eklenmez, "Önceki dosya hâlâ gönderiliyor; bitince tekrar dene." denir.
+- Sohbet ekranından çıkılır ya da oturum/kimlik değişirse, başlamamış sıradaki dosyalar **gönderilmez**; kullanıcı sohbete dönünce (aynı oturumdaysa) kaç dosyanın gönderilmediğini söyleyen bir bilgi satırı görür. Başlamış yükleme eskisi gibi biter.
+- Kapsam dışı: sıra yeniden düzenleme, sıradan tek dosya çıkarma, aynı anda paralel yükleme.
 
 ## 8. Builder'a bırakılanlar
 
