@@ -26,6 +26,8 @@ export function pageTitle(total) {
 
 export function shouldNotify({ message, myId, activeKey, focused }) {
   if (message.sender_id === myId) return false;
+  // Grup bilgi satiri ("Ali gruba eklendi") bildirim ve okunmamis sayimi uretmez.
+  if (message.kind === 'system') return false;
   return !focused || activeKey !== conversationKeyOf(message, myId);
 }
 

@@ -19,6 +19,8 @@ import FileCard from './FileCard.jsx';
 import QueueHint from './QueueHint.jsx';
 import ImageViewer from './ImageViewer.jsx';
 import ForwardDialog from './ForwardDialog.jsx';
+import GroupSettingsDialog from './GroupSettingsDialog.jsx';
+import { isSystemMessage } from '../lib/messages.js';
 import { canForward, forwardFailedNotice, forwardLabel, forwardNotice } from '../lib/forward.js';
 import { downloadUrl, viewerLabel } from '../lib/viewer.js';
 import { identityOf, isUploadBusy, noticeFor, shouldSendAfterUpload } from '../lib/upload-guard.js';
@@ -88,7 +90,7 @@ function recipientName(conversationKeyValue, contacts, groups) {
 // dragActive: pencerede dosya surukleniyor (ChatApp sayar); dropHandlerRef: birakilan dosyalar
 // buradan ayni siraya (handleFiles) girer.
 export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) {
-  const { activeConversation, messages, setMessages, markConversationRead, conversationKey, currentUser, serverUrl, contacts, groups, token, uploadInFlight } = useStore();
+  const { activeConversation, messages, setMessages, markConversationRead, conversationKey, currentUser, serverUrl, contacts, groups, token, uploadInFlight, composerFocusRequest } = useStore();
   const key = conversationKey(activeConversation);
   const list = messages[key] || [];
   const [text, setText] = useState('');
@@ -96,6 +98,8 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   const [notices, setNotices] = useState([]); // [{ id, type: 'error' | 'info', text }]
   const [viewer, setViewer] = useState(null); // { src, name, href, trigger }
   const [forward, setForward] = useState(null); // { file: { url, fileName, fileType }, trigger, identity }
+  const [settings, setSettings] = useState(null); // { groupId, trigger }: Grup ayarlari penceresi
+  const composerRef = useRef(null);
   const bottomRef = useRef(null);
   const fileInputRef = useRef(null);
   const activeUpload = useRef(null); // { id, abort }: o an yuklenen dosya
@@ -149,6 +153,25 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
       .then(() => markConversationRead(key))
       .catch(() => {});
   }, [key]);
+
+  // Sohbet degisince (ör. bildirimden) grup ayarlari penceresi o grubun ustunde acik kalmasin.
+  useEffect(() => {
+    setSettings((current) => (current && !(activeConversation.type === 'group' && activeConversation.id === current.groupId) ? null : current));
+  }, [key]);
+
+  // Kisiye/gruba (ya da bildirime) tiklaninca imlec yazi kutusuna gelir (kullanici istegi, 2 Aralik).
+  // Yalnizca acik bir istek varsa calisir (her cizimde ya da sohbet baska nedenle degisince degil);
+  // pencere sonradan acilsa da (Hesaplar -> sohbet) ilk cizimde islenir. Bir pencere (Ilet, ayarlar,
+  // goruntuleyici) aciksa ya da yazi kutusu kilitliyse (yukleme suruyor) odak calinmaz; istek dusur.
+  useEffect(() => {
+    const { composerFocusHandled, markComposerFocusHandled } = useStore.getState();
+    if (composerFocusRequest === composerFocusHandled) return;
+    markComposerFocusHandled(composerFocusRequest);
+    const input = composerRef.current;
+    if (!input || input.disabled) return;
+    if (viewer || forward || settings || document.querySelector('[aria-modal="true"]')) return;
+    input.focus();
+  }, [composerFocusRequest]);
 
   // Gercek mesaj sokete geldiyse kart hemen kalkar (ayni dosya iki kez gorunmez).
   // Kart HER sohbette gorunur (tasarim §7.8): baska sohbete gecilince "Alici: <ad>" der ve
@@ -403,7 +426,28 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
         <span className="avatar small" style={{ background: avatarColor(activeConversation.name) }}>
           {activeConversation.type === 'group' ? '#' : initial(activeConversation.name)}
         </span>
-        {activeConversation.name}
+        <span className="chat-title" title={activeConversation.name}>
+          {activeConversation.name}
+        </span>
+        {activeConversation.type === 'group' && (
+          <button
+            type="button"
+            className="icon-btn group-settings-btn"
+            aria-label="Grup ayarları"
+            title="Grup ayarları"
+            onClick={(e) => setSettings({ groupId: activeConversation.id, trigger: e.currentTarget })}
+          >
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+              <path
+                d="M10 12.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2Zm6.3-1.4.1-1.2-.1-1.2 1.6-1.3-1.6-2.8-2 .7a6.4 6.4 0 0 0-2-1.2L12 2.2H8.8l-.4 2a6.4 6.4 0 0 0-2 1.2l-2-.7-1.6 2.8 1.6 1.3-.1 1.2.1 1.2-1.6 1.3 1.6 2.8 2-.7c.6.5 1.3.9 2 1.2l.4 2H12l.4-2c.7-.3 1.4-.7 2-1.2l2 .7 1.6-2.8-1.7-1.3Z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        )}
       </div>
 
       <div className="message-list">
@@ -417,6 +461,17 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
               ? contacts.find((c) => c.id === m.sender_id)?.username
               : '';
           const time = messageTime(m.created_at);
+          // Grup bilgi satiri: ortali, soluk tek satir; balon, saat, Ilet, gonderen yok.
+          if (isSystemMessage(m)) {
+            return (
+              <Fragment key={m.id}>
+                {label && <div className="day-separator">{label}</div>}
+                <div className="system-line" title={time || undefined}>
+                  {m.body}
+                </div>
+              </Fragment>
+            );
+          }
           // Yalnizca sunucunun kendi yukleme adresi baglanti/resim olur; baska her sey duz metin.
           const ownFile = isOwnUploadUrl(m.file_url);
           const foreignFile = Boolean(m.file_url) && !ownFile;
@@ -551,6 +606,15 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
         />
       )}
 
+      {settings && (
+        <GroupSettingsDialog
+          groupId={settings.groupId}
+          fallbackName={activeConversation.type === 'group' && activeConversation.id === settings.groupId ? activeConversation.name : ''}
+          returnFocusTo={settings.trigger}
+          onClose={() => setSettings(null)}
+        />
+      )}
+
       {forward && (
         <ForwardDialog
           fileName={forward.file.fileName}
@@ -588,6 +652,8 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
           />
         </label>
         <input
+          ref={composerRef}
+          aria-label="Mesaj"
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Mesaj yaz…"

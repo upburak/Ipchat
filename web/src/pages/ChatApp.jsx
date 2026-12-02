@@ -17,6 +17,8 @@ import {
 import { mergeContacts, trackPending, notificationText, startPoller } from '../lib/polling.js';
 import { hasFiles, dropTarget, dragDepth, NO_CHAT_NOTE } from '../lib/drop.js';
 import { addNotice } from '../lib/upload-queue.js';
+import { isSystemMessage } from '../lib/messages.js';
+import { groupFromUpdate } from '../lib/group-admin.js';
 
 const DRAG_IDLE_MS = 1000; // tarayici surukleme surerken ~350 ms'de bir dragover yollar
 const APP_NOTICE_MS = 5000;
@@ -145,6 +147,8 @@ export default function ChatApp() {
     socket.on('presence:update', ({ userId, online }) => setPresence(userId, online));
     socket.on('message:new', (message) => {
       appendMessage(message);
+      // Grup bilgi satiri yalnizca listede gorunur: bildirim, okunmamis, rozet ve baslik degismez.
+      if (isSystemMessage(message)) return;
       const state = useStore.getState();
       const myId = state.currentUser?.id;
       if (message.sender_id === myId) return;
@@ -165,6 +169,11 @@ export default function ChatApp() {
       }
     });
     socket.on('group:created', (group) => upsertGroup(group));
+    // Ad degisti ya da uye eklendi: kenar cubugu ve acik sohbet basligi hemen guncellenir.
+    socket.on('group:updated', (payload) => {
+      const group = groupFromUpdate(payload);
+      if (group) upsertGroup(group);
+    });
 
     api.listUsers().then(setContacts).catch(() => {});
     api.listGroups().then(setGroups).catch(() => {});
@@ -185,6 +194,7 @@ export default function ChatApp() {
       const found = type === 'group' ? groups.find((g) => g.id === id) : contacts.find((c) => c.id === id);
       const name = (type === 'group' ? found?.name : found?.username) || 'Sohbet';
       useStore.getState().setActiveConversation({ type, id, name });
+      useStore.getState().requestComposerFocus(); // imlec yazi kutusuna (kullanici istegi, 2 Aralik)
       setShowAdmin(false); // bildirime tiklamak Hesaplar'i kapatir (tasarim §7.9)
     });
 

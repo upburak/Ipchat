@@ -1506,3 +1506,173 @@ input[type='checkbox'] {
   color: var(--muted);
   font-size: 0.9rem;
 }
+
+/* Grup yonetimi (tasarim 2026-12-02 §4): basliktaki ayarlar dugmesi, ayarlar penceresi,
+   bilgi satiri. Renkler yalnizca belirtec; ikisi de Koyu ve Acik temada olculdu. */
+.chat-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.icon-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.icon-btn:hover {
+  background: var(--hover);
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.system-line {
+  align-self: center;
+  max-width: 90%;
+  margin: 2px 0;
+  padding: 2px 8px;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.group-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  width: min(380px, 100%);
+  max-height: calc(100vh - 32px);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.group-name-form,
+.group-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.group-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.group-name-row {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.modal.group-settings .group-name-row input,
+.modal.group-settings .group-add .forward-search {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  font-size: 0.95rem;
+}
+
+.modal.group-settings input[readonly] {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.group-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.group-result {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.group-result-error {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+}
+
+.group-result-ok {
+  color: var(--text);
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+}
+
+.group-members,
+.group-candidates {
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 140px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.group-member,
+.group-candidate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.group-candidate {
+  cursor: pointer;
+}
+
+.group-candidate:hover {
+  background: var(--hover);
+}
+
+.group-member-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-tag {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--chip-off-fg);
+  background: var(--chip-off-bg);
+}
+
+.group-add-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

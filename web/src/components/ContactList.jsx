@@ -5,8 +5,9 @@ import { initial, avatarColor } from '../lib/avatar.js';
 import { matchesSearch } from '../lib/format.js';
 
 // onPick: kisiye/gruba tiklaninca (zaten acik olana da) cagrilir; ChatApp Hesaplar'i kapatir.
+// Tiklama ayrica yazi kutusuna odak ister (ChatWindow isler; pencere acikken ya da yukleme surerken degil).
 export default function ContactList({ onPick } = {}) {
-  const { contacts, groups, activeConversation, setActiveConversation, unread } = useStore();
+  const { contacts, groups, activeConversation, setActiveConversation, requestComposerFocus, unread } = useStore();
   const [showGroupModal, setShowGroupModal] = useState(false);
   const [query, setQuery] = useState('');
   const shownContacts = contacts.filter((c) => matchesSearch(c.username, query));
@@ -35,6 +36,7 @@ export default function ContactList({ onPick } = {}) {
             className={`contact-item ${activeConversation?.type === 'user' && activeConversation.id === c.id ? 'active' : ''} ${unread[`user:${c.id}`] > 0 ? 'unread' : ''}`}
             onClick={() => {
               setActiveConversation({ type: 'user', id: c.id, name: c.username });
+              requestComposerFocus(); // imlec yazi kutusuna (zaten acik olana tiklayinca da)
               onPick?.();
             }}
           >
@@ -66,6 +68,7 @@ export default function ContactList({ onPick } = {}) {
             className={`contact-item ${activeConversation?.type === 'group' && activeConversation.id === g.id ? 'active' : ''} ${unread[`group:${g.id}`] > 0 ? 'unread' : ''}`}
             onClick={() => {
               setActiveConversation({ type: 'group', id: g.id, name: g.name });
+              requestComposerFocus();
               onPick?.();
             }}
           >

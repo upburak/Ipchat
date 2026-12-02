@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { bumpUnread as bumpCount, clearUnread as clearCount } from '../lib/unread.js';
+import { appendUnique, mergeHistory } from '../lib/messages.js';
 
 const LS_SERVER_URL = 'ipchat.serverUrl';
 const LS_DEVICE_TOKEN = 'ipchat.deviceToken';
@@ -23,6 +24,10 @@ export const useStore = create((set, get) => ({
   activeConversation: null, // { type: 'user'|'group', id, name }
   messages: {}, // { 'user:5': [...], 'group:2': [...] }
   unread: {}, // { 'user:5': 2, 'group:1': 5 }
+  // Kisiye/gruba tiklaninca yazi kutusuna odak istegi (sayac). ChatWindow istek ile islenen
+  // degeri karsilastirir: istek yalnizca bir kez ve yalnizca kullanici eylemiyle islenir.
+  composerFocusRequest: 0,
+  composerFocusHandled: 0,
 
   setServerUrl: (url) => {
     localStorage.setItem(LS_SERVER_URL, url);
@@ -51,7 +56,7 @@ export const useStore = create((set, get) => ({
 
   setUploadInFlight: (uploadInFlight) => set({ uploadInFlight }),
 
-  logout: (notice) => set({ notice: typeof notice === 'string' ? notice : '', token: '', uploadInFlight: null, pendingCount: 0, currentUser: null, contacts: [], groups: [], messages: {}, unread: {}, activeConversation: null }),
+  logout: (notice) => set({ notice: typeof notice === 'string' ? notice : '', token: '', uploadInFlight: null, pendingCount: 0, currentUser: null, contacts: [], groups: [], messages: {}, unread: {}, activeConversation: null, composerFocusRequest: 0, composerFocusHandled: 0 }),
 
   setContacts: (contacts) => set({ contacts }),
   setPendingCount: (pendingCount) => set({ pendingCount }),
@@ -69,11 +74,14 @@ export const useStore = create((set, get) => ({
   bumpUnread: (key) => set((s) => ({ unread: bumpCount(s.unread, key) })),
 
   setActiveConversation: (conversation) => set({ activeConversation: conversation }),
+  requestComposerFocus: () => set((s) => ({ composerFocusRequest: s.composerFocusRequest + 1 })),
+  markComposerFocusHandled: (value) => set({ composerFocusHandled: value }),
 
   conversationKey: (conversation) => `${conversation.type}:${conversation.id}`,
 
+  // Gecmis yuklenirken soketten gelen (daha yeni) mesajlar kaybolmaz ve tekrarlanmaz.
   setMessages: (key, msgs) =>
-    set((state) => ({ messages: { ...state.messages, [key]: msgs } })),
+    set((state) => ({ messages: { ...state.messages, [key]: mergeHistory(msgs, state.messages[key]) } })),
 
   appendMessage: (message) =>
     set((state) => {
@@ -82,15 +90,23 @@ export const useStore = create((set, get) => ({
           ? `user:${message.sender_id === get().currentUser?.id ? message.recipient_id : message.sender_id}`
           : `group:${message.recipient_id}`;
       const existing = state.messages[key] || [];
-      return { messages: { ...state.messages, [key]: [...existing, message] } };
+      const next = appendUnique(existing, message);
+      if (next === existing) return {}; // ayni satir (gecmis + canli olay) iki kez gorunmez
+      return { messages: { ...state.messages, [key]: next } };
     }),
 
+  // Grup eklenir ya da guncellenir (group:created, group:updated, ayarlar penceresi yaniti; ayni
+  // durum iki kez gelse de sonuc ayni). Acik sohbet bu grupsa basliktaki ad da guncellenir.
   upsertGroup: (group) =>
     set((state) => {
+      if (!group || !Number.isInteger(group.id)) return {};
       const idx = state.groups.findIndex((g) => g.id === group.id);
-      if (idx === -1) return { groups: [...state.groups, group] };
       const groups = [...state.groups];
-      groups[idx] = group;
-      return { groups };
+      if (idx === -1) groups.push(group);
+      else groups[idx] = { ...groups[idx], ...group };
+      const active = state.activeConversation;
+      const rename =
+        active && active.type === 'group' && active.id === group.id && typeof group.name === 'string' && active.name !== group.name;
+      return rename ? { groups, activeConversation: { ...active, name: group.name } } : { groups };
     }),
 }));
