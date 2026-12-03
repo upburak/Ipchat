@@ -10,18 +10,59 @@
         var theme = 'koyu';
         var themes = ['koyu', 'acik', 'cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta'];
         var light = ['acik', 'cam-buz', 'cam-lavanta'];
+        // Ozel tema: turetilmis belirtec haritasi (src/lib/theme-custom.js CUSTOM_TOKEN_NAMES ile ayni liste; test denetler)
+        var names = [
+          'bg', 'surface', 'surface-raised', 'border', 'edge-light', 'scrim', 'viewer-scrim', 'text',
+          'muted', 'placeholder', 'accent', 'accent-hover', 'accent-soft', 'accent-wash', 'on-accent',
+          'input-bg', 'input-border', 'hover', 'own-bubble', 'own-text', 'own-time', 'own-border',
+          'danger', 'danger-bg', 'danger-bg-hover', 'danger-border', 'online', 'offline', 'offline-ring',
+          'unread', 'badge-bg', 'badge-fg', 'chip-ok-bg', 'chip-ok-fg', 'chip-wait-bg', 'chip-wait-fg',
+          'chip-off-bg', 'chip-off-fg', 'avatar-fg', 'quote-bg', 'quote-bar', 'quote-text'
+        ];
+        var tokens = null;
+        function readCustom(raw) {
+          var c = typeof raw === 'string' ? JSON.parse(raw) : raw;
+          if (!c || (c.base !== 'koyu' && c.base !== 'acik') || !c.tokens) return null;
+          var out = {};
+          for (var i = 0; i < names.length; i++) {
+            var v = c.tokens[names[i]];
+            if (typeof v !== 'string' || !/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v)) return null;
+            out[names[i]] = v;
+          }
+          return { base: c.base, tokens: out };
+        }
         try {
-          var choice = window.localStorage.getItem('ipchat-theme');
+          var choice = null;
+          var rawCustom = null;
+          // Masaustu uygulamasi: ana surecin secimi (config.json) eszamanli gelir; sunucu adresi degisse bile dogru tema
+          var sync = window.ipchat && window.ipchat.themeSync;
+          if (sync && typeof sync === 'object' && (themes.indexOf(sync.theme) !== -1 || sync.theme === 'otomatik' || sync.theme === 'ozel')) {
+            choice = sync.theme;
+            rawCustom = sync.custom;
+          } else {
+            choice = window.localStorage.getItem('ipchat-theme');
+            if (choice === 'ozel') rawCustom = window.localStorage.getItem('ipchat-theme-custom');
+          }
           if (themes.indexOf(choice) !== -1) theme = choice;
           else if (choice === 'otomatik') {
             theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'koyu' : 'acik';
+          } else if (choice === 'ozel') {
+            var custom = readCustom(rawCustom);
+            if (custom) {
+              theme = custom.base;
+              tokens = custom.tokens;
+            }
           }
         } catch (e) {
           theme = 'koyu';
+          tokens = null;
         }
         var scheme = light.indexOf(theme) !== -1 ? 'light' : 'dark';
         document.documentElement.dataset.theme = theme;
         document.documentElement.style.colorScheme = scheme;
+        if (tokens) {
+          for (var j = 0; j < names.length; j++) document.documentElement.style.setProperty('--' + names[j], tokens[names[j]]);
+        }
         var meta = document.querySelector('meta[name="color-scheme"]');
         if (meta) meta.content = scheme;
       })();

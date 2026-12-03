@@ -8,10 +8,33 @@ const LS_SERVER_URL = 'ipchat.serverUrl';
 const LS_DEVICE_TOKEN = 'ipchat.deviceToken';
 const LS_USERNAME = 'ipchat.username';
 
+// localStorage'a erisim bile atabilir (gizli pencere, engellenmis site verisi): bellek durumu yine calisir
+const lsGet = (key) => {
+  try {
+    return localStorage.getItem(key) || '';
+  } catch {
+    return '';
+  }
+};
+const lsSet = (key, value) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* kalici olmaz, oturum suresince bellekte kalir */
+  }
+};
+const lsRemove = (key) => {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* yok say */
+  }
+};
+
 export const useStore = create((set, get) => ({
-  serverUrl: localStorage.getItem(LS_SERVER_URL) || '',
-  deviceToken: localStorage.getItem(LS_DEVICE_TOKEN) || '',
-  rememberedUsername: localStorage.getItem(LS_USERNAME) || '',
+  serverUrl: lsGet(LS_SERVER_URL),
+  deviceToken: lsGet(LS_DEVICE_TOKEN),
+  rememberedUsername: lsGet(LS_USERNAME),
 
   token: '',
   notice: '',
@@ -33,7 +56,7 @@ export const useStore = create((set, get) => ({
   composerFocusHandled: 0,
 
   setServerUrl: (url) => {
-    localStorage.setItem(LS_SERVER_URL, url);
+    lsSet(LS_SERVER_URL, url);
     set({ serverUrl: url });
   },
 
@@ -58,14 +81,14 @@ export const useStore = create((set, get) => ({
   },
 
   setDeviceToken: (deviceToken, username) => {
-    localStorage.setItem(LS_DEVICE_TOKEN, deviceToken);
-    localStorage.setItem(LS_USERNAME, username);
+    lsSet(LS_DEVICE_TOKEN, deviceToken);
+    lsSet(LS_USERNAME, username);
     set({ deviceToken, rememberedUsername: username });
   },
 
   clearDevice: () => {
-    localStorage.removeItem(LS_DEVICE_TOKEN);
-    localStorage.removeItem(LS_USERNAME);
+    lsRemove(LS_DEVICE_TOKEN);
+    lsRemove(LS_USERNAME);
     set({ deviceToken: '', rememberedUsername: '' });
   },
 
