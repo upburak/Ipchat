@@ -701,6 +701,14 @@ input[type='checkbox'] {
   box-shadow: inset 0 1px 0 var(--edge-light);
 }
 
+.theme-menu-title {
+  padding: 6px 10px 4px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
 .theme-menu-group {
   display: flex;
   flex-direction: column;
@@ -799,7 +807,7 @@ input[type='checkbox'] {
 }
 
 .contact-item {
-  --dot-gap: var(--surface);
+  --dot-gap: var(--surface-solid, var(--surface));
   display: flex;
   align-items: center;
   gap: 10px;
@@ -842,7 +850,7 @@ input[type='checkbox'] {
 }
 
 .contact-item:hover {
-  --dot-gap: var(--hover);
+  --dot-gap: var(--hover-solid, var(--hover));
   background: var(--hover);
 }
 
@@ -1798,7 +1806,8 @@ input[type='checkbox'] {
   padding: 8px 8px 8px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface);
+  /* Opak: 0,92'lik perde uzerinde yarisaydam yuzey bulanik kalir (cam-solid yoksa duz temalarda --surface zaten opak) */
+  background: var(--surface-solid, var(--surface));
 }
 
 .viewer-name {
@@ -1819,7 +1828,7 @@ input[type='checkbox'] {
   padding: 6px 14px;
   border: 1px solid var(--input-border);
   border-radius: 8px;
-  background: var(--surface-raised);
+  background: var(--surface-raised-solid, var(--surface-raised));
   font-size: 0.9rem;
   font-weight: 600;
   text-decoration: none;
@@ -1834,7 +1843,7 @@ input[type='checkbox'] {
 }
 
 .viewer-btn:hover {
-  background: var(--hover);
+  background: var(--hover-solid, var(--hover));
 }
 
 /* Dosya iletme (tasarim §7.10): Ilet dugmesi balonun DISINDA, yaninda durur; kartin ve

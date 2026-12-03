@@ -521,6 +521,61 @@ test('cam themes relax only backdrop-filter: still no conic gradient, glow or gr
 
 // ---------------------------------------------------- kendi kendini sinama
 
+// CSS'teki bir bildirimin degeri: ilgili duz kuralda (secici tam eslesir) son bildirim
+function declaredValue(selector, prop) {
+  const rules = flattenRules(stripComments(cssOutsideBlocks)).filter((r) => r.selectors.includes(selector));
+  let value;
+  for (const r of rules) for (const m of r.body.matchAll(new RegExp(`(?:^|[;\\s])${prop}\\s*:\\s*([^;]+);`, 'g'))) value = m[1].trim();
+  assert.ok(value, `${selector} icinde ${prop} yok`);
+  return value;
+}
+
+// 'var(--a, var(--b))' ya da 'var(--a)' -> tema belirteclerinde tanimli ilk ad (gercek CSS'in cozumu)
+function resolveVar(theme, tokens, value) {
+  const names = [...value.matchAll(/var\(--([a-z0-9-]+)/g)].map((m) => m[1]);
+  assert.ok(names.length > 0, `var() bekleniyordu: ${value}`);
+  const name = names.find((n) => n in tokens);
+  assert.ok(name, `[${theme}] ${value} cozulemedi`);
+  return { name, colour: themeColour(theme, tokens, name) };
+}
+
+test('image viewer bar: opaque background; text and button edge measured over --viewer-scrim over the page in every theme', () => {
+  const barBg = declaredValue('.viewer-bar', 'background');
+  const btnBg = declaredValue('.viewer-btn', 'background');
+  for (const { name, tokens } of themeTokens) {
+    const bar = resolveVar(name, tokens, barBg);
+    const btn = resolveVar(name, tokens, btnBg);
+    assert.equal(bar.colour.a, 1, `[${name}] goruntuleyici cubugu (--${bar.name}) opak olmali`);
+    assert.equal(btn.colour.a, 1, `[${name}] goruntuleyici dugmesi (--${btn.name}) opak olmali`);
+    const scrim = themeColour(name, tokens, 'viewer-scrim');
+    for (const end of pageEnds(name, tokens)) {
+      const behind = over(scrim, end); // cubugun arkasi (cubuk opaksa gorunmez, yine de dogru katman)
+      const barC = over(bar.colour, behind);
+      const btnC = over(btn.colour, barC);
+      const text = themeColour(name, tokens, 'text');
+      const accent = themeColour(name, tokens, 'accent');
+      const edge = themeColour(name, tokens, 'input-border');
+      const checks = [
+        ['ad yazisi (text) cubukta', ratio(text, barC), 4.5],
+        ['Kapat yazisi (text) dugmede', ratio(text, btnC), 4.5],
+        ['Indir yazisi (accent) dugmede', ratio(accent, btnC), 4.5],
+        ['dugme kenari (input-border) cubukta', ratio(edge, barC), 3],
+      ];
+      for (const [what, r, min] of checks) assert.ok(r >= min, `[${name}] ${what}: ${r.toFixed(2)}:1, en az ${min}:1 olmali`);
+    }
+  }
+});
+
+test('status dot separator ring and hollow offline interior use an opaque colour in every theme (normal, hover, active rows)', () => {
+  const rows = [['.contact-item', '--dot-gap'], ['.contact-item:hover', '--dot-gap'], ['.contact-item.active', '--dot-gap']];
+  for (const { name, tokens } of themeTokens) {
+    for (const [sel, prop] of rows) {
+      const { name: tok, colour } = resolveVar(name, tokens, declaredValue(sel, prop));
+      assert.equal(colour.a, 1, `[${name}] ${sel} ${prop} (--${tok}) opak olmali: nokta halkasinda avatar gorunmemeli`);
+    }
+  }
+});
+
 test('self-check: colour literal finder flags bad CSS and allows good CSS', () => {
   for (const bad of [
     'a{color:#fff}', 'a{color:#1b2a3a}', 'a{color:rgb(1,2,3)}', 'a{color:rgba(1,2,3,.5)}',

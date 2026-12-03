@@ -92,6 +92,11 @@ export default function ThemeMenu() {
       </button>
       {open && (
         <div className="theme-menu-list" role="menu" id={menuId} aria-label="Tema" onKeyDown={onMenuKey}>
+          {/* Gorunur baslik (tasarim 2026-12-03 §3); menu zaten aria-label="Tema" tasidigi icin okuyucudan gizli,
+              odak sirasina girmez (oklar yalnizca secenekler arasinda gezer) */}
+          <div className="theme-menu-title" aria-hidden="true">
+            Tema
+          </div>
           {THEME_GROUPS.map((group, g) => {
             const first = THEME_GROUPS.slice(0, g).reduce((n, x) => n + x.choices.length, 0);
             const headingId = `${menuId}-g${g}`;
