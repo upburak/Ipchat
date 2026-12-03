@@ -5,26 +5,36 @@ import { shortFingerprint, IDENTITY_EXIT_CODE } from './identity.js';
 const MSG_INVALID = 'Bu sunucunun kimliği doğrulanamadı';
 const MSG_UNREACHABLE = 'Bu adreste Ipchat sunucusu bulunamadı';
 const MSG_CHANGED = 'Sunucu kimliği az önce değişti. Yeniden dene.';
+// Şifresiz (düz HTTP) eski sunucu: bağlanılmaz (tasarım 2026-12-03 §2.3).
+export const MSG_INSECURE = 'Bu sunucu şifresiz (eski sürüm). Sunucu bilgisayarını da güncelle.';
+// İmzalı TLS parmak izi bağlantının sunduğu sertifikayla uyuşmuyor: araya giren olabilir; bağlanılmaz (§2.2).
+export const MSG_CHANNEL = 'Bu sunucunun şifreleme anahtarı kimliğiyle uyuşmuyor; araya biri girmiş olabilir. Bağlanma.';
 
+const HEX64_RE = /^[0-9a-f]{64}$/;
 const error = (message) => ({ action: 'error', message });
 const hasIdentity = (r) =>
   typeof r?.identity?.publicKey === 'string' && typeof r?.identity?.fingerprint === 'string';
+const hasTls = (r) => typeof r?.tlsFingerprint === 'string' && HEX64_RE.test(r.tlsFingerprint);
+// Bağlanmaya yeter: doğrulanmış kimlik VE bağlantının doğrulanmış sertifika parmak izi.
+const usable = (r) => hasIdentity(r) && hasTls(r);
 
 // Adrese bağlanırken: açılsın mı, kullanıcıya sorulsun mu, hata mı.
 export function connectAction(result) {
   switch (result?.state) {
     case 'known':
     case 'new':
-      // Kimliksiz "known/new" olmamalı; olursa güvenli yön: bağlanma.
-      return hasIdentity(result) ? { action: 'open', identity: result.identity } : error(MSG_INVALID);
-    case 'unsupported':
-      // Eski sunucu, daha önce sabitlenmemiş: kimlik anahtarı bilerek yok.
-      return { action: 'open' };
-    case 'changed':
-      if (result.legacy === true) return { action: 'confirm', info: { fingerprint: '', legacy: true } };
-      return hasIdentity(result)
-        ? { action: 'confirm', info: { fingerprint: shortFingerprint(result.identity.fingerprint), legacy: false } }
+      // Kimliksiz ya da sertifika parmak izsiz "known/new" olmamalı; olursa güvenli yön: bağlanma.
+      return usable(result)
+        ? { action: 'open', identity: result.identity, tlsFingerprint: result.tlsFingerprint }
         : error(MSG_INVALID);
+    case 'changed':
+      return usable(result)
+        ? { action: 'confirm', info: { fingerprint: shortFingerprint(result.identity.fingerprint) } }
+        : error(MSG_INVALID);
+    case 'insecure':
+      return error(MSG_INSECURE);
+    case 'channel':
+      return error(MSG_CHANNEL);
     case 'unreachable':
       return error(MSG_UNREACHABLE);
     case 'invalid':
@@ -34,30 +44,25 @@ export function connectAction(result) {
 }
 
 // Kullanıcı onayladıktan sonra yeniden doğrulanan sonuç için: yalnızca kullanıcının
-// GÖRDÜĞÜ kimlikle (shown, kısa parmak izi; legacy için '') hâlâ aynıysa bağlan.
+// GÖRDÜĞÜ kimlikle (shown, kısa parmak izi) hâlâ aynıysa bağlan.
 export function confirmAction(result, shown) {
-  if (typeof shown !== 'string') return error(MSG_CHANGED);
-  if (shown === '') {
-    // Kullanıcıya parmak izi gösterilmedi (eski sunucu): yalnızca hâlâ eski sunucuysa.
-    if (result?.state === 'changed' && result.legacy === true && !hasIdentity(result)) {
-      return { action: 'open', identity: null };
-    }
-    return error(MSG_CHANGED);
-  }
+  if (typeof shown !== 'string' || shown === '') return error(MSG_CHANGED);
   if (
     (result?.state === 'changed' || result?.state === 'known' || result?.state === 'new') &&
-    hasIdentity(result) &&
+    usable(result) &&
     shortFingerprint(result.identity.fingerprint) === shown
   ) {
-    return { action: 'open', identity: result.identity };
+    return { action: 'open', identity: result.identity, tlsFingerprint: result.tlsFingerprint };
   }
   return error(MSG_CHANGED);
 }
 
-// Kendi sunucumuza bağlanırken: yalnızca sabitlenmiş kimlikle tam eşleşme (known) kabul.
-export function ownServerAction(result) {
-  if (result?.state === 'known' && hasIdentity(result)) return { action: 'open', identity: result.identity };
-  return { action: 'fail' };
+// Kendi sunucumuza bağlanırken: sabitlenmiş kimlikle tam eşleşme (known) VE bağlantının sunduğu sertifika
+// parmak izinin server-data/tls.crt dosyasındakiyle aynı olması (localTlsFingerprint) şart.
+export function ownServerAction(result, localTlsFingerprint) {
+  if (result?.state !== 'known' || !usable(result)) return { action: 'fail' };
+  if (typeof localTlsFingerprint !== 'string' || result.tlsFingerprint !== localTlsFingerprint) return { action: 'fail' };
+  return { action: 'open', identity: result.identity, tlsFingerprint: result.tlsFingerprint };
 }
 
 // Arka planda başlayan bir bağlanma denemesinin sonucu hâlâ uygulanabilir mi?

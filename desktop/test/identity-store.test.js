@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { getPinned, withConnection, withoutServer, readLocalIdentity, identityFailureNotice } from '../src/identity-store.js';
+import { getPinned, withConnection, withoutServer, readLocalIdentity, readLocalTlsFingerprint, identityFailureNotice } from '../src/identity-store.js';
+import { loadOrCreateTls } from '../../server/src/tls.js';
 import { fingerprintOf } from '../src/identity.js';
 import { loadOrCreateIdentity } from '../../server/src/identity.js';
 
@@ -138,4 +139,19 @@ test('identityFailureNotice does not throw on a missing folder name', () => {
   const notice = identityFailureNotice(undefined);
   assert.equal(typeof notice.detail, 'string');
   assert.match(notice.detail, /server-data/);
+});
+
+test('readLocalTlsFingerprint: server-data/tls.crt dosyasından DER SHA-256 parmak izini okur', () => {
+  const dir = tmp();
+  const t = loadOrCreateTls(dir);
+  assert.equal(readLocalTlsFingerprint(dir), t.fingerprint);
+  assert.match(readLocalTlsFingerprint(dir), /^[0-9a-f]{64}$/);
+});
+
+test('readLocalTlsFingerprint: dosya yok/bozuk/boş girdi için null, hata fırlatmaz', () => {
+  assert.equal(readLocalTlsFingerprint(tmp()), null);
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'tls.crt'), 'bozuk');
+  assert.equal(readLocalTlsFingerprint(dir), null);
+  for (const bad of [undefined, null, '', 5, {}]) assert.equal(readLocalTlsFingerprint(bad), null);
 });

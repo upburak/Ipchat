@@ -18,29 +18,40 @@ const ID_A = { publicKey: 'QUJD', fingerprint: 'a1b2c3d4e5f6' + '0'.repeat(52) }
 const ID_B = { publicKey: 'REVG', fingerprint: 'ffeeddccbbaa' + '1'.repeat(52) };
 const SHORT_A = shortFingerprint(ID_A.fingerprint);
 const SHORT_B = shortFingerprint(ID_B.fingerprint);
+const TLS_FP = 'd7'.repeat(32);
 
 test('connectAction opens for known and new with the identity', () => {
-  assert.deepEqual(connectAction({ state: 'known', identity: ID_A }), { action: 'open', identity: ID_A });
-  assert.deepEqual(connectAction({ state: 'new', identity: ID_A }), { action: 'open', identity: ID_A });
+  assert.deepEqual(connectAction({ state: 'known', identity: ID_A, tlsFingerprint: TLS_FP }), { action: 'open', identity: ID_A, tlsFingerprint: TLS_FP });
+  assert.deepEqual(connectAction({ state: 'new', identity: ID_A, tlsFingerprint: TLS_FP }), { action: 'open', identity: ID_A, tlsFingerprint: TLS_FP });
 });
 
-test('connectAction opens for unsupported without an identity key', () => {
-  const r = connectAction({ state: 'unsupported' });
-  assert.deepEqual(r, { action: 'open' });
-  assert.equal('identity' in r, false);
+test('connectAction: TLS parmak izi yoksa ya da bozuksa known/new/changed bağlanmaz (güvenli yön)', () => {
+  for (const state of ['known', 'new', 'changed']) {
+    for (const tls of [undefined, '', 'abc', 'D7'.repeat(32), 5]) {
+      assert.equal(connectAction({ state, identity: ID_A, tlsFingerprint: tls }).action, 'error', `${state} ${tls}`);
+    }
+  }
 });
 
-test('connectAction asks for confirmation when changed, with the short fingerprint', () => {
-  assert.deepEqual(connectAction({ state: 'changed', identity: ID_B }), {
-    action: 'confirm',
-    info: { fingerprint: SHORT_B, legacy: false },
+test('connectAction: şifresiz (eski) sunucu ve kanal uyuşmazlığı için açıklayıcı Türkçe hata', () => {
+  assert.deepEqual(connectAction({ state: 'insecure' }), {
+    action: 'error',
+    message: 'Bu sunucu şifresiz (eski sürüm). Sunucu bilgisayarını da güncelle.',
+  });
+  assert.deepEqual(connectAction({ state: 'channel' }), {
+    action: 'error',
+    message: 'Bu sunucunun şifreleme anahtarı kimliğiyle uyuşmuyor; araya biri girmiş olabilir. Bağlanma.',
   });
 });
 
-test('connectAction asks for confirmation for a legacy server with an empty fingerprint', () => {
-  assert.deepEqual(connectAction({ state: 'changed', legacy: true }), {
+test('connectAction: eski unsupported durumu artık bağlanmaz', () => {
+  assert.equal(connectAction({ state: 'unsupported' }).action, 'error');
+});
+
+test('connectAction asks for confirmation when changed, with the short fingerprint', () => {
+  assert.deepEqual(connectAction({ state: 'changed', identity: ID_B, tlsFingerprint: TLS_FP }), {
     action: 'confirm',
-    info: { fingerprint: '', legacy: true },
+    info: { fingerprint: SHORT_B },
   });
 });
 
@@ -62,32 +73,34 @@ test('connectAction fails closed on unknown or malformed results', () => {
 });
 
 test('confirmAction opens when the identity still matches what the user saw', () => {
-  assert.deepEqual(confirmAction({ state: 'changed', identity: ID_B }, SHORT_B), { action: 'open', identity: ID_B });
+  assert.deepEqual(confirmAction({ state: 'changed', identity: ID_B, tlsFingerprint: TLS_FP }, SHORT_B), { action: 'open', identity: ID_B, tlsFingerprint: TLS_FP });
 });
 
 test('confirmAction errors when the identity differs from what the user saw (TOCTOU)', () => {
-  assert.deepEqual(confirmAction({ state: 'changed', identity: ID_B }, SHORT_A), {
+  assert.deepEqual(confirmAction({ state: 'changed', identity: ID_B, tlsFingerprint: TLS_FP }, SHORT_A), {
     action: 'error',
     message: 'Sunucu kimliği az önce değişti. Yeniden dene.',
   });
 });
 
-test('confirmAction opens with identity null for a legacy confirmation', () => {
-  assert.deepEqual(confirmAction({ state: 'changed', legacy: true }, ''), { action: 'open', identity: null });
-});
-
 test('confirmAction errors when nothing was shown but the server now has an identity', () => {
-  assert.equal(confirmAction({ state: 'changed', identity: ID_B }, '').action, 'error');
-  assert.equal(confirmAction({ state: 'known', identity: ID_B }, '').action, 'error');
-  assert.equal(confirmAction({ state: 'new', identity: ID_B }, '').action, 'error');
+  assert.equal(confirmAction({ state: 'changed', identity: ID_B, tlsFingerprint: TLS_FP }, '').action, 'error');
+  assert.equal(confirmAction({ state: 'known', identity: ID_B, tlsFingerprint: TLS_FP }, '').action, 'error');
+  assert.equal(confirmAction({ state: 'new', identity: ID_B, tlsFingerprint: TLS_FP }, '').action, 'error');
 });
 
-test('confirmAction errors when a fingerprint was shown but the server is now legacy', () => {
-  assert.equal(confirmAction({ state: 'changed', legacy: true }, SHORT_A).action, 'error');
+test('confirmAction: TLS parmak izi okunamayan sonuç onaylanamaz', () => {
+  assert.equal(confirmAction({ state: 'changed', identity: ID_B }, SHORT_B).action, 'error');
+});
+
+test('confirmAction: kanal uyuşmazlığı ve şifresiz sunucu onaylanamaz', () => {
+  for (const state of ['channel', 'insecure']) {
+    assert.equal(confirmAction({ state }, SHORT_B).action, 'error', state);
+  }
 });
 
 test('confirmAction errors when the server is no longer reachable or valid', () => {
-  for (const state of ['unreachable', 'invalid', 'unsupported']) {
+  for (const state of ['unreachable', 'invalid', 'unsupported', 'insecure', 'channel']) {
     assert.equal(confirmAction({ state }, SHORT_A).action, 'error', state);
     assert.equal(confirmAction({ state }, '').action, 'error', state);
   }
@@ -95,24 +108,37 @@ test('confirmAction errors when the server is no longer reachable or valid', () 
 
 test('confirmAction errors on bad arguments', () => {
   assert.equal(confirmAction(undefined, SHORT_A).action, 'error');
-  assert.equal(confirmAction({ state: 'changed', identity: ID_B }, undefined).action, 'error');
-  assert.equal(confirmAction({ state: 'changed', identity: ID_B }, null).action, 'error');
+  assert.equal(confirmAction({ state: 'changed', identity: ID_B, tlsFingerprint: TLS_FP }, undefined).action, 'error');
+  assert.equal(confirmAction({ state: 'changed', identity: ID_B, tlsFingerprint: TLS_FP }, null).action, 'error');
 });
 
-test('ownServerAction opens only for known', () => {
-  assert.deepEqual(ownServerAction({ state: 'known', identity: ID_A }), { action: 'open', identity: ID_A });
+test('ownServerAction opens only for known with a matching local certificate fingerprint', () => {
+  assert.deepEqual(ownServerAction({ state: 'known', identity: ID_A, tlsFingerprint: TLS_FP }, TLS_FP), {
+    action: 'open',
+    identity: ID_A,
+    tlsFingerprint: TLS_FP,
+  });
   for (const r of [
-    { state: 'new', identity: ID_A },
-    { state: 'changed', identity: ID_B },
-    { state: 'changed', legacy: true },
+    { state: 'new', identity: ID_A, tlsFingerprint: TLS_FP },
+    { state: 'changed', identity: ID_B, tlsFingerprint: TLS_FP },
     { state: 'unsupported' },
+    { state: 'channel' },
+    { state: 'insecure' },
     { state: 'invalid' },
     { state: 'unreachable' },
+    { state: 'known', identity: ID_A },
     { state: 'known' },
     undefined,
     null,
   ]) {
-    assert.deepEqual(ownServerAction(r), { action: 'fail' }, JSON.stringify(r));
+    assert.deepEqual(ownServerAction(r, TLS_FP), { action: 'fail' }, JSON.stringify(r));
+  }
+});
+
+test('ownServerAction: ağdan görülen sertifika tls.crt ile uyuşmuyorsa ya da dosya okunamadıysa başarısız', () => {
+  const known = { state: 'known', identity: ID_A, tlsFingerprint: TLS_FP };
+  for (const local of ['e8'.repeat(32), '', null, undefined, 5]) {
+    assert.deepEqual(ownServerAction(known, local), { action: 'fail' }, String(local));
   }
 });
 

@@ -57,6 +57,19 @@ export function readLocalIdentity(serverDataDir) {
   }
 }
 
+// Bu bilgisayardaki sunucunun tls.crt dosyasından sertifika parmak izini (DER SHA-256, küçük hex) okur.
+// Kendi sunucumuza bağlanırken ağdan görülen sertifikanın bununla aynı olması istenir (tasarım §2.2).
+// Dosya yok/bozuksa null; hata fırlatmaz.
+export function readLocalTlsFingerprint(serverDataDir) {
+  try {
+    if (typeof serverDataDir !== 'string' || serverDataDir === '') return null;
+    const cert = fs.readFileSync(path.join(serverDataDir, 'tls.crt'), 'utf8');
+    return crypto.createHash('sha256').update(new crypto.X509Certificate(cert).raw).digest('hex');
+  } catch {
+    return null;
+  }
+}
+
 // Sunucu, kimlik dosyası (identity.key) bozuk ya da eksik olduğu için başlamadığında
 // yöneticiye gösterilecek açıklama (tasarım §7.1: sunucu durur ve yöneticiye söyler).
 export function identityFailureNotice(serverDataDir) {
