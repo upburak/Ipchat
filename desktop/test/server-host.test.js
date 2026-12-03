@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import https from 'node:https';
 import { fileURLToPath } from 'node:url';
 import { startServerProcess, lanUrls } from '../src/server-host.js';
 import { IDENTITY_EXIT_CODE } from '../src/identity.js';
@@ -11,6 +12,20 @@ import { loadOrCreateIdentity } from '../../server/src/identity.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const entry = path.join(here, '..', '..', 'server', 'src', 'index.js');
+
+const DESKTOP_UA = 'Electron IpchatDesktop/0.7.0';
+// Kendinden imzalı sertifikaya karşı HTTPS GET (zincir doğrulanmaz); yanıtı { status, text } döner.
+function httpsGet(port, pathname, ua = DESKTOP_UA) {
+  return new Promise((resolve, reject) => {
+    https
+      .get({ host: '127.0.0.1', port, path: pathname, rejectUnauthorized: false, agent: false, headers: { 'user-agent': ua } }, (res) => {
+        let text = '';
+        res.on('data', (d) => (text += d));
+        res.on('end', () => resolve({ status: res.statusCode, text }));
+      })
+      .on('error', reject);
+  });
+}
 
 function freePort() {
   return new Promise((resolve) => {
@@ -29,15 +44,37 @@ test('starts the server with custom data dir and web dist, answers health, then 
 
   const host = await startServerProcess({ execPath: process.execPath, entry, port, dataDir, webDist });
   try {
-    const health = await (await fetch(`http://127.0.0.1:${port}/api/health`)).json();
+    const health = JSON.parse((await httpsGet(port, '/api/health')).text);
     assert.equal(health.app, 'ipchat');
     assert.ok(fs.existsSync(path.join(dataDir, 'ipchat.db')), 'veritabani dataDir icinde olusmali');
     assert.ok(fs.existsSync(path.join(dataDir, 'uploads')), 'uploads dataDir icinde olusmali');
-    assert.match(await (await fetch(`http://127.0.0.1:${port}/`)).text(), /ozel-web/);
+    assert.match((await httpsGet(port, '/')).text, /ozel-web/);
   } finally {
     await host.stop();
   }
-  await assert.rejects(fetch(`http://127.0.0.1:${port}/api/health`));
+  await assert.rejects(httpsGet(port, '/api/health'));
+});
+
+test('sunucu modu ortamdaki geliştirme bayraklarını taşımaz: HTTPS açık, tarayıcı engeli açık', async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ipchat-data-'));
+  const webDist = fs.mkdtempSync(path.join(os.tmpdir(), 'ipchat-web-'));
+  fs.writeFileSync(path.join(webDist, 'index.html'), '<title>x</title>');
+  const port = await freePort();
+  const saved = { t: process.env.IPCHAT_TLS, b: process.env.IPCHAT_ALLOW_BROWSER };
+  process.env.IPCHAT_TLS = '0';
+  process.env.IPCHAT_ALLOW_BROWSER = '1';
+  let host;
+  try {
+    host = await startServerProcess({ execPath: process.execPath, entry, port, dataDir, webDist });
+    assert.equal((await httpsGet(port, '/api/health')).status, 200); // TLS=0 taşınsaydı HTTPS cevap vermezdi
+    assert.equal((await httpsGet(port, '/', 'Mozilla/5.0 Chrome/140')).status, 403);
+  } finally {
+    await host?.stop();
+    if (saved.t === undefined) delete process.env.IPCHAT_TLS;
+    else process.env.IPCHAT_TLS = saved.t;
+    if (saved.b === undefined) delete process.env.IPCHAT_ALLOW_BROWSER;
+    else process.env.IPCHAT_ALLOW_BROWSER = saved.b;
+  }
 });
 
 test('rejects when the server never becomes healthy', async () => {
@@ -85,7 +122,7 @@ test('lanUrls lists external IPv4 addresses with the port', () => {
     lo0: [{ family: 'IPv4', internal: true, address: '127.0.0.1', netmask: '255.0.0.0' }],
     v6: [{ family: 'IPv6', internal: false, address: 'fe80::1', netmask: 'ffff::' }],
   };
-  assert.deepEqual(lanUrls(3000, ifaces), ['http://192.168.1.5:3000']);
+  assert.deepEqual(lanUrls(3000, ifaces), ['https://192.168.1.5:3000']);
 });
 
 test('the server exits by itself when the parent process disappears', async () => {
@@ -100,7 +137,7 @@ test('the server exits by itself when the parent process disappears', async () =
   try {
     let up = false;
     for (let i = 0; i < 30 && !up; i++) {
-      up = await fetch(`http://127.0.0.1:${port}/api/health`).then(() => true, () => false);
+      up = await httpsGet(port, '/api/health').then(() => true, () => false);
       if (!up) await new Promise((r) => setTimeout(r, 200));
     }
     assert.ok(up, 'sunucu acilmali');

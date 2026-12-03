@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import https from 'node:https';
 import os from 'node:os';
 
 export function lanUrls(port, interfaces = os.networkInterfaces()) {
@@ -6,27 +7,47 @@ export function lanUrls(port, interfaces = os.networkInterfaces()) {
   for (const list of Object.values(interfaces)) {
     for (const net of list || []) {
       if (net.family === 'IPv4' && !net.internal && !net.address.startsWith('169.254')) {
-        urls.push(`http://${net.address}:${port}`);
+        urls.push(`https://${net.address}:${port}`);
       }
     }
   }
   return urls;
 }
 
-async function healthy(port) {
-  try {
-    const res = await fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(800) });
-    return (await res.json())?.app === 'ipchat';
-  } catch {
-    return false;
-  }
+// Sunucu kendinden imzalı sertifikayla HTTPS konuşur; sağlık sorusunda zincir doğrulanmaz (yalnızca "ayakta mı").
+// Kimlik ve kanal doğrulaması ayrıca verifyServer ile yapılır.
+function healthy(port) {
+  return new Promise((resolve) => {
+    const req = https.get(
+      { host: '127.0.0.1', port, path: '/api/health', rejectUnauthorized: false, agent: false, timeout: 800 },
+      (res) => {
+        let body = '';
+        res.on('data', (d) => {
+          if (body.length < 4096) body += d;
+        });
+        res.on('end', () => {
+          try {
+            resolve(JSON.parse(body)?.app === 'ipchat');
+          } catch {
+            resolve(false);
+          }
+        });
+        res.on('error', () => resolve(false));
+      }
+    );
+    req.on('timeout', () => req.destroy());
+    req.on('error', () => resolve(false));
+  });
 }
 
 export function startServerProcess({ execPath, entry, port, dataDir, webDist, timeoutMs = 10000, onExit }) {
   return new Promise((resolve, reject) => {
     const child = spawn(execPath, [entry], {
+      // Sunucu modunda TLS ve tarayıcı engeli her zaman açıktır; ortamdan gelen geliştirme bayrakları taşınmaz.
       env: {
         ...process.env,
+        IPCHAT_TLS: '',
+        IPCHAT_ALLOW_BROWSER: '',
         ELECTRON_RUN_AS_NODE: '1',
         PORT: String(port),
         IPCHAT_DATA_DIR: dataDir,

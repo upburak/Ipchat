@@ -48,8 +48,11 @@ export function addReply(found, msg, rinfo, localAddresses = localAddressSet()) 
 
   const name = String(reply.name ?? '').slice(0, MAX_NAME);
   const fromSelf = rinfo.address === '127.0.0.1' || localAddresses.has(rinfo.address);
-  const key = fromSelf ? `self:${name}:${port}` : `http://${rinfo.address}:${port}`;
-  const url = `http://${rinfo.address}:${port}`;
+  // tls: true = sunucu yalnızca HTTPS konuşur. Alan yoksa eski (düz HTTP) sunucudur: adresi http:// kalır,
+  // doğrulayıcı onu "şifresiz eski sürüm" olarak sınıflandırır ve bağlanılmaz.
+  const scheme = reply.tls === true ? 'https' : 'http';
+  const url = `${scheme}://${rinfo.address}:${port}`;
+  const key = fromSelf ? `self:${name}:${port}` : url;
 
   const existing = found.get(key);
   if (!existing) {

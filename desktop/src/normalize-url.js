@@ -12,11 +12,13 @@ export function normalizeServerUrl(input) {
     } catch {
       throw invalid();
     }
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') throw invalid();
+    // Ipchat artık yalnızca şifreli bağlantı konuşur (tasarım 2026-12-03 §2.5).
+    if (url.protocol === 'http:') throw new Error('Adres https:// ile başlamalı; Ipchat artık yalnızca şifreli bağlantı kullanır');
+    if (url.protocol !== 'https:') throw invalid();
     return url.origin;
   }
 
-  if (/^[^\s/:]+:\d{1,5}$/.test(value)) return `http://${value}`;
-  if (/^[^\s/:]+$/.test(value)) return `http://${value}:${DEFAULT_PORT}`;
+  if (/^[^\s/:]+:\d{1,5}$/.test(value)) return `https://${value}`;
+  if (/^[^\s/:]+$/.test(value)) return `https://${value}:${DEFAULT_PORT}`;
   throw invalid();
 }
