@@ -10,11 +10,16 @@ const BACKGROUNDS = {
   'cam-lavanta': '#ebe6f4',
 };
 
-export function backgroundFor(theme) {
+// Ozel temada ilk boyanis rengi kullanicinin sectigi Zemin'dir (#rrggbb degilse koyu)
+export function backgroundFor(theme, custom = null) {
+  if (theme === 'ozel') {
+    const bg = custom?.colors?.bg;
+    return typeof bg === 'string' && /^#[0-9a-f]{6}$/i.test(bg) ? bg.toLowerCase() : BACKGROUNDS.koyu;
+  }
   return Object.hasOwn(BACKGROUNDS, theme) ? BACKGROUNDS[theme] : BACKGROUNDS.koyu;
 }
 
-export function windowOptions(theme = 'koyu') {
+export function windowOptions(theme = 'koyu', custom = null) {
   return {
     width: 800,
     height: 620,
@@ -24,7 +29,7 @@ export function windowOptions(theme = 'koyu') {
     autoHideMenuBar: true,
     title: 'Ipchat',
     show: false,
-    backgroundColor: backgroundFor(theme),
+    backgroundColor: backgroundFor(theme, custom),
   };
 }
 

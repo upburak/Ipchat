@@ -1,5 +1,15 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
+// Sayfa ilk boyanmadan once (web/index.html erken betigi) temayi bilmek icin eszamanli okuma: sunucu adresi
+// (origin) ilk kez degisse bile Acik/Ozel temali kullanici koyu bir yanip sonme gormez. Hata/yetkisiz -> null.
+let themeSync = null;
+try {
+  const value = ipcRenderer.sendSync('theme:getSync');
+  if (value && typeof value === 'object') themeSync = value;
+} catch {
+  themeSync = null;
+}
+
 contextBridge.exposeInMainWorld('ipchat', {
   submitServer: (text) => ipcRenderer.invoke('server:submit', text),
   confirmServer: (url, fingerprint) => ipcRenderer.invoke('server:confirm', url, fingerprint),
@@ -13,6 +23,10 @@ contextBridge.exposeInMainWorld('ipchat', {
   // Tema seçimi (koyu | acik | otomatik), config.json'da saklanır; ana süreç göndericiyi ve değeri denetler.
   getTheme: () => ipcRenderer.invoke('theme:get'),
   setTheme: (choice) => ipcRenderer.invoke('theme:set', choice),
+  // Ozel tema (tasarim 2026-12-03-tema-ozellestirme): config.json'daki themeCustom; ana surec gondericiyi ve degeri denetler.
+  getCustomTheme: () => ipcRenderer.invoke('theme:getCustom'),
+  setCustomTheme: (custom) => ipcRenderer.invoke('theme:setCustom', custom),
+  themeSync,
   notify: (payload) => ipcRenderer.invoke('app:notify', payload),
   setBadge: (count) => ipcRenderer.invoke('app:badge', count),
   setUnread: (count) => ipcRenderer.invoke('app:unread', count),

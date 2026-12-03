@@ -71,3 +71,18 @@ for (const cam of ['cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta']) {
     assert.equal(windowOptions(cam).backgroundColor, bg[1].toLowerCase());
   });
 }
+
+// Ozel tema: pencere ilk boyanis rengi secilen Zemin rengi
+import * as webCustom from '../../web/src/lib/theme-custom.js';
+
+test('backgroundFor(ozel, custom) secilen Zemin rengidir; kayit yoksa/bozuksa koyu', () => {
+  const custom = webCustom.makeCustom('acik', { ...webCustom.defaultColors('acik'), bg: '#dde6ee' });
+  assert.ok(custom);
+  assert.equal(backgroundFor('ozel', custom), '#dde6ee');
+  assert.equal(windowOptions('ozel', custom).backgroundColor, '#dde6ee');
+  for (const bad of [undefined, null, {}, { colors: {} }, { colors: { bg: 'red' } }, { colors: { bg: 'javascript:1' } }]) {
+    assert.equal(backgroundFor('ozel', bad), '#0a1018');
+  }
+  // ozel disindaki secimler kayittan etkilenmez
+  assert.equal(backgroundFor('acik', custom), webBg('acik'));
+});

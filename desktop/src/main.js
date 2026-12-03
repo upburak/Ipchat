@@ -19,7 +19,7 @@ import {
 import { loadConfig, saveConfig } from './config.js';
 import { normalizeServerUrl } from './normalize-url.js';
 import { windowOptions, webPreferences, backgroundFor } from './window-options.js';
-import { themeFromConfig, withTheme, themeSourceFor, resolveDesktopTheme, isThemeSender } from './theme.js';
+import { themeFromConfig, withTheme, themeSourceFor, resolveDesktopTheme, isThemeSender, customFromConfig, withCustom, pageThemeFor } from './theme.js';
 import { isTrustedSender, isServerSender, shouldAllowNavigation } from './navigation.js';
 import { createTray } from './tray.js';
 import { readFirewallPolicy } from './firewall-policy.js';
@@ -91,10 +91,12 @@ const alive = () => win && !win.isDestroyed();
 // Electron'da DENENMEDİ.
 const themeChoice = () => themeFromConfig(loadConfig(configDir()));
 const resolvedTheme = () => resolveDesktopTheme(themeChoice(), nativeTheme.shouldUseDarkColors);
+// Özel tema (tasarım 2026-12-03-tema-ozellestirme-design.md): config.json'da `themeCustom`; geçersizse null (taban temaya düşülür).
+const themeCustom = () => customFromConfig(loadConfig(configDir()));
 
 function applyNativeTheme() {
-  nativeTheme.themeSource = themeSourceFor(themeChoice());
-  if (alive()) win.setBackgroundColor(backgroundFor(resolvedTheme()));
+  nativeTheme.themeSource = themeSourceFor(themeChoice(), themeCustom());
+  if (alive()) win.setBackgroundColor(backgroundFor(resolvedTheme(), themeCustom()));
 }
 
 function serverPaths() {
@@ -414,7 +416,7 @@ function showConnectPage(mode, servers = [], extra) {
   if (servers.length) knownServers = servers;
   else if (extra?.url && extra?.name) knownServers = [{ url: extra.url, name: extra.name }];
   tray?.update({ connected: false, serverLabel: '' });
-  const query = { mode, theme: themeChoice() };
+  const query = { mode, theme: pageThemeFor(themeChoice(), themeCustom()) };
   if (servers.length) query.servers = JSON.stringify(servers);
   if (extra) query[mode === 'found' ? 'found' : 'changed'] = JSON.stringify(extra);
   foundShownUrl = mode === 'found' ? extra?.url ?? null : null;
@@ -544,7 +546,7 @@ async function changeServer() {
 
 function createWindow() {
   win = new BrowserWindow({
-    ...windowOptions(resolvedTheme()),
+    ...windowOptions(resolvedTheme(), themeCustom()),
     icon: path.join(here, '..', 'assets', 'icon.png'),
     webPreferences: webPreferences(path.join(here, 'preload.cjs')),
   });
@@ -757,6 +759,35 @@ ipcMain.handle('theme:set', (event, choice) => {
   return { ok: true, theme: choice };
 });
 
+// Özel tema kaydı: okuma uygulamanın kendi sayfalarına da açık, yazma yalnızca bağlı sunucunun sayfasına
+// (menü orada). Değer biçim denetiminden geçer (web ile aynı kurallar); okunurluk koruması web'dedir.
+ipcMain.handle('theme:getCustom', (event) => {
+  if (!isThemeSender(event.senderFrame?.url, serverUrl, [connectFileUrl, welcomeFileUrl])) return { error: 'İzin verilmedi' };
+  return themeCustom();
+});
+
+ipcMain.handle('theme:setCustom', (event, custom) => {
+  if (!isThemeSender(event.senderFrame?.url, serverUrl, [])) return { error: 'İzin verilmedi' };
+  const next = withCustom(loadConfig(configDir()), custom);
+  if (!next) return { error: 'Geçersiz tema' };
+  try {
+    saveConfig(configDir(), next);
+  } catch {
+    return { error: 'Tema kaydedilemedi' };
+  }
+  applyNativeTheme();
+  return { ok: true };
+});
+
+// preload.cjs sayfa boyanmadan önce eşzamanlı sorar (yanıp sönme olmasın); yetkisiz gönderene null.
+ipcMain.on('theme:getSync', (event) => {
+  if (!isThemeSender(event.senderFrame?.url, serverUrl, [])) {
+    event.returnValue = null;
+    return;
+  }
+  event.returnValue = { theme: themeChoice(), custom: themeCustom() };
+});
+
 function start() {
   app.on('second-instance', showWindow);
   app.on('activate', showWindow);
@@ -771,16 +802,16 @@ function start() {
   app.whenReady().then(() => {
     // Pencere çerçevesi ve sistem iletişim kutuları seçilen temayı izlesin (pencere açılmadan önce;
     // Windows başlık çubuğunda etkisi sistem sürümüne bağlı, gerçek Electron'da denenmedi).
-    nativeTheme.themeSource = themeSourceFor(themeChoice());
+    nativeTheme.themeSource = themeSourceFor(themeChoice(), themeCustom());
     // Otomatik'te işletim sistemi ayarı değişince pencere zemini de değişsin (sayfalar kendileri izler).
     nativeTheme.on('updated', () => {
-      if (alive()) win.setBackgroundColor(backgroundFor(resolvedTheme()));
+      if (alive()) win.setBackgroundColor(backgroundFor(resolvedTheme(), themeCustom()));
     });
     if (needsWelcome(loadConfig(configDir()), app.isPackaged)) {
       // Kapı (tasarım §7.4): yalnızca pencere ve onay ekranı. Gerisi welcome:accept'te startApp ile.
       welcomePending = true;
       createWindow();
-      win.loadFile(path.join(here, 'welcome.html'), { query: { theme: themeChoice() } }).catch(() => {});
+      win.loadFile(path.join(here, 'welcome.html'), { query: { theme: pageThemeFor(themeChoice(), themeCustom()) } }).catch(() => {});
       return;
     }
     startApp();
