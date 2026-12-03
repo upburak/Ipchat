@@ -105,3 +105,17 @@ test('Chromium kendi doğrulamasını başarılı bulsa bile (verificationResult
   t.verifyProc({ hostname: 'example.com', certificate: { data: A.cert }, verificationResult: 'OK', errorCode: 0 }, (x) => (r = x));
   assert.equal(r, REJECT);
 });
+
+test('istek nesnesine erişirken istisna çıkarsa (düşman getter) sonuç REDDETTİR, kabul değil', () => {
+  const t = createCertTrust();
+  t.trust('https://10.0.0.1:3000', A.fingerprint);
+  const hostile = {
+    get hostname() {
+      throw new Error('patladi');
+    },
+    certificate: { data: A.cert },
+  };
+  let r;
+  assert.doesNotThrow(() => t.verifyProc(hostile, (x) => (r = x)));
+  assert.equal(r, REJECT);
+});
