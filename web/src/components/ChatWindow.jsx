@@ -21,6 +21,8 @@ import ImageViewer from './ImageViewer.jsx';
 import ForwardDialog from './ForwardDialog.jsx';
 import GroupSettingsDialog from './GroupSettingsDialog.jsx';
 import EmojiPicker from './EmojiPicker.jsx';
+import SearchBar from './SearchBar.jsx';
+import { AROUND_ERROR_TEXT, conversationParams, isLoaded } from '../lib/search.js';
 import { insertAtCursor, openedByKeyboard, pushRecent, readRecent, writeRecent } from '../lib/emoji.js';
 import { isSystemMessage, shouldApplyHistory } from '../lib/messages.js';
 import { canForward, forwardFailedNotice, forwardLabel, forwardNotice } from '../lib/forward.js';
@@ -102,6 +104,12 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   const [forward, setForward] = useState(null); // { file: { url, fileName, fileType }, trigger, identity }
   const [settings, setSettings] = useState(null); // { groupId, trigger }: Grup ayarlari penceresi
   const [emojiOpen, setEmojiOpen] = useState(null); // null | { keyboard }: panel nasil acildi
+  const [searchOpen, setSearchOpen] = useState(false); // konusmada arama cubugu
+  const [aroundList, setAroundList] = useState(null); // null | mesaj dizisi: eski mesajin cevresi gosteriliyor
+  const [highlightId, setHighlightId] = useState(null); // sonuca tiklaninca kisa sure vurgulanan mesaj
+  const searchBtnRef = useRef(null);
+  const aroundSeq = useRef(0);
+  const highlightTimer = useRef(null);
   const composerRef = useRef(null);
   const emojiBtnRef = useRef(null);
   const pendingCaret = useRef(null); // emoji eklendikten sonra imlecin gidecegi yer
@@ -137,6 +145,11 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   }, [uploading]);
   useEffect(() => {
     setEmojiOpen(null);
+    // Sohbet degisince arama kapanir, eski mesaj gorunumu ve bekleyen around yaniti atilir.
+    setSearchOpen(false);
+    setAroundList(null);
+    setHighlightId(null);
+    aroundSeq.current += 1;
   }, [key]);
 
   useEffect(() => {
@@ -155,6 +168,8 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
       // Suren yukleme IPTAL EDILMEZ: arka planda biter ve mesaj yine gonderilir (yalnizca arayuz
       // guncellemesi durur). Siradaki, henuz baslamamis dosyalar ise gonderilmez (tasarim §7.7).
       mounted.current = false;
+      aroundSeq.current += 1;
+      clearTimeout(highlightTimer.current);
       if (noticeListener === listener) noticeListener = null;
       for (const t of timers) clearTimeout(t);
       timers.clear();
@@ -215,8 +230,56 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   const cardRecipient = showCard && upload.key !== key ? recipientName(upload.key, contacts, groups) : '';
 
   useEffect(() => {
+    if (aroundList) return; // eski mesajlara bakilirken sona atlanmaz
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [list.length, showCard ? upload.id : 0]);
+  }, [list.length, showCard ? upload.id : 0, aroundList === null]);
+
+  // Sonuca tiklaninca mesaj kaydirilir ve kisa sure vurgulanir.
+  useEffect(() => {
+    if (highlightId === null) return undefined;
+    const el = document.querySelector(`[data-message-id="${highlightId}"]`);
+    if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    clearTimeout(highlightTimer.current);
+    highlightTimer.current = setTimeout(() => setHighlightId(null), 2500);
+    return () => clearTimeout(highlightTimer.current);
+  }, [highlightId, aroundList]);
+
+  function closeSearch() {
+    setSearchOpen(false);
+    searchBtnRef.current?.focus();
+  }
+
+  // Arama sonucuna git: yuklu gecmiste varsa dogrudan, yoksa sunucudan cevresini cek.
+  // Yanit oturum, sohbet ve istek sirasiyla korunur (sameSession ruhu).
+  function goToMessage(m) {
+    if (isLoaded(list, m.id)) {
+      setAroundList(null);
+      setHighlightId(m.id);
+      return;
+    }
+    const startIdentity = currentIdentity();
+    const startKey = key;
+    const seq = ++aroundSeq.current;
+    api
+      .messagesAround({ ...conversationParams(activeConversation), id: m.id })
+      .then((msgs) => {
+        if (!mounted.current || seq !== aroundSeq.current || startKey !== key) return;
+        if (!shouldApplyHistory(startIdentity, currentIdentity())) return;
+        if (!Array.isArray(msgs) || !msgs.some((x) => x && x.id === m.id)) throw new Error('yok');
+        setAroundList(msgs);
+        setHighlightId(m.id);
+      })
+      .catch(() => {
+        if (!mounted.current || seq !== aroundSeq.current || startKey !== key) return;
+        if (shouldApplyHistory(startIdentity, currentIdentity())) showNotice('error', AROUND_ERROR_TEXT);
+      });
+  }
+
+  function backToLatest() {
+    aroundSeq.current += 1;
+    setAroundList(null);
+    setHighlightId(null);
+  }
 
   function showNotice(type, noticeText) {
     if (!mounted.current || !noticeText) return;
@@ -350,6 +413,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   function handleSubmit(e) {
     e.preventDefault();
     if (!text.trim()) return;
+    if (aroundList) backToLatest();
     sendMessage(text.trim());
     setText('');
   }
@@ -500,6 +564,20 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
         <span className="chat-title" title={activeConversation.name}>
           {activeConversation.name}
         </span>
+        <button
+          ref={searchBtnRef}
+          type="button"
+          className="icon-btn search-btn"
+          aria-label="Konuşmada ara"
+          title="Konuşmada ara"
+          aria-expanded={searchOpen}
+          onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+        >
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+            <circle cx="8.5" cy="8.5" r="5.2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M12.4 12.4 17 17" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+        </button>
         {activeConversation.type === 'group' && (
           <button
             type="button"
@@ -521,10 +599,30 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
         )}
       </div>
 
+      {searchOpen && (
+        <SearchBar
+          key={key}
+          conversation={activeConversation}
+          conversationKey={key}
+          selfId={currentUser.id}
+          senderName={(id) => contacts.find((c) => c.id === id)?.username || (activeConversation.type === 'user' ? activeConversation.name : 'Üye')}
+          onPick={goToMessage}
+          onClose={closeSearch}
+        />
+      )}
+      {aroundList && (
+        <div className="around-banner" role="status">
+          <span>Eski mesajlara bakıyorsun.</span>
+          <button type="button" className="around-back" onClick={backToLatest}>
+            En yeni mesajlara dön
+          </button>
+        </div>
+      )}
+
       <div className="message-list">
-        {list.map((m, i) => {
+        {(aroundList || list).map((m, i, shown) => {
           const day = dayKey(m.created_at);
-          const prevDay = i > 0 ? dayKey(list[i - 1].created_at) : null;
+          const prevDay = i > 0 ? dayKey(shown[i - 1].created_at) : null;
           const label = day && day !== prevDay ? dayLabel(m.created_at) : '';
           const own = m.sender_id === currentUser.id;
           const senderName =
@@ -554,7 +652,10 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
           return (
             <Fragment key={m.id}>
               {label && <div className="day-separator">{label}</div>}
-              <div className={`message${own ? ' own' : ''}${forwardable ? ' has-forward' : ''}`}>
+              <div
+                data-message-id={m.id}
+                className={`message${own ? ' own' : ''}${forwardable ? ' has-forward' : ''}${highlightId === m.id ? ' search-hit' : ''}`}
+              >
                 {senderName && <span className="message-sender">{senderName}</span>}
                 {m.body && <p>{m.body}</p>}
                 {isImage && (

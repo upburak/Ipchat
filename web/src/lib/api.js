@@ -42,6 +42,10 @@ export const api = {
     return request(`/api/messages?${qs}`, { auth: true });
   },
 
+  // Konusmada arama (sunucu 0.6.7+): { results, truncated, nextBefore }; around: mesaj dizisi.
+  searchMessages: (params) => request(`/api/messages/search?${new URLSearchParams(params).toString()}`, { auth: true }),
+  messagesAround: (params) => request(`/api/messages/around?${new URLSearchParams(params).toString()}`, { auth: true }),
+
   // Iptal edilebilir yukleme: { promise, abort() }. 401'de oturum diger istekler gibi kapanir.
   startUpload: (file, onProgress) => {
     const { serverUrl, token } = useStore.getState();

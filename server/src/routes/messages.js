@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { db } from '../db.js';
 import { requireAuth } from './auth.js';
 import { isOnline } from '../sockets/presence.js';
+import { messagesAround, searchMessages, SearchError } from '../search.js';
 
 export const messagesRouter = Router();
 
@@ -29,6 +30,19 @@ messagesRouter.get('/groups', (req, res) => {
   );
   res.json(groups.map((g) => ({ ...g, members: memberStmt.all(g.id) })));
 });
+
+function handleSearch(fn) {
+  return (req, res) => {
+    try {
+      res.json(fn(req.query, req.user));
+    } catch (err) {
+      if (err instanceof SearchError) return res.status(err.status).json({ error: err.message });
+      throw err;
+    }
+  };
+}
+messagesRouter.get('/messages/search', handleSearch(searchMessages));
+messagesRouter.get('/messages/around', handleSearch(messagesAround));
 
 messagesRouter.get('/messages', (req, res) => {
   const { withUser, withGroup, before, limit = 50 } = req.query;
