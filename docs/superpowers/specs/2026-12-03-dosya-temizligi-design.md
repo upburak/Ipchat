@@ -1,6 +1,6 @@
 # Eski dosyaların onaylı temizliği (3 ay)
 
-**Durum:** taslak, kullanıcı onayı bekliyor (3 Aralık 2026). Kod yazılmadı; hiçbir şey denenmedi. Kullanıcı kararları (AskUserQuestion): **konuşmanın tüm tarafları onaylar**; silinince **kart kalır, "Dosya temizlendi" yazar**.
+**Durum:** onaylandı (3 Aralık 2026, kullanıcı: "onaylandı"); Dosya temizliği: onaylandı (sabit 90 gün, tüm taraflar onaylar, kart kalır). Uygulama sırası CLAUDE.md "Sıradaki işler". Kod henüz yazılmadı ya da yazılıyor; gerçek ortamda denenmedi.
 
 ## 1. İstek
 "Yüklenen dosyaların temizliği: sunucu ve istemcilere, aynı konuşma üzerinde 3 ay geçmişse dosya temizliği yapılacağı bildirimi yap ve kullanıcılardan onay alındığında temizle."

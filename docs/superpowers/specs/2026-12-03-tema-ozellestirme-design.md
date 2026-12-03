@@ -1,6 +1,6 @@
 # Tema özelleştirme ("Özel" tema)
 
-**Durum:** taslak, kullanıcı onayı bekliyor (3 Aralık 2026). Kod yazılmadı; hiçbir şey denenmedi.
+**Durum:** onaylandı (3 Aralık 2026, kullanıcı: "onaylandı"); Tema özelleştirme: onaylandı (altı renk, Koyu/Açık taban, okunurluk koruması). Uygulama sırası CLAUDE.md "Sıradaki işler". Kod henüz yazılmadı ya da yazılıyor; gerçek ortamda denenmedi.
 
 ## 1. İstek
 Kullanıcı: "tema konusunda ince renk ayarları yapılabilmesi için tema içine özelleştirme kısmı ekle; kullanıcı kendine göre temayı uyarlayabilsin."

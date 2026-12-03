@@ -1,6 +1,6 @@
 # Cam temaları (4 yeni tema) ve Yanıtla/alıntıla ile birlikte tasarım
 
-**Durum:** taslak (3 Aralık 2026). Kullanıcı onayladı: tema menüsünün gruplanması (Düz / Cam / Otomatik) ve Otomatik'in yalnızca Koyu/Açık arasında kalması. **Renk paleti onayı bekliyor** (önizleme gönderildi). Kod yazılmadı. Renkler **hesaplandı** (aşağıdaki oranlar), gerçek tarayıcıda/Electron'da **ölçülmedi**; gerçek bilgisayarda hiçbir şey denenmedi.
+**Durum:** onaylandı (3 Aralık 2026, kullanıcı: "onaylandı"); Cam temaları: renk paleti, menü gruplama ve Otomatik kararı onaylandı. Uygulama sırası CLAUDE.md "Sıradaki işler". Kod henüz yazılmadı ya da yazılıyor; gerçek ortamda denenmedi.
 
 ## 1. İstek ve kararlar
 
