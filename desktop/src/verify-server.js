@@ -53,8 +53,9 @@ function defaultRequest(url, { signal }) {
         res.on('data', (chunk) => {
           total += chunk.length;
           if (total > MAX_BODY_BYTES) {
-            res.destroy();
+            // Önce reddet: destroy() 'aborted'ı eşzamanlı yayar ve o ilk reddi alırdı.
             reject(new TooLargeError());
+            res.destroy();
             return;
           }
           chunks.push(chunk);
