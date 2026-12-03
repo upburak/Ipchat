@@ -14,6 +14,8 @@ import {
   checkContrast,
   summarizeFailures,
   autoFix,
+  settleToDefaults,
+  resolve,
   sanitizeCustom,
   normalizeCustom,
   makeCustom,
@@ -282,4 +284,55 @@ test('parseHexInput: # olmadan da kabul eder, bosluk kirpar, gecersizi null yapa
   assert.equal(parseHexInput('a1b2c3'), '#a1b2c3');
   assert.equal(parseHexInput('  #a1b2c3 '), '#a1b2c3');
   for (const bad of ['', '#a1b2c', '#a1b2c3d', 'zzzzzz', 'rgb(0,0,0)', null, undefined, '##a1b2c3']) assert.equal(parseHexInput(bad), null, String(bad));
+});
+
+// ---- inceleme dugumleri (2026-12-03): unread korumasi, olu dal, kapsam, alfa
+
+test('unread: yuzeye karsi 3:1 korumasi; kirmizi yuzey + beyaz yazi/vurgu artik reddedilir ya da duzeltilir', () => {
+  for (const bg of ['surface', 'hover', 'accent-soft']) {
+    assert.ok(CONTRAST_PAIRS.some(([f, b, m]) => f === 'unread' && b === bg && m === 3), `unread/${bg} cifti`);
+  }
+  const colors = { ...defaultColors('koyu'), surface: '#c03030', text: '#ffffff', accent: '#ffffff' };
+  const tokens = deriveTokens('koyu', colors);
+  const unreadFails = checkContrast(tokens).filter((f) => f.fg === 'unread');
+  assert.deepEqual(unreadFails, [], 'unread turetilirken yuzeye gore ayarlanmali');
+  // bagimsiz hesap: unread yuzeyde 3:1
+  assert.ok(wcag(colourOf(tokens, 'unread'), colourOf(tokens, 'surface')) >= 3);
+  // autoFix her durumda gecen sonuc verir
+  assert.deepEqual(checkContrast(deriveTokens('koyu', autoFix('koyu', colors))), []);
+});
+
+test('settleToDefaults: hep basarisiz denetimde taban varsayilanina doner; yalniz sorunlu satirlari ceker', () => {
+  const defaults = defaultColors('koyu');
+  const cur = { ...defaults, bg: '#111111', accent: '#222222' };
+  assert.deepEqual(settleToDefaults('koyu', cur, defaults, () => [{ rows: ['bg'] }]), defaults);
+  let n = 0;
+  const once = () => (n++ === 0 ? [{ rows: ['accent'] }] : []);
+  assert.deepEqual(settleToDefaults('koyu', cur, defaults, once), { ...cur, accent: defaults.accent });
+  assert.deepEqual(settleToDefaults('koyu', cur, defaults, () => []), cur);
+});
+
+test('CONTRAST_PAIRS: CSS kullandigi alinti yazisi (kendi balon) ve cevrimici/cevrimdisi durum ciftlerini kapsar', () => {
+  const has = (f, b, min) => CONTRAST_PAIRS.some(([x, y, m]) => x === f && y === b && m >= min);
+  assert.ok(has('quote-text', 'quote-bg@own-bubble', 4.5));
+  assert.ok(has('quote-text', 'quote-bg@surface', 4.5));
+  for (const bg of ['surface', 'hover', 'accent-soft']) assert.ok(has('online', bg, 3), `online/${bg}`);
+  for (const bg of ['surface', 'hover', 'accent-soft']) assert.ok(has('offline-ring', bg, 3), `offline-ring/${bg}`);
+  // CSS'te gercekten kullaniliyorlar (kapsam yaniltici olmasin)
+  assert.match(css, /\.quote[^{]*\{[^}]*var\(--quote-text\)/);
+  assert.match(css, /var\(--online\)/);
+  assert.match(css, /var\(--offline-ring\)/);
+});
+
+test('resolve: alfali belirtec temel zeminin ustune bindirilir (hover/accent-soft -> surface, digerleri -> bg, a@b)', () => {
+  const near = (c, r, g, b) => assert.ok(Math.abs(c.r - r) < 1 && Math.abs(c.g - g) < 1 && Math.abs(c.b - b) < 1, JSON.stringify(c));
+  const t = { bg: '#ffffff', surface: '#000000', hover: '#ffffff80', 'accent-soft': '#ffffff80', scrim: '#00000080', 'quote-bg': '#ffffff80' };
+  near(resolve(t, 'hover'), 128, 128, 128); // surface (siyah) uzerine
+  near(resolve(t, 'accent-soft'), 128, 128, 128);
+  near(resolve(t, 'scrim'), 127, 127, 127); // varsayilan temel: bg (beyaz)
+  near(resolve(t, 'surface'), 0, 0, 0); // opak: aynen
+  near(resolve(t, 'quote-bg@surface'), 128, 128, 128);
+  // checkContrast alfali zemini bindirilmis haliyle olcer: acik yazi, yari saydam beyaz hover'da okunmaz
+  const ok = checkContrast({ ...deriveTokens('koyu', defaultColors('koyu')), hover: '#ffffff80' }).some((f) => f.fg === 'text' && f.bg === 'hover');
+  assert.equal(ok, true, 'text, yari saydam beyaz hover uzerinde okunmaz');
 });

@@ -10,6 +10,8 @@ export const CONTRAST_PAIRS = [
   ['online', 'surface', 4.5],
   // Durum noktasi (kisi listesi): dolu cevrimici nokta ve cevrimdisi halka satirin her zemininde (normal, uzerine gelince, secili)
   ['online', 'hover', 3], ['online', 'accent-soft', 3],
+  // Okunmamis noktasi (kisi satiri): her zeminde 3:1
+  ['unread', 'surface', 3], ['unread', 'hover', 3], ['unread', 'accent-soft', 3],
   ['offline-ring', 'surface', 3], ['offline-ring', 'hover', 3], ['offline-ring', 'accent-soft', 3],
   ['badge-fg', 'badge-bg', 4.5],
   ['chip-ok-fg', 'chip-ok-bg', 4.5], ['chip-wait-fg', 'chip-wait-bg', 4.5], ['chip-off-fg', 'chip-off-bg', 4.5],

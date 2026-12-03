@@ -143,6 +143,8 @@ export function deriveTokens(base, colors) {
   const placeholder = ensure(mix(c.muted, inputBg, 0.2), [inputBg], 4.5, push);
   const offlineRing = ensure(mix(c.muted, c.surface, 0.3), [c.surface, hover, accentSoft], 3, push);
   const online = ensure(fixed('online'), [c.surface, hover, accentSoft], 4.5, push);
+  // Okunmamis noktasi: kisi satirinin her zemininde (normal, uzerine gelince, secili) 3:1
+  const unread = ensure(fixed('unread'), [c.surface, hover, accentSoft], 3, push);
 
   // Durum arka planlari yuzeyden tonlanir (yuzeyle birlikte hareket eder), yazilari onlara karsi acilir
   const dangerBase = fixed('danger');
@@ -196,7 +198,7 @@ export function deriveTokens(base, colors) {
     online: hex(online),
     offline: hex(mix(c.surface, c.text, 0.25)),
     'offline-ring': hex(offlineRing),
-    unread: hex(fixed('unread')),
+    unread: hex(unread),
     'badge-bg': hex(fixed('badge-bg')),
     'badge-fg': hex(fixed('badge-fg')),
     'chip-ok-bg': hex(chipOkBg),
@@ -217,7 +219,7 @@ export function deriveTokens(base, colors) {
 
 const OVER_BASE = { hover: 'surface', 'accent-soft': 'surface', 'input-bg': 'surface' };
 
-function resolve(tokens, name) {
+export function resolve(tokens, name) {
   if (name.includes('@')) {
     const [a, b] = name.split('@');
     return over(parse(tokens[a]), resolve(tokens, b));
@@ -313,13 +315,19 @@ export function autoFix(base, colors) {
     }
     if (!moved || failCount(base, cur) >= before) break;
   }
-  // Hala sorun varsa ilgili satirlari tabanin varsayilanina cek (tabanin kendi renkleri her zaman gecer)
+  return settleToDefaults(base, cur, defaults);
+}
+
+// Hala sorun varsa ilgili satirlari tabanin varsayilanina cek (tabanin kendi renkleri her zaman gecer).
+// check enjekte edilebilir (olu dalin testi icin).
+export function settleToDefaults(base, cur, defaults, check = (b, c) => checkContrast(deriveTokens(b, c))) {
+  let out = cur;
   for (let i = 0; i < COLOR_KEYS.length + 1; i++) {
-    const fails = checkContrast(deriveTokens(base, cur));
-    if (fails.length === 0) return cur;
+    const fails = check(base, out);
+    if (fails.length === 0) return out;
     const rows = new Set(fails.flatMap((f) => f.rows));
-    cur = { ...cur };
-    for (const r of rows) cur[r] = defaults[r];
+    out = { ...out };
+    for (const r of rows) out[r] = defaults[r];
   }
   return defaults;
 }
