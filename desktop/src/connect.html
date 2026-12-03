@@ -4,16 +4,18 @@
 <meta charset="utf-8" />
 <title>Ipchat</title>
 <script>
-  /* Tema ilk boyanistan once: ana surec secimi ?theme= ile verir (koyu | acik | otomatik); gecersizse koyu. */
+  /* Tema ilk boyanistan once: ana surec secimi ?theme= ile verir (koyu | acik | cam-* | otomatik); gecersizse koyu. */
   (function () {
     var root = document.documentElement;
+    var THEMES = ['koyu', 'acik', 'cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta'];
+    var LIGHT = ['acik', 'cam-buz', 'cam-lavanta'];
     function set(theme) {
       root.dataset.theme = theme;
-      root.style.colorScheme = theme === 'acik' ? 'light' : 'dark';
+      root.style.colorScheme = LIGHT.indexOf(theme) !== -1 ? 'light' : 'dark';
     }
     var choice = null;
     try { choice = new URLSearchParams(location.search).get('theme'); } catch (e) { choice = null; }
-    if (choice === 'acik') set('acik');
+    if (THEMES.indexOf(choice) !== -1) set(choice);
     else if (choice === 'otomatik') {
       try {
         var mql = window.matchMedia('(prefers-color-scheme: dark)');
@@ -24,7 +26,7 @@
   })();
 </script>
 <style>
-  /* Renkler yalnızca bu blokta durur (web/src/style.css ile aynı ad ve değer; test eşitliği denetler). */
+  /* Renkler yalnızca bu blokta durur (web/src/style.css ile aynı ad ve değer; test eşitliği denetler). Cam temalar burada DÜZ kopyadır: bulanıklık yok, yarı saydam yüzey düz --bg üstüne biner. */
   :root[data-theme='koyu'] {
   color-scheme: dark;
   --bg: #0a1018;
@@ -57,6 +59,74 @@
   --input-border: #738292;
   --danger: #b3261e;
   --chip-wait-bg: #f7ecd2;
+  --chip-wait-fg: #7a4d00;
+  }
+  :root[data-theme='cam-okyanus'] {
+  color-scheme: dark;
+  --bg: #0b1620;
+  --surface: rgba(18, 36, 50, 0.62);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #e4eef4;
+  --muted: #9db3c2;
+  --placeholder: #8ea5b5;
+  --accent: #5cc7d6;
+  --accent-soft: #174553;
+  --on-accent: #062229;
+  --input-bg: #0f2431;
+  --input-border: #6f8ea5;
+  --danger: #f58f90;
+  --chip-wait-bg: #3b2f12;
+  --chip-wait-fg: #fbc34a;
+  }
+  :root[data-theme='cam-gece'] {
+  color-scheme: dark;
+  --bg: #121326;
+  --surface: rgba(28, 29, 56, 0.6);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #e8e9f4;
+  --muted: #a7a9c4;
+  --placeholder: #9395b3;
+  --accent: #9aa5f0;
+  --accent-soft: #2c2f63;
+  --on-accent: #14163a;
+  --input-bg: #1a1b3a;
+  --input-border: #7a7ea8;
+  --danger: #f59a9d;
+  --chip-wait-bg: #3b3014;
+  --chip-wait-fg: #fbc34a;
+  }
+  :root[data-theme='cam-buz'] {
+  color-scheme: light;
+  --bg: #e3edf5;
+  --surface: rgba(255, 255, 255, 0.55);
+  --border: rgba(22, 34, 46, 0.14);
+  --text: #16222e;
+  --muted: #4a5c6c;
+  --placeholder: #566878;
+  --accent: #0b6b86;
+  --accent-soft: #d3e8f0;
+  --on-accent: #f4fbfd;
+  --input-bg: #f7fafc;
+  --input-border: #6b7f90;
+  --danger: #b3261e;
+  --chip-wait-bg: #f7ecd2;
+  --chip-wait-fg: #7a4d00;
+  }
+  :root[data-theme='cam-lavanta'] {
+  color-scheme: light;
+  --bg: #ebe6f4;
+  --surface: rgba(255, 255, 255, 0.55);
+  --border: rgba(35, 29, 51, 0.14);
+  --text: #231d33;
+  --muted: #55496b;
+  --placeholder: #62577a;
+  --accent: #5b43a8;
+  --accent-soft: #e0d8f2;
+  --on-accent: #f8f6fd;
+  --input-bg: #f9f7fc;
+  --input-border: #7a6d94;
+  --danger: #b3261e;
+  --chip-wait-bg: #f3e9cf;
   --chip-wait-fg: #7a4d00;
   }
   body { font-family: -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 16px 0; box-sizing: border-box; }

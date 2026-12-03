@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { THEME_CHOICES, THEME_LABELS, chooseTheme, getThemeChoice, subscribeTheme } from '../lib/theme.js';
+import { THEME_CHOICES, THEME_GROUPS, THEME_LABELS, chooseTheme, getThemeChoice, subscribeTheme } from '../lib/theme.js';
 
-// Kenar cubugu basligindaki "Tema" menusu (tasarim 2026-12-02 §5): Koyu, Acik, Otomatik.
+// Kenar cubugu basligindaki "Tema" menusu (tasarim 2026-12-02 §5, 2026-12-03 §3): Duz (Koyu, Acik),
+// Cam (dort cam tema), sonra Otomatik. Oklar tum secenekler arasinda gezer.
 // Secim hemen uygulanir ve saklanir; Esc ya da disari tiklama kapatir, odak dugmeye doner.
 export default function ThemeMenu() {
   const [open, setOpen] = useState(false);
@@ -91,25 +92,46 @@ export default function ThemeMenu() {
       </button>
       {open && (
         <div className="theme-menu-list" role="menu" id={menuId} aria-label="Tema" onKeyDown={onMenuKey}>
-          {THEME_CHOICES.map((value, i) => (
-            <button
-              key={value}
-              type="button"
-              role="menuitemradio"
-              aria-checked={choice === value}
-              tabIndex={-1}
-              ref={(el) => {
-                itemRefs.current[i] = el;
-              }}
-              className="theme-menu-item"
-              onClick={() => pick(value)}
-            >
-              <span className="theme-menu-check" aria-hidden="true">
-                {choice === value ? '✓' : ''}
-              </span>
-              {THEME_LABELS[value]}
-            </button>
-          ))}
+          {THEME_GROUPS.map((group, g) => {
+            const first = THEME_GROUPS.slice(0, g).reduce((n, x) => n + x.choices.length, 0);
+            const headingId = `${menuId}-g${g}`;
+            return (
+              <div key={group.label ?? 'otomatik'}>
+                {g > 0 && <div className="theme-menu-sep" role="separator" />}
+                <div
+                  className="theme-menu-group"
+                  role="group"
+                  aria-label={group.label ?? undefined}
+                  aria-labelledby={group.label ? headingId : undefined}
+                >
+                  {group.label && (
+                    <div className="theme-menu-heading" id={headingId} aria-hidden="true">
+                      {group.label}
+                    </div>
+                  )}
+                  {group.choices.map((value, k) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={choice === value}
+                      tabIndex={-1}
+                      ref={(el) => {
+                        itemRefs.current[first + k] = el;
+                      }}
+                      className="theme-menu-item"
+                      onClick={() => pick(value)}
+                    >
+                      <span className="theme-menu-check" aria-hidden="true">
+                        {choice === value ? '✓' : ''}
+                      </span>
+                      {THEME_LABELS[value]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </span>

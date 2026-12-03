@@ -26,7 +26,22 @@ const REQUIRED = [
   'input-bg', 'input-border', 'placeholder', 'hover', 'accent-wash', 'own-border',
   // Resim goruntuleyici katmani (tasarim §7.8)
   'viewer-scrim',
+  // Yanitla/alintila icin hazirlik (cam temalari tasarimi §6): her temada tanimli
+  'quote-bg', 'quote-bar', 'quote-text',
 ];
+
+// Renk olmayan, ama HER temada bulunmasi gereken belirtecler (cam temalari tasarimi §3)
+const REQUIRED_OTHER = ['glass-blur', 'page-bg'];
+
+const PLAIN_THEMES = ['koyu', 'acik'];
+const CAM_FAMILY = { 'cam-okyanus': 'dark', 'cam-gece': 'dark', 'cam-buz': 'light', 'cam-lavanta': 'light' };
+const ALL_THEMES = [...PLAIN_THEMES, ...Object.keys(CAM_FAMILY)];
+// Cam temalarinda yalnizca bunlar yarisaydamdir; opak geri donusun karsiliklari "-solid" adiyla ayni blokta durur
+const SOLID_PAIRS = { surface: 'surface-solid', 'surface-raised': 'surface-raised-solid', hover: 'hover-solid', 'own-bubble': 'own-bubble-solid' };
+// Cam blogunda bulunmasina izin verilen EK belirtecler (duz temalarda yoktur)
+const CAM_EXTRA = Object.values(SOLID_PAIRS).sort();
+// backdrop-filter yalnizca bu bilesenlerde (mesaj listesi ve satirlarda yok), yalnizca cam kapsamli kuralda
+const BLUR_COMPONENTS = ['.sidebar', '.chat-header', '.composer', '.modal', '.emoji-panel', '.theme-menu-list'];
 
 // [on, zemin, en az oran]: yazi 4.5, bilesen kenari 3
 const PAIRS = [
@@ -67,6 +82,14 @@ const PAIRS = [
   ['muted', 'surface', 4.5], ['input-border', 'surface', 3], ['text', 'hover', 4.5], ['accent', 'accent-soft', 4.5],
   ['text', 'surface-raised', 4.5], ['muted', 'surface-raised', 4.5], ['input-border', 'surface-raised', 3],
   ['input-border', 'bg', 3], ['placeholder', 'input-bg', 4.5], ['accent', 'surface-raised', 4.5], ['accent', 'hover', 3],
+  // Alinti blogu (tasarim §6): yazi, hem gelen balonda (surface) hem kendi balonumda (own-bubble) 4.5:1;
+  // sol cizgi 3:1. 'a@b' = a rengi b'nin ustune bindirilmis
+  ['quote-text', 'quote-bg@surface', 4.5], ['quote-text', 'quote-bg@own-bubble', 4.5],
+  ['quote-bar', 'quote-bg@surface', 3], ['quote-bar', 'quote-bg@own-bubble', 3],
+  // Cam temalari: sayfa zemini degrade; kenar cubugu/baslik/yazi alani yarisaydam yuzeyde (surface),
+  // pencere ve paneller surface-raised'da. Soluk yazi ve vurgu ciftleri yukarida zaten var;
+  // buradakiler yalnizca cam yuzeyin kendi balon/zemin ciftleri.
+  ['own-text', 'own-bubble', 4.5], ['text', 'bg', 4.5],
 ];
 
 // ---------------------------------------------------------------- ayristirma
@@ -83,6 +106,9 @@ export function extractThemeBlocks(source) {
   const head = /:root\[data-theme=["']([^"']+)["']\]\s*\{/g;
   let m;
   while ((m = head.exec(text)) !== null) {
+    // @supports/@media icindeki (ic ice) :root[data-theme] kurallari tema blogu degildir
+    const before = text.slice(0, m.index);
+    if ((before.match(/\{/g) ?? []).length !== (before.match(/\}/g) ?? []).length) continue;
     const open = m.index + m[0].length - 1;
     let depth = 0;
     let end = -1;
@@ -183,10 +209,10 @@ function splitTopLevel(text) {
 const px = (n, unit) => (unit === 'rem' || unit === 'em' ? n * 16 : n);
 
 // Yasak efektler: [aciklama, ...]
-export function findForbiddenEffects(cssText) {
+export function findForbiddenEffects(cssText, { allowBackdrop = false } = {}) {
   const text = stripComments(cssText);
   const problems = [];
-  if (/backdrop-filter/.test(text)) problems.push('backdrop-filter kullanilmamali');
+  if (!allowBackdrop && /backdrop-filter/.test(text)) problems.push('backdrop-filter kullanilmamali');
   if (/conic-gradient/.test(text)) problems.push('conic-gradient kullanilmamali');
 
   for (const m of text.matchAll(/(?:repeating-)?(?:linear|radial)-gradient\(/g)) {
@@ -210,6 +236,34 @@ export function findForbiddenEffects(cssText) {
   return problems;
 }
 
+// '{' ile baslayan yerden dengeli '}' ye kadar icerik
+function balancedBraces(text, openIdx) {
+  let depth = 0;
+  for (let i = openIdx; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) return text.slice(openIdx + 1, i);
+  }
+  return text.slice(openIdx + 1);
+}
+
+// Duz kural listesi: @media/@supports govdeleri acilir (onsozleri atilir). { selectors: [...], body }
+export function flattenRules(text) {
+  const rules = [];
+  let i = 0;
+  while (i < text.length) {
+    const open = text.indexOf('{', i);
+    if (open === -1) break;
+    const prelude = text.slice(i, open).trim();
+    const inner = balancedBraces(text, open);
+    if (prelude.startsWith('@')) rules.push(...flattenRules(inner));
+    else rules.push({ selectors: prelude.split(',').map((x) => x.trim()).filter(Boolean), body: inner });
+    i = open + inner.length + 2;
+  }
+  return rules;
+}
+
+export const isCamScoped = (selector) => /\[data-theme\^=['"]cam-['"]\]/.test(selector);
+
 // ------------------------------------------------------------ gercek dosyalar
 
 const { themes, rest: cssOutsideBlocks } = extractThemeBlocks(css);
@@ -230,9 +284,51 @@ function themeColour(theme, tokens, name) {
   return c;
 }
 
+// b'nin ustune bindirilmis a (alfa karisimi)
+function over(a, b) {
+  const t = a.a;
+  return { r: a.r * t + b.r * (1 - t), g: a.g * t + b.g * (1 - t), b: a.b * t + b.b * (1 - t), a: 1 };
+}
+
+// Cam temalarinda sayfa zemini iki duraklı degrade: iki ucunun renkleri (duz temalarda yalnizca --bg)
+export function pageEnds(theme, tokens) {
+  const m = /linear-gradient\(\s*(?:[^,()]+,\s*)?(#[0-9a-f]{6})\s*,\s*(#[0-9a-f]{6})\s*\)/i.exec(tokens['page-bg'] ?? '');
+  if (m) return [parseColour(m[1]), parseColour(m[2])];
+  return [themeColour(theme, tokens, 'bg')];
+}
+
+// Yarisaydam belirtecler hangi yuzeyin ustunde durur (varsayilan: sayfa zemini)
+const OVER_BASE = { hover: 'surface', 'accent-soft': 'surface', 'input-bg': 'surface' };
+
+// 'bg' = sayfa zemininin verilen ucu; 'a@b' = a, b'nin ustunde; yarisaydam belirtec kendi tabaninin ustune bindirilir
+export function resolveColour(theme, tokens, name, end) {
+  if (name.includes('@')) {
+    const [a, b] = name.split('@');
+    return over(resolveColour(theme, tokens, a, end), resolveColour(theme, tokens, b, end));
+  }
+  if (name === 'bg') return end;
+  const c = themeColour(theme, tokens, name);
+  if (c.a >= 1) return c;
+  return over(c, resolveColour(theme, tokens, OVER_BASE[name] ?? 'bg', end));
+}
+
 function assertPair(theme, tokens, fgName, bgName, min) {
-  const r = ratio(themeColour(theme, tokens, fgName), themeColour(theme, tokens, bgName));
-  assert.ok(r >= min, `[${theme}] ${fgName} (${tokens[fgName]}) on ${bgName} (${tokens[bgName]}): ${r.toFixed(2)}:1, en az ${min}:1 olmali`);
+  const ends = pageEnds(theme, tokens);
+  ends.forEach((end, i) => {
+    const bgC = resolveColour(theme, tokens, bgName, end);
+    let fgC = resolveColour(theme, tokens, fgName, end);
+    if (fgC.a < 1) fgC = over(fgC, bgC);
+    const r = ratio(fgC, bgC);
+    const where = ends.length > 1 ? ` [zemin ucu ${i + 1}]` : '';
+    assert.ok(r >= min, `[${theme}] ${fgName} (${tokens[fgName]}) on ${bgName} (${tokens[bgName]}): ${r.toFixed(2)}:1, en az ${min}:1 olmali${where}`);
+  });
+}
+
+// Opak geri donus (yedek) belirteclerini uygulanmis kopya
+export function solidTokens(tokens) {
+  const out = { ...tokens };
+  for (const [name, solid] of Object.entries(SOLID_PAIRS)) if (solid in tokens) out[name] = tokens[solid];
+  return out;
 }
 
 const themeTokens = themes.map((t) => ({ name: t.name, tokens: parseTokens(t.body) }));
@@ -245,20 +341,101 @@ test('at least one theme block exists and each defines every required token', ()
     for (const n of REQUIRED) {
       assert.ok(parseColour(tokens[n]), `[${name}] --${n} renk olarak ayristirilamadi: "${tokens[n]}"`);
     }
+    const missingOther = REQUIRED_OTHER.filter((n) => !(n in tokens));
+    assert.deepEqual(missingOther, [], `[${name}] eksik belirtecler: ${missingOther.join(', ')}`);
   }
 });
 
-test('koyu and acik themes exist, share exactly the same token names and declare their color-scheme', () => {
+test('exactly the six themes exist: koyu, acik and four cam themes', () => {
+  assert.deepEqual(themeTokens.map((t) => t.name).sort(), [...ALL_THEMES].sort());
+});
+
+test('koyu and acik share exactly the same token names; cam themes add only the four -solid fallbacks; color-scheme matches the family', () => {
   const byName = Object.fromEntries(themeTokens.map((t) => [t.name, t.tokens]));
   assert.ok(byName.koyu, 'koyu temasi yok');
   assert.ok(byName.acik, 'acik temasi yok (tema menusu, tasarim 2026-12-02)');
   const names = (tokens) => Object.keys(tokens).sort();
-  for (const { name, tokens } of themeTokens) {
-    assert.deepEqual(names(tokens), names(byName.koyu), `[${name}] belirtec adlari koyu ile ayni degil`);
+  assert.deepEqual(names(byName.acik), names(byName.koyu), 'acik belirtec adlari koyu ile ayni degil');
+  for (const cam of Object.keys(CAM_FAMILY)) {
+    assert.ok(byName[cam], `${cam} temasi yok`);
+    const extra = names(byName[cam]).filter((n) => !(n in byName.koyu));
+    const missing = names(byName.koyu).filter((n) => !(n in byName[cam]));
+    assert.deepEqual(missing, [], `[${cam}] koyu'da olup burada olmayan belirtecler: ${missing.join(', ')}`);
+    assert.deepEqual(extra, CAM_EXTRA, `[${cam}] ek belirtecler yalnizca opak geri donus karsiliklari olmali`);
   }
   const scheme = (name) => /color-scheme\s*:\s*(\w+)\s*;/.exec(themes.find((t) => t.name === name).body)?.[1];
   assert.equal(scheme('koyu'), 'dark');
   assert.equal(scheme('acik'), 'light');
+  for (const [cam, family] of Object.entries(CAM_FAMILY)) assert.equal(scheme(cam), family, `${cam} color-scheme`);
+});
+
+test('glass tokens: plain themes have no blur and page-bg is bg; cam themes define blur(14px) saturate(140%) and a two-stop gradient whose top stop is --bg', () => {
+  for (const { name, tokens } of themeTokens) {
+    if (PLAIN_THEMES.includes(name)) {
+      assert.equal(tokens['glass-blur'], 'none', `[${name}] --glass-blur none olmali`);
+      assert.equal(tokens['page-bg'], 'var(--bg)', `[${name}] --page-bg var(--bg) olmali`);
+    } else {
+      assert.equal(tokens['glass-blur'], 'blur(14px) saturate(140%)', `[${name}] --glass-blur`);
+      const ends = pageEnds(name, tokens);
+      assert.equal(ends.length, 2, `[${name}] --page-bg iki duraklı hex degrade olmali: ${tokens['page-bg']}`);
+      const bg = themeColour(name, tokens, 'bg');
+      assert.deepEqual(ends[0], bg, `[${name}] --bg degradenin ust rengi olmali (pencere ilk boyanis rengi)`);
+      for (const solid of CAM_EXTRA) {
+        const c = themeColour(name, tokens, solid);
+        assert.equal(c.a, 1, `[${name}] --${solid} opak olmali`);
+      }
+      for (const n of Object.keys(SOLID_PAIRS)) {
+        assert.ok(themeColour(name, tokens, n).a < 1, `[${name}] --${n} yarisaydam olmali (cam yuzey)`);
+      }
+    }
+  }
+});
+
+test('cam themes: translucent surfaces keep their pairs on BOTH ends of the page gradient', () => {
+  for (const { name, tokens } of themeTokens.filter((t) => t.name in CAM_FAMILY)) {
+    assert.equal(pageEnds(name, tokens).length, 2);
+    for (const [fg, bg, min] of PAIRS) assertPair(name, tokens, fg, bg, min);
+  }
+});
+
+test('cam themes: the opaque fallback (-solid tokens) also passes every pair', () => {
+  for (const { name, tokens } of themeTokens.filter((t) => t.name in CAM_FAMILY)) {
+    const solid = solidTokens(tokens);
+    for (const n of Object.keys(SOLID_PAIRS)) assert.equal(themeColour(name, solid, n).a, 1, `[${name}] ${n} opak degil`);
+    for (const [fg, bg, min] of PAIRS) assertPair(`${name} (opak yedek)`, solid, fg, bg, min);
+  }
+});
+
+test('opaque fallback blocks exist for @supports not (backdrop-filter) and prefers-reduced-transparency', () => {
+  for (const prelude of ['@supports not (backdrop-filter: blur(1px))', '@media (prefers-reduced-transparency: reduce)']) {
+    const at = stripComments(css).indexOf(prelude);
+    assert.ok(at !== -1, `${prelude} blogu yok`);
+    const body = balancedBraces(stripComments(css), stripComments(css).indexOf('{', at));
+    assert.match(body, /:root\[data-theme\^=['"]cam-['"]\]/, `${prelude}: cam-kapsamli secici yok`);
+    assert.match(body, /--glass-blur:\s*none\s*;/, `${prelude}: --glass-blur none yok`);
+    for (const [name, solid] of Object.entries(SOLID_PAIRS)) {
+      assert.match(body, new RegExp(`--${name}:\\s*var\\(--${solid}\\)\\s*;`), `${prelude}: --${name} opak karsiliga donmuyor`);
+    }
+    assert.deepEqual(findColourLiterals(body), [], `${prelude}: renk degeri belirtec bloklarinda durmali`);
+  }
+});
+
+test('backdrop-filter appears only as var(--glass-blur) in cam-scoped rules of the six glass components', () => {
+  const rules = flattenRules(stripComments(cssOutsideBlocks));
+  const withBlur = rules.filter((r) => /backdrop-filter/.test(r.body));
+  assert.ok(withBlur.length > 0, 'cam kapsamli backdrop-filter kurali yok');
+  for (const r of withBlur) {
+    assert.ok(r.selectors.every(isCamScoped), `cam kapsamli olmayan backdrop-filter: ${r.selectors.join(', ')}`);
+    assert.match(r.body, /backdrop-filter:\s*var\(--glass-blur\)\s*;?/, `yalnizca var(--glass-blur): ${r.selectors.join(', ')}`);
+    assert.ok(!/blur\(/.test(r.body), `kuralda sabit blur() olmamali: ${r.selectors.join(', ')}`);
+  }
+  const used = new Set(withBlur.flatMap((r) => r.selectors.map((sel) => sel.replace(/^:root\[data-theme\^=['"]cam-['"]\]\s*/, '').trim())));
+  assert.deepEqual([...used].sort(), [...BLUR_COMPONENTS].sort(), 'blur yalnizca bu alti bilesende olmali (mesaj listesi/satirlar yok)');
+});
+
+test('body paints the page background through --page-bg', () => {
+  const rule = flattenRules(stripComments(cssOutsideBlocks)).find((r) => r.selectors.includes('body'));
+  assert.ok(rule && /background:\s*var\(--page-bg\)/.test(rule.body), 'body background: var(--page-bg) olmali');
 });
 
 test('acik theme is calm: background is not pure white and surfaces stay below near-white', () => {
@@ -324,8 +501,22 @@ test('no colour literals outside the token blocks', () => {
   }
 });
 
-test('forbidden effects absent', () => {
-  assert.deepEqual(findForbiddenEffects(css), [], 'yasak efekt var');
+test('forbidden effects absent: plain themes and every non-cam rule stay free of blur, glow and wide gradients', () => {
+  const plainBlocks = themes.filter((t) => PLAIN_THEMES.includes(t.name)).map((t) => t.body).join('\n');
+  const plainRules = flattenRules(stripComments(cssOutsideBlocks))
+    .filter((r) => !r.selectors.every(isCamScoped))
+    .map((r) => `${r.selectors.join(',')}{${r.body}}`)
+    .join('\n');
+  assert.deepEqual(findForbiddenEffects(plainBlocks + '\n' + plainRules), [], 'yasak efekt var (duz temalar/cam disi kurallar)');
+});
+
+test('cam themes relax only backdrop-filter: still no conic gradient, glow or gradient with more than two stops', () => {
+  const camBlocks = themes.filter((t) => t.name in CAM_FAMILY).map((t) => t.body).join('\n');
+  const camRules = flattenRules(stripComments(cssOutsideBlocks))
+    .filter((r) => r.selectors.every(isCamScoped))
+    .map((r) => `${r.selectors.join(',')}{${r.body}}`)
+    .join('\n');
+  assert.deepEqual(findForbiddenEffects(camBlocks + '\n' + camRules, { allowBackdrop: true }), []);
 });
 
 // ---------------------------------------------------- kendi kendini sinama
@@ -407,4 +598,29 @@ test('self-check: pair checker names the pair and the ratio', () => {
     () => assertPair('t', tokens, 'weak', 'bg', 3),
     /\[t\] weak \(#101a25\) on bg \(#0a1018\): 1\.\d\d:1, en az 3:1/,
   );
+});
+
+test('self-check: top-level theme extraction ignores nested overrides; flattenRules opens at-rules', () => {
+  const sample = `:root[data-theme='a'] { --x: #000000; }
+    @supports not (backdrop-filter: blur(1px)) { :root[data-theme^='cam-'] { --x: var(--y); } }
+    .r, .s { color: var(--x); }`;
+  const { themes: ts, rest } = extractThemeBlocks(sample);
+  assert.deepEqual(ts.map((t) => t.name), ['a']);
+  assert.ok(rest.includes('@supports'));
+  const rules = flattenRules(rest);
+  assert.deepEqual(rules.map((r) => r.selectors), [[":root[data-theme^='cam-']"], ['.r', '.s']]);
+  assert.ok(isCamScoped(rules[0].selectors[0]) && !isCamScoped('.r'));
+});
+
+test('self-check: forbidden effect finder can allow backdrop-filter only', () => {
+  assert.deepEqual(findForbiddenEffects('a{backdrop-filter:var(--glass-blur)}', { allowBackdrop: true }), []);
+  assert.ok(findForbiddenEffects('a{backdrop-filter:var(--glass-blur)}').length > 0);
+  assert.ok(findForbiddenEffects('a{background:linear-gradient(var(--a),var(--b),var(--c))}', { allowBackdrop: true }).length > 0);
+});
+
+test('self-check: pair checker alpha-composites over both ends of the gradient and flags a failing end', () => {
+  const tokens = { text: '#ffffff', bg: '#101010', 'page-bg': 'linear-gradient(#101010, #f0f0f0)', surface: 'rgba(0, 0, 0, 0.5)' };
+  assert.throws(() => assertPair('t', tokens, 'text', 'surface', 4.5), /zemin ucu 2/);
+  const ok = { ...tokens, 'page-bg': 'linear-gradient(#101010, #202020)' };
+  assertPair('t', ok, 'text', 'surface', 4.5);
 });

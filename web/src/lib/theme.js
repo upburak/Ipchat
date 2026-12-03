@@ -1,9 +1,30 @@
 // Tema secimi (tasarim 2026-12-02-tema-menusu-design.md). Saf yardimcilar; hicbiri atmaz.
-// Secim: 'koyu' | 'acik' | 'otomatik'. Sayfaya her zaman COZULMUS deger yazilir (data-theme).
+// Secim: 'koyu' | 'acik' | 'cam-okyanus' | 'cam-gece' | 'cam-buz' | 'cam-lavanta' | 'otomatik'.
+// Sayfaya her zaman COZULMUS deger yazilir (data-theme); Otomatik yalnizca Koyu/Acik arasinda cozulur.
 // web/index.html icindeki erken betik ayni kurallari tekrar eder (test ikisini de calistirir).
 
-export const THEME_CHOICES = ['koyu', 'acik', 'otomatik'];
-export const THEME_LABELS = { koyu: 'Koyu', acik: 'Açık', otomatik: 'Otomatik' };
+export const THEME_CHOICES = ['koyu', 'acik', 'cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta', 'otomatik'];
+export const THEME_LABELS = {
+  koyu: 'Koyu',
+  acik: 'Açık',
+  'cam-okyanus': 'Okyanus camı',
+  'cam-gece': 'Gece camı',
+  'cam-buz': 'Buz camı',
+  'cam-lavanta': 'Lavanta camı',
+  otomatik: 'Otomatik',
+};
+// Menudeki gruplar (tasarim 2026-12-03 §3): baslikli iki grup, sonra baslıksız Otomatik
+export const THEME_GROUPS = [
+  { label: 'Düz', choices: ['koyu', 'acik'] },
+  { label: 'Cam', choices: ['cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta'] },
+  { label: null, choices: ['otomatik'] },
+];
+const LIGHT_THEMES = ['acik', 'cam-buz', 'cam-lavanta'];
+
+// color-scheme ailesi: Acik, Buz ve Lavanta acik; digerleri (bozuk deger dahil) koyu
+export function isLightTheme(value) {
+  return typeof value === 'string' && LIGHT_THEMES.includes(value);
+}
 export const DEFAULT_THEME = 'koyu';
 export const THEME_STORAGE_KEY = 'ipchat-theme';
 const DARK_QUERY = '(prefers-color-scheme: dark)';
@@ -59,7 +80,7 @@ function defaultEnv() {
 }
 
 function setResolved(env, resolved) {
-  const scheme = resolved === 'acik' ? 'light' : 'dark';
+  const scheme = isLightTheme(resolved) ? 'light' : 'dark';
   if (env.root) {
     env.root.dataset.theme = resolved;
     if (env.root.style) env.root.style.colorScheme = scheme;

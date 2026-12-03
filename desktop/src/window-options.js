@@ -1,9 +1,17 @@
 // Pencerenin ilk boyanis rengi: web --bg ile ayni (test esitligi denetler), pencere ilk karede
-// yanlis renkte parlamasin. theme = cozulmus tema ('koyu' | 'acik'); baska her deger koyu.
-const BACKGROUNDS = { koyu: '#0a1018', acik: '#e8edf2' };
+// yanlis renkte parlamasin. Cam temalarda --bg, --page-bg degradesinin UST rengidir.
+// theme = cozulmus tema (Otomatik degil); bilinmeyen her deger koyu.
+const BACKGROUNDS = {
+  koyu: '#0a1018',
+  acik: '#e8edf2',
+  'cam-okyanus': '#0b1620',
+  'cam-gece': '#121326',
+  'cam-buz': '#e3edf5',
+  'cam-lavanta': '#ebe6f4',
+};
 
 export function backgroundFor(theme) {
-  return theme === 'acik' ? BACKGROUNDS.acik : BACKGROUNDS.koyu;
+  return Object.hasOwn(BACKGROUNDS, theme) ? BACKGROUNDS[theme] : BACKGROUNDS.koyu;
 }
 
 export function windowOptions(theme = 'koyu') {

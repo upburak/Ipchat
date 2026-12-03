@@ -56,3 +56,18 @@ test('windowOptions(theme) uses backgroundFor(theme); default stays dark', () =>
   assert.equal(windowOptions('acik').backgroundColor, webBg('acik'));
   assert.equal(windowOptions('koyu').backgroundColor, webBg('koyu'));
 });
+
+// Cam temalar: pencere ilk boyanis rengi, web --bg (= --page-bg degradesinin ust rengi) ile ayni
+for (const cam of ['cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta']) {
+  test(`backgroundFor(${cam}) is the top gradient colour (web --bg) of that theme`, () => {
+    const css = readFileSync(fileURLToPath(new URL('../../web/src/style.css', import.meta.url)), 'utf8');
+    const block = new RegExp(`:root\\[data-theme=['"]${cam}['"]\\]\\s*\\{[^}]*\\}`).exec(css);
+    assert.ok(block, `${cam} blogu yok`);
+    const bg = /--bg:\s*(#[0-9a-f]{6})\s*;/i.exec(block[0]);
+    const page = /--page-bg:\s*linear-gradient\(\s*(?:[^,()]+,\s*)?(#[0-9a-f]{6})\s*,/i.exec(block[0]);
+    assert.ok(bg && page, `${cam} --bg ya da --page-bg yok`);
+    assert.equal(bg[1].toLowerCase(), page[1].toLowerCase(), 'web --bg degradenin ust rengi olmali');
+    assert.equal(backgroundFor(cam), bg[1].toLowerCase());
+    assert.equal(windowOptions(cam).backgroundColor, bg[1].toLowerCase());
+  });
+}

@@ -8,16 +8,18 @@
     <script>
       (function () {
         var theme = 'koyu';
+        var themes = ['koyu', 'acik', 'cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta'];
+        var light = ['acik', 'cam-buz', 'cam-lavanta'];
         try {
           var choice = window.localStorage.getItem('ipchat-theme');
-          if (choice === 'acik') theme = 'acik';
+          if (themes.indexOf(choice) !== -1) theme = choice;
           else if (choice === 'otomatik') {
             theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'koyu' : 'acik';
           }
         } catch (e) {
           theme = 'koyu';
         }
-        var scheme = theme === 'acik' ? 'light' : 'dark';
+        var scheme = light.indexOf(theme) !== -1 ? 'light' : 'dark';
         document.documentElement.dataset.theme = theme;
         document.documentElement.style.colorScheme = scheme;
         var meta = document.querySelector('meta[name="color-scheme"]');

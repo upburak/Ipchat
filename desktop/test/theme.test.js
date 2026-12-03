@@ -12,8 +12,8 @@ import {
   isThemeSender,
 } from '../src/theme.js';
 
-test('masaustu secenekleri web ile ayni (koyu, acik, otomatik)', async () => {
-  assert.deepEqual(THEME_CHOICES, ['koyu', 'acik', 'otomatik']);
+test('masaustu secenekleri web ile ayni (koyu, acik, dort cam tema, otomatik)', async () => {
+  assert.deepEqual(THEME_CHOICES, ['koyu', 'acik', 'cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta', 'otomatik']);
   const web = await import('../../web/src/lib/theme.js');
   assert.deepEqual(THEME_CHOICES, web.THEME_CHOICES);
 });
@@ -24,6 +24,8 @@ test('normalizeTheme / themeFromConfig: gecersiz ya da eksik deger koyu', () => 
   assert.equal(themeFromConfig({}), 'koyu');
   assert.equal(themeFromConfig({ theme: 'acik' }), 'acik');
   assert.equal(themeFromConfig({ theme: 'mor' }), 'koyu');
+  assert.equal(themeFromConfig({ theme: 'cam-buz' }), 'cam-buz');
+  assert.equal(themeFromConfig({ theme: 'cam-mor' }), 'koyu');
   assert.equal(themeFromConfig(null), 'koyu');
   assert.equal(themeFromConfig(undefined), 'koyu');
 });
@@ -32,6 +34,7 @@ test('withTheme: yalnizca gecerli secimi yazar, diger ayarlari korur', () => {
   const config = { serverIdentity: { fingerprint: 'ab' }, welcomeAccepted: { version: 1 } };
   assert.deepEqual(withTheme(config, 'acik'), { ...config, theme: 'acik' });
   assert.deepEqual(config, { serverIdentity: { fingerprint: 'ab' }, welcomeAccepted: { version: 1 } }, 'girdi degismemeli');
+  assert.deepEqual(withTheme(config, 'cam-gece'), { ...config, theme: 'cam-gece' });
   assert.equal(withTheme(config, 'mor'), null);
   assert.equal(withTheme(config, undefined), null);
 });
@@ -40,6 +43,10 @@ test('themeSourceFor: Electron nativeTheme.themeSource degeri', () => {
   assert.equal(themeSourceFor('koyu'), 'dark');
   assert.equal(themeSourceFor('acik'), 'light');
   assert.equal(themeSourceFor('otomatik'), 'system');
+  assert.equal(themeSourceFor('cam-okyanus'), 'dark');
+  assert.equal(themeSourceFor('cam-gece'), 'dark');
+  assert.equal(themeSourceFor('cam-buz'), 'light');
+  assert.equal(themeSourceFor('cam-lavanta'), 'light');
   assert.equal(themeSourceFor('bozuk'), 'dark');
 });
 
@@ -49,6 +56,10 @@ test('resolveDesktopTheme: Otomatik isletim sisteminin koyu ayarini izler', () =
   assert.equal(resolveDesktopTheme('otomatik', true), 'koyu');
   assert.equal(resolveDesktopTheme('otomatik', false), 'acik');
   assert.equal(resolveDesktopTheme('x', false), 'koyu');
+  for (const cam of ['cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta']) {
+    assert.equal(resolveDesktopTheme(cam, true), cam);
+    assert.equal(resolveDesktopTheme(cam, false), cam);
+  }
 });
 
 test('isThemeSender: yalnizca bagli sunucunun sayfasi ve uygulamanin kendi sayfalari', () => {

@@ -1,7 +1,8 @@
 // Tema secimi masaustu tarafi (tasarim 2026-12-02-tema-menusu-design.md §5). Saf islevler.
 // Secim config.json'da `theme` alaninda durur; gecersiz ya da eksikse 'koyu' (varsayilan).
 
-export const THEME_CHOICES = ['koyu', 'acik', 'otomatik'];
+// Web ile ayni liste (test esitligi denetler); cam temalar tasarim 2026-12-03
+export const THEME_CHOICES = ['koyu', 'acik', 'cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta', 'otomatik'];
 
 export function normalizeTheme(value) {
   return typeof value === 'string' && THEME_CHOICES.includes(value) ? value : 'koyu';
@@ -20,7 +21,15 @@ export function withTheme(config, choice) {
 // Electron nativeTheme.themeSource: pencere cercevesi, sistem pencereleri ve sayfalardaki
 // prefers-color-scheme bunu izler (Otomatik = 'system').
 export function themeSourceFor(choice) {
-  return { koyu: 'dark', acik: 'light', otomatik: 'system' }[normalizeTheme(choice)];
+  return {
+    koyu: 'dark',
+    acik: 'light',
+    'cam-okyanus': 'dark',
+    'cam-gece': 'dark',
+    'cam-buz': 'light',
+    'cam-lavanta': 'light',
+    otomatik: 'system',
+  }[normalizeTheme(choice)];
 }
 
 export function resolveDesktopTheme(choice, shouldUseDarkColors) {

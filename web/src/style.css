@@ -56,6 +56,14 @@
   /* Avatar harfi (arka planlar avatar.js PALETTE'inde) */
   --avatar-fg: #e6eef5;
 
+  --glass-blur: none; /* duz temada bulaniklik yok; cam temalar kendi blogunda tanimlar */
+  --page-bg: var(--bg);
+
+  /* Alinti blogu (yanitla/alintila icin hazirlik; tasarim 2026-12-03 §6) */
+  --quote-bg: rgba(255, 255, 255, 0.06);
+  --quote-bar: #33c9dc;
+  --quote-text: #b9c9d7;
+
   --radius: 12px;
 }
 
@@ -111,8 +119,276 @@
 
   --avatar-fg: #e6eef5;
 
+  --glass-blur: none;
+  --page-bg: var(--bg);
+
+  --quote-bg: rgba(21, 33, 45, 0.06);
+  --quote-bar: #0a6c78;
+  --quote-text: #3a4b5b;
+
   --radius: 12px;
 }
+
+/* Okyanus camı (cam temasi, tasarim 2026-12-03): sayfa zemini iki duraklı degrade, yuzeyler yarisaydam ve
+   bulaniklikla cizilir. "-solid" belirtecleri saydamligi azaltma/bulaniklik desteklenmediginde kullanilan opak
+   karsiliklardir (yarisaydam renk degradenin ortasina bindirilmis). Degerler olculerek secildi (theme-contrast.test.js). */
+:root[data-theme='cam-okyanus'] {
+  color-scheme: dark;
+
+  --bg: #0b1620;
+  --page-bg: linear-gradient(160deg, #0b1620, #0e2230);
+  --glass-blur: blur(14px) saturate(140%);
+  --surface: rgba(18, 36, 50, 0.62);
+  --surface-raised: rgba(22, 44, 60, 0.86);
+  --surface-solid: #10212e;
+  --surface-raised-solid: #152a39;
+  --border: rgba(255, 255, 255, 0.12);
+  --edge-light: rgba(255, 255, 255, 0.08);
+  --scrim: rgba(3, 8, 12, 0.55);
+  --viewer-scrim: rgba(3, 7, 12, 0.92);
+
+  --text: #e4eef4;
+  --muted: #9db3c2;
+  --placeholder: #8ea5b5;
+
+  --accent: #5cc7d6;
+  --accent-hover: #7fd6e2;
+  --accent-soft: #174553;
+  --accent-wash: rgba(92, 199, 214, 0.12);
+  --on-accent: #062229;
+
+  --input-bg: #0f2431;
+  --input-border: #6f8ea5;
+  --hover: rgba(255, 255, 255, 0.08);
+  --hover-solid: #23333f;
+
+  --own-bubble: rgba(92, 199, 214, 0.2);
+  --own-bubble-solid: #1c3e4b;
+  --own-text: #e4eef4;
+  --own-time: #b4ccd7;
+  --own-border: rgba(92, 199, 214, 0.38);
+
+  --danger: #f58f90;
+  --danger-bg: #3a1d25;
+  --danger-bg-hover: #47232c;
+  --danger-border: #6e3540;
+  --online: #4fd1a1;
+  --offline: #3f5668;
+  --offline-ring: #94abbd;
+  --unread: #f58f90;
+  --badge-bg: #f58f90;
+  --badge-fg: #2a0b0b;
+  --chip-ok-bg: #123b32;
+  --chip-ok-fg: #7eeac1;
+  --chip-wait-bg: #3b2f12;
+  --chip-wait-fg: #fbc34a;
+  --chip-off-bg: #1b3040;
+  --chip-off-fg: #aec2d1;
+
+  --avatar-fg: #e6eef5;
+
+  --quote-bg: rgba(255, 255, 255, 0.07);
+  --quote-bar: #5cc7d6;
+  --quote-text: #bcd0dc;
+
+  --radius: 12px;
+}
+
+/* Gece camı (cam temasi, tasarim 2026-12-03): sayfa zemini iki duraklı degrade, yuzeyler yarisaydam ve
+   bulaniklikla cizilir. "-solid" belirtecleri saydamligi azaltma/bulaniklik desteklenmediginde kullanilan opak
+   karsiliklardir (yarisaydam renk degradenin ortasina bindirilmis). Degerler olculerek secildi (theme-contrast.test.js). */
+:root[data-theme='cam-gece'] {
+  color-scheme: dark;
+
+  --bg: #121326;
+  --page-bg: linear-gradient(160deg, #121326, #1a1b36);
+  --glass-blur: blur(14px) saturate(140%);
+  --surface: rgba(28, 29, 56, 0.6);
+  --surface-raised: rgba(34, 35, 66, 0.86);
+  --surface-solid: #1a1b34;
+  --surface-raised-solid: #20213f;
+  --border: rgba(255, 255, 255, 0.12);
+  --edge-light: rgba(255, 255, 255, 0.08);
+  --scrim: rgba(5, 5, 14, 0.55);
+  --viewer-scrim: rgba(3, 7, 12, 0.92);
+
+  --text: #e8e9f4;
+  --muted: #a7a9c4;
+  --placeholder: #9395b3;
+
+  --accent: #9aa5f0;
+  --accent-hover: #b3bbf5;
+  --accent-soft: #2c2f63;
+  --accent-wash: rgba(154, 165, 240, 0.14);
+  --on-accent: #14163a;
+
+  --input-bg: #1a1b3a;
+  --input-border: #7a7ea8;
+  --hover: rgba(255, 255, 255, 0.08);
+  --hover-solid: #2c2d44;
+
+  --own-bubble: rgba(154, 165, 240, 0.22);
+  --own-bubble-solid: #333659;
+  --own-text: #e8e9f4;
+  --own-time: #bfc2e0;
+  --own-border: rgba(154, 165, 240, 0.4);
+
+  --danger: #f59a9d;
+  --danger-bg: #3a1e2c;
+  --danger-bg-hover: #482635;
+  --danger-border: #70384a;
+  --online: #5fd6a8;
+  --offline: #444768;
+  --offline-ring: #9a9dc0;
+  --unread: #f59a9d;
+  --badge-bg: #f59a9d;
+  --badge-fg: #2a0b12;
+  --chip-ok-bg: #14392f;
+  --chip-ok-fg: #80ecc4;
+  --chip-wait-bg: #3b3014;
+  --chip-wait-fg: #fbc34a;
+  --chip-off-bg: #26284a;
+  --chip-off-fg: #b5b8d6;
+
+  --avatar-fg: #e6eef5;
+
+  --quote-bg: rgba(255, 255, 255, 0.07);
+  --quote-bar: #9aa5f0;
+  --quote-text: #c7cae6;
+
+  --radius: 12px;
+}
+
+/* Buz camı (cam temasi, tasarim 2026-12-03): sayfa zemini iki duraklı degrade, yuzeyler yarisaydam ve
+   bulaniklikla cizilir. "-solid" belirtecleri saydamligi azaltma/bulaniklik desteklenmediginde kullanilan opak
+   karsiliklardir (yarisaydam renk degradenin ortasina bindirilmis). Degerler olculerek secildi (theme-contrast.test.js). */
+:root[data-theme='cam-buz'] {
+  color-scheme: light;
+
+  --bg: #e3edf5;
+  --page-bg: linear-gradient(160deg, #e3edf5, #d5e4f0);
+  --glass-blur: blur(14px) saturate(140%);
+  --surface: rgba(255, 255, 255, 0.55);
+  --surface-raised: rgba(255, 255, 255, 0.8);
+  --surface-solid: #eff5f9;
+  --surface-raised-solid: #f8fbfd;
+  --border: rgba(22, 34, 46, 0.14);
+  --edge-light: rgba(255, 255, 255, 0.7);
+  --scrim: rgba(22, 34, 46, 0.4);
+  --viewer-scrim: rgba(3, 7, 12, 0.92);
+
+  --text: #16222e;
+  --muted: #4a5c6c;
+  --placeholder: #566878;
+
+  --accent: #0b6b86;
+  --accent-hover: #09566b;
+  --accent-soft: #d3e8f0;
+  --accent-wash: rgba(11, 107, 134, 0.1);
+  --on-accent: #f4fbfd;
+
+  --input-bg: #f7fafc;
+  --input-border: #6b7f90;
+  --hover: rgba(22, 34, 46, 0.06);
+  --hover-solid: #e2e8ed;
+
+  --own-bubble: rgba(255, 255, 255, 0.78);
+  --own-bubble-solid: #f7fafc;
+  --own-text: #16222e;
+  --own-time: #3b5663;
+  --own-border: rgba(11, 107, 134, 0.5);
+
+  --danger: #b3261e;
+  --danger-bg: #fbe4e2;
+  --danger-bg-hover: #f6d5d2;
+  --danger-border: #e3aca7;
+  --online: #127555;
+  --offline: #a3b3c1;
+  --offline-ring: #5a6e7f;
+  --unread: #d0342c;
+  --badge-bg: #c0322a;
+  --badge-fg: #fff8f7;
+  --chip-ok-bg: #d6efe4;
+  --chip-ok-fg: #0c5e43;
+  --chip-wait-bg: #f7ecd2;
+  --chip-wait-fg: #7a4d00;
+  --chip-off-bg: #dde6ee;
+  --chip-off-fg: #42566a;
+
+  --avatar-fg: #e6eef5;
+
+  --quote-bg: rgba(22, 34, 46, 0.06);
+  --quote-bar: #0b6b86;
+  --quote-text: #34495a;
+
+  --radius: 12px;
+}
+
+/* Lavanta camı (cam temasi, tasarim 2026-12-03): sayfa zemini iki duraklı degrade, yuzeyler yarisaydam ve
+   bulaniklikla cizilir. "-solid" belirtecleri saydamligi azaltma/bulaniklik desteklenmediginde kullanilan opak
+   karsiliklardir (yarisaydam renk degradenin ortasina bindirilmis). Degerler olculerek secildi (theme-contrast.test.js). */
+:root[data-theme='cam-lavanta'] {
+  color-scheme: light;
+
+  --bg: #ebe6f4;
+  --page-bg: linear-gradient(160deg, #ebe6f4, #dcd4ee);
+  --glass-blur: blur(14px) saturate(140%);
+  --surface: rgba(255, 255, 255, 0.55);
+  --surface-raised: rgba(255, 255, 255, 0.8);
+  --surface-solid: #f3f0f9;
+  --surface-raised-solid: #faf8fc;
+  --border: rgba(35, 29, 51, 0.14);
+  --edge-light: rgba(255, 255, 255, 0.7);
+  --scrim: rgba(35, 29, 51, 0.4);
+  --viewer-scrim: rgba(3, 7, 12, 0.92);
+
+  --text: #231d33;
+  --muted: #55496b;
+  --placeholder: #62577a;
+
+  --accent: #5b43a8;
+  --accent-hover: #4b3590;
+  --accent-soft: #e0d8f2;
+  --accent-wash: rgba(91, 67, 168, 0.1);
+  --on-accent: #f8f6fd;
+
+  --input-bg: #f9f7fc;
+  --input-border: #7a6d94;
+  --hover: rgba(35, 29, 51, 0.06);
+  --hover-solid: #e6e3ed;
+
+  --own-bubble: rgba(255, 255, 255, 0.78);
+  --own-bubble-solid: #f9f8fc;
+  --own-text: #231d33;
+  --own-time: #4a3f63;
+  --own-border: rgba(91, 67, 168, 0.5);
+
+  --danger: #b3261e;
+  --danger-bg: #fbe4e6;
+  --danger-bg-hover: #f6d5d8;
+  --danger-border: #e3aca9;
+  --online: #127555;
+  --offline: #b0a9c4;
+  --offline-ring: #6a5f84;
+  --unread: #d0342c;
+  --badge-bg: #c0322a;
+  --badge-fg: #fff8f7;
+  --chip-ok-bg: #d6efe4;
+  --chip-ok-fg: #0c5e43;
+  --chip-wait-bg: #f3e9cf;
+  --chip-wait-fg: #7a4d00;
+  --chip-off-bg: #e3dff0;
+  --chip-off-fg: #4d4263;
+
+  --avatar-fg: #e6eef5;
+
+  --quote-bg: rgba(35, 29, 51, 0.06);
+  --quote-bar: #5b43a8;
+  --quote-text: #3d3354;
+
+  --radius: 12px;
+}
+
 
 * {
   box-sizing: border-box;
@@ -121,7 +397,9 @@
 body {
   margin: 0;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  background: var(--bg);
+  background: var(--page-bg);
+  background-attachment: fixed;
+  min-height: 100vh;
   color: var(--text);
 }
 
@@ -334,7 +612,7 @@ input[type='checkbox'] {
   display: flex;
   width: 780px;
   height: 560px;
-  background: var(--surface);
+  background: transparent;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: inset 0 1px 0 var(--edge-light);
@@ -415,12 +693,32 @@ input[type='checkbox'] {
   z-index: 20;
   display: flex;
   flex-direction: column;
-  min-width: 148px;
+  min-width: 176px;
   padding: 4px;
   border: 1px solid var(--input-border);
   border-radius: 8px;
   background: var(--surface-raised);
   box-shadow: inset 0 1px 0 var(--edge-light);
+}
+
+.theme-menu-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.theme-menu-heading {
+  padding: 8px 10px 2px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.theme-menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
 }
 
 .theme-menu-item {
@@ -600,7 +898,7 @@ input[type='checkbox'] {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: var(--bg);
+  background: transparent; /* sayfa zemini (--page-bg) gorunur */
 }
 
 .empty-state {
@@ -1863,4 +2161,38 @@ input[type='checkbox'] {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+/* ---- Cam temalari (tasarim 2026-12-03): bulaniklik yalnizca bu alti bilesende ve yalnizca cam temada.
+   Mesaj listesi ve satirlarda yok (performans). Kurallar cam kapsamli oldugu icin duz temalarin
+   "backdrop-filter yok" kurali bozulmaz (theme-contrast.test.js). */
+:root[data-theme^='cam-'] .sidebar,
+:root[data-theme^='cam-'] .chat-header,
+:root[data-theme^='cam-'] .composer,
+:root[data-theme^='cam-'] .modal,
+:root[data-theme^='cam-'] .emoji-panel,
+:root[data-theme^='cam-'] .theme-menu-list {
+  backdrop-filter: var(--glass-blur);
+}
+
+/* Opak geri donus: tarayici bulaniklik desteklemiyorsa ya da kullanici "saydamligi azalt" dediyse
+   cam yuzeyler opak olur (renkler tema bloklarindaki -solid belirteclerinde). */
+@supports not (backdrop-filter: blur(1px)) {
+  :root[data-theme^='cam-'] {
+    --glass-blur: none;
+    --surface: var(--surface-solid);
+    --surface-raised: var(--surface-raised-solid);
+    --hover: var(--hover-solid);
+    --own-bubble: var(--own-bubble-solid);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme^='cam-'] {
+    --glass-blur: none;
+    --surface: var(--surface-solid);
+    --surface-raised: var(--surface-raised-solid);
+    --hover: var(--hover-solid);
+    --own-bubble: var(--own-bubble-solid);
+  }
 }

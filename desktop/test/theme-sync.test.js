@@ -65,6 +65,8 @@ const ratio = (fg, bg) => {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 };
 
+const over = (a, b) => ({ r: a.r * a.a + b.r * (1 - a.a), g: a.g * a.a + b.g * (1 - a.a), b: a.b * a.a + b.b * (1 - a.a), a: 1 });
+
 const NAMED = ['white', 'black', 'red', 'blue', 'green', 'yellow', 'orange', 'purple', 'pink', 'gray', 'grey'];
 function findColourLiterals(cssText) {
   const re = new RegExp(
@@ -84,6 +86,9 @@ const PAGES = ['connect.html', 'welcome.html'].map((file) => {
   const inline = [...html.matchAll(/\sstyle=["']([^"']*)["']/gi)].map((m) => m[1]).join('\n');
   return { file, html, themes, rest, inline, tokens: Object.fromEntries(themes.map((t) => [t.name, parseTokens(t.body)])) };
 });
+
+const SCHEME = { koyu: 'dark', acik: 'light', 'cam-okyanus': 'dark', 'cam-gece': 'dark', 'cam-buz': 'light', 'cam-lavanta': 'light' };
+const LIGHT = Object.keys(SCHEME).filter((n) => SCHEME[n] === 'light');
 
 const REQUIRED = ['bg', 'surface', 'border', 'text', 'muted', 'accent', 'on-accent', 'accent-soft', 'danger'];
 
@@ -105,16 +110,18 @@ for (const page of PAGES) {
   test(`${page.file}: desktop pages declare the dark theme on the root element`, () => {
     assert.match(page.html, /<html\b[^>]*\sdata-theme=["']koyu["']/i);
     assert.ok(page.themes.length >= 1, 'iç CSS\'te :root[data-theme] blogu yok');
-    const scheme = { koyu: 'dark', acik: 'light' };
+    const scheme = SCHEME;
     for (const t of page.themes) {
       assert.ok(scheme[t.name], `bilinmeyen tema blogu: ${t.name}`);
       assert.match(t.body, new RegExp(`color-scheme:\\s*${scheme[t.name]}\\s*;`), `${t.name} blogunda color-scheme: ${scheme[t.name]} yok`);
     }
   });
 
-  test(`${page.file}: carries both the koyu and the acik copy with the same token names`, () => {
-    assert.deepEqual(page.themes.map((t) => t.name).sort(), ['acik', 'koyu']);
-    assert.deepEqual(Object.keys(page.tokens.acik).sort(), Object.keys(page.tokens.koyu).sort());
+  test(`${page.file}: carries a copy of all six themes (koyu, acik, four cam themes) with the same token names`, () => {
+    assert.deepEqual(page.themes.map((t) => t.name).sort(), Object.keys(SCHEME).sort());
+    for (const name of Object.keys(SCHEME)) {
+      assert.deepEqual(Object.keys(page.tokens[name]).sort(), Object.keys(page.tokens.koyu).sort(), `${name} belirtec adlari koyu ile ayni degil`);
+    }
   });
 
   test(`${page.file}: applies the theme passed by the main process before first paint`, () => {
@@ -138,6 +145,13 @@ for (const page of PAGES) {
     assert.equal(run('?theme=otomatik', true).theme, 'koyu');
     assert.equal(run('?theme=otomatik', true).listeners.length, 1, 'Otomatik canli izlenmeli');
     assert.equal(run('?theme=%3Cscript%3E', false).theme, 'koyu');
+    for (const name of Object.keys(SCHEME)) {
+      const r = run(`?mode=manual&theme=${name}`, name === 'koyu');
+      assert.equal(r.theme, name, `${name} uygulanmadi`);
+      assert.equal(r.scheme, LIGHT.includes(name) ? 'light' : 'dark', `${name} color-scheme`);
+    }
+    assert.equal(run('?theme=cam-mor', false).theme, 'koyu');
+    assert.equal(run('?theme=constructor', false).theme, 'koyu');
   });
 
   test(`${page.file}: every token a desktop page declares has the same value as the web token`, () => {
@@ -181,9 +195,13 @@ for (const page of PAGES) {
     for (const [name, tokens] of Object.entries(page.tokens)) {
       for (const [fgName, bgName, min] of PAIRS) {
         if (!(fgName in tokens) || !(bgName in tokens)) continue;
-        const fg = parseColour(tokens[fgName]);
-        const bg = parseColour(tokens[bgName]);
-        assert.ok(fg && bg && fg.a === 1 && bg.a === 1, `${fgName}/${bgName} okunamadı`);
+        // Masaustu sayfalari cam degil: yarisaydam yuzey duz --bg uzerine bindirilir (web testi iki ucu da olcer)
+        const flat = parseColour(tokens.bg);
+        const bgRaw = parseColour(tokens[bgName]);
+        const fgRaw = parseColour(tokens[fgName]);
+        assert.ok(fgRaw && bgRaw && flat && flat.a === 1, `${fgName}/${bgName} okunamadı`);
+        const bg = bgName === 'bg' ? flat : over(bgRaw, flat);
+        const fg = over(fgRaw, bg);
         const r = ratio(fg, bg);
         assert.ok(r >= min, `${name}: --${fgName} / --${bgName} = ${r.toFixed(2)}:1 (en az ${min}:1)`);
         checked++;

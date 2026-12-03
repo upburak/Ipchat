@@ -4,16 +4,18 @@
 <meta charset="utf-8" />
 <title>Ipchat'i kullanmaya başlamadan önce</title>
 <script>
-  /* Tema ilk boyanistan once: ana surec secimi ?theme= ile verir (koyu | acik | otomatik); gecersizse koyu. */
+  /* Tema ilk boyanistan once: ana surec secimi ?theme= ile verir (koyu | acik | cam-* | otomatik); gecersizse koyu. */
   (function () {
     var root = document.documentElement;
+    var THEMES = ['koyu', 'acik', 'cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta'];
+    var LIGHT = ['acik', 'cam-buz', 'cam-lavanta'];
     function set(theme) {
       root.dataset.theme = theme;
-      root.style.colorScheme = theme === 'acik' ? 'light' : 'dark';
+      root.style.colorScheme = LIGHT.indexOf(theme) !== -1 ? 'light' : 'dark';
     }
     var choice = null;
     try { choice = new URLSearchParams(location.search).get('theme'); } catch (e) { choice = null; }
-    if (choice === 'acik') set('acik');
+    if (THEMES.indexOf(choice) !== -1) set(choice);
     else if (choice === 'otomatik') {
       try {
         var mql = window.matchMedia('(prefers-color-scheme: dark)');
@@ -25,7 +27,7 @@
 </script>
 <style>
   /* connect.html ile aynı yazı tipi, renkler ve kart. Pencere 800x620 sabit.
-     Renkler yalnızca bu blokta durur (web/src/style.css ile aynı ad ve değer; test eşitliği denetler). */
+     Renkler yalnızca bu blokta durur (web/src/style.css ile aynı ad ve değer; test eşitliği denetler). Cam temalar burada DÜZ kopyadır: bulanıklık yok, yarı saydam yüzey düz --bg üstüne biner. */
   :root[data-theme='koyu'] {
   color-scheme: dark;
   --bg: #0a1018;
@@ -48,6 +50,54 @@
   --accent: #0a6c78;
   --accent-soft: #d6edf1;
   --on-accent: #f5fbfc;
+  --danger: #b3261e;
+  }
+  :root[data-theme='cam-okyanus'] {
+  color-scheme: dark;
+  --bg: #0b1620;
+  --surface: rgba(18, 36, 50, 0.62);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #e4eef4;
+  --muted: #9db3c2;
+  --accent: #5cc7d6;
+  --accent-soft: #174553;
+  --on-accent: #062229;
+  --danger: #f58f90;
+  }
+  :root[data-theme='cam-gece'] {
+  color-scheme: dark;
+  --bg: #121326;
+  --surface: rgba(28, 29, 56, 0.6);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #e8e9f4;
+  --muted: #a7a9c4;
+  --accent: #9aa5f0;
+  --accent-soft: #2c2f63;
+  --on-accent: #14163a;
+  --danger: #f59a9d;
+  }
+  :root[data-theme='cam-buz'] {
+  color-scheme: light;
+  --bg: #e3edf5;
+  --surface: rgba(255, 255, 255, 0.55);
+  --border: rgba(22, 34, 46, 0.14);
+  --text: #16222e;
+  --muted: #4a5c6c;
+  --accent: #0b6b86;
+  --accent-soft: #d3e8f0;
+  --on-accent: #f4fbfd;
+  --danger: #b3261e;
+  }
+  :root[data-theme='cam-lavanta'] {
+  color-scheme: light;
+  --bg: #ebe6f4;
+  --surface: rgba(255, 255, 255, 0.55);
+  --border: rgba(35, 29, 51, 0.14);
+  --text: #231d33;
+  --muted: #55496b;
+  --accent: #5b43a8;
+  --accent-soft: #e0d8f2;
+  --on-accent: #f8f6fd;
   --danger: #b3261e;
   }
   html, body { height: 100%; }
