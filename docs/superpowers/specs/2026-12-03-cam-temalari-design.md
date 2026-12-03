@@ -1,6 +1,6 @@
 # Cam temaları (4 yeni tema) ve Yanıtla/alıntıla ile birlikte tasarım
 
-**Durum:** taslak, kullanıcı onayı bekliyor (3 Aralık 2026). Kod yazılmadı. Renkler **hesaplandı** (aşağıdaki oranlar), gerçek tarayıcıda/Electron'da **ölçülmedi**; gerçek bilgisayarda hiçbir şey denenmedi.
+**Durum:** taslak (3 Aralık 2026). Kullanıcı onayladı: tema menüsünün gruplanması (Düz / Cam / Otomatik) ve Otomatik'in yalnızca Koyu/Açık arasında kalması. **Renk paleti onayı bekliyor** (önizleme gönderildi). Kod yazılmadı. Renkler **hesaplandı** (aşağıdaki oranlar), gerçek tarayıcıda/Electron'da **ölçülmedi**; gerçek bilgisayarda hiçbir şey denenmedi.
 
 ## 1. İstek ve kararlar
 
