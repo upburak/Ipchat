@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useStore } from '../state/store.js';
 import { getSocket } from '../lib/socket.js';
 
@@ -24,7 +25,8 @@ export default function GroupCreateModal({ onClose }) {
     });
   }
 
-  return (
+  // body'e cizilir: cam temada kenar cubugu backdrop-filter ile kendi icindeki 'fixed' ogelerin referansi olur
+  return createPortal(
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h2>Yeni grup</h2>
@@ -47,6 +49,7 @@ export default function GroupCreateModal({ onClose }) {
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
