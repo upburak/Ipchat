@@ -6,6 +6,7 @@ import ContactList from '../components/ContactList.jsx';
 import ChatWindow from '../components/ChatWindow.jsx';
 import AdminPanel from '../components/AdminPanel.jsx';
 import ThemeMenu from '../components/ThemeMenu.jsx';
+import { APP_VERSION_LABEL } from '../lib/version.js';
 import Avatar from '../components/Avatar.jsx';
 import ProfileDialog from '../components/ProfileDialog.jsx';
 import { displayNameOf, senderLabel } from '../lib/profile.js';
@@ -324,6 +325,11 @@ export default function ChatApp() {
           </span>
         </div>
         <ContactList onPick={() => setShowAdmin(false)} />
+        {APP_VERSION_LABEL && (
+          <div className="version-tag" title="Bu arayüz sunucudan gelir; sürüm sunucu bilgisayarındaki sürümdür">
+            {APP_VERSION_LABEL}
+          </div>
+        )}
       </aside>
       <main className="main">
         {showAdmin ? (

@@ -2550,3 +2550,17 @@ input[type='checkbox'] {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+.version-tag {
+  padding: 6px 12px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-align: center;
+  user-select: text;
+}
+.version-tag-login {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+}

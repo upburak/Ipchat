@@ -1,3 +1,4 @@
+import { APP_VERSION_LABEL } from '../lib/version.js';
 import { useState } from 'react';
 import { useStore } from '../state/store.js';
 import { api } from '../lib/api.js';
@@ -133,6 +134,7 @@ export default function LoginScreen({ onLoggedIn }) {
           </>
         )}
       </div>
+      {APP_VERSION_LABEL && <div className="version-tag version-tag-login">{APP_VERSION_LABEL}</div>}
     </div>
   );
 }

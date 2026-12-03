@@ -1,4 +1,4 @@
-import { Tray, Menu, nativeImage, clipboard } from 'electron';
+import { Tray, Menu, nativeImage, clipboard, app } from 'electron';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,7 +19,7 @@ export function createTray({ showWindow, changeServer, uninstall, hostServer, st
   const state = { running: false, urls: [], badge: 0, unread: 0, warning: false, networkServerKnown: false, connected: false, serverLabel: '' };
 
   const rebuild = () => {
-    const items = [{ label: connectionLine(state), enabled: false }, { label: 'Aç', click: showWindow }, { type: 'separator' }];
+    const items = [{ label: connectionLine(state), enabled: false }, { label: `Ipchat v${app.getVersion()} (bu bilgisayardaki uygulama)`, enabled: false }, { label: 'Aç', click: showWindow }, { type: 'separator' }];
     if (state.running) {
       items.push({ label: 'Sunucu: Çalışıyor', enabled: false });
       for (const url of state.urls) {
