@@ -61,7 +61,7 @@ Ekran **her kullanıcı için bir kez** çıkar. Bu sürüme ilk güncellemede d
 > **Güncelleme günü, sunucu bilgisayarı için önemli (bu sürüme ilk güncellemede):** 0.6.0'dan eski bir sürümden güncellenen **sunucu bilgisayarında** ilk açılışta bu ekran çıkar ve **onaylanana kadar sunucu başlamaz; kimse bağlanamaz.** Yapılacaklar sırayla:
 >
 > 1. Sunucu bilgisayarını yeni sürüme güncelle.
-> 2. **Önce o bilgisayarda** Ipchat'i aç (oturum açılınca kendiliğinden de açılır). Pencerede bu bilgilendirme ekranı görünür; **sunucu ise "Devam et"e basılana kadar başlamaz.** Ekran fark edilmezse kimse bağlanamaz, o yüzden sunucu bilgisayarının başına geçip ekrana bak.
+> 2. **Önce o bilgisayarda** Ipchat'i masaüstü kısayolundan aç (Ipchat artık bilgisayar açılınca kendiliğinden başlamaz). Pencerede bu bilgilendirme ekranı görünür; **sunucu ise "Devam et"e basılana kadar başlamaz.** Ekran fark edilmezse kimse bağlanamaz, o yüzden sunucu bilgisayarının başına geçip ekrana bak.
 > 3. İki kutuyu işaretleyip **"Devam et"e bas.** Sunucu ancak bundan sonra başlar.
 > 4. Sonra diğer kullanıcılara haber ver; onlar da kendi bilgisayarlarında ekranı bir kez görür.
 >

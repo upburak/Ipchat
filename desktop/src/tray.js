@@ -40,7 +40,7 @@ export function createTray({ showWindow, changeServer, uninstall, hostServer, st
     items.push(
       { type: 'separator' },
       {
-        label: 'Bilgisayar açılınca başlat',
+        label: 'Bilgisayar açılınca kendiliğinden başlat',
         type: 'checkbox',
         checked: isAutoStart(),
         click: (item) => {

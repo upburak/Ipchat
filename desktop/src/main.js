@@ -24,7 +24,7 @@ import { isTrustedSender, isServerSender, shouldAllowNavigation } from './naviga
 import { createTray } from './tray.js';
 import { readFirewallPolicy } from './firewall-policy.js';
 import { appBundlePath, uninstallBlockedReason } from './uninstall.js';
-import { loginItemSettings, loginItemQuery } from './autostart.js';
+import { loginItemSettings, loginItemQuery, autostartStartupAction } from './autostart.js';
 import { startServerProcess, lanUrls } from './server-host.js';
 import { uninstallConfirm, purgeArgs, hasServerData, leftoverServerDataNotice, removalRule } from './cleanup.js';
 import { needsWelcome, welcomeRecord } from './welcome.js';
@@ -669,12 +669,12 @@ function startApp() {
   if (startupDone) return;
   startupDone = true;
   const config = loadConfig(configDir());
-  if (app.isPackaged && !config.autostartInitialized) {
-    app.setLoginItemSettings(loginItemSettings(true));
+  if (autostartStartupAction(config, app.isPackaged) === 'clear') {
+    app.setLoginItemSettings(loginItemSettings(false));
     try {
-      saveConfig(configDir(), { ...config, autostartInitialized: true });
+      saveConfig(configDir(), { ...config, autostartDefaultOff: true });
     } catch {
-      /* ayar yazılamadıysa bir sonraki açılışta yeniden kaydedilir; uygulama açılmaya devam eder */
+      /* yazılamadıysa bir sonraki açılışta yeniden temizlenir */
     }
   }
   if (process.platform === 'win32' && app.isPackaged) {
