@@ -10,6 +10,7 @@ import {
   loadOrCreateIdentity,
   IdentityError,
   IDENTITY_PREFIX,
+  identityMessage,
   IDENTITY_EXIT_CODE,
   KEY_FILE,
   PUB_FILE,
@@ -37,20 +38,37 @@ test('returns the same identity on the second run', () => {
   assert.equal(b.fingerprint, a.fingerprint);
 });
 
+const TLS_A = 'a1'.repeat(32);
+const TLS_B = 'b2'.repeat(32);
+
+test('imza biçimi v2: önek, nonce, kimlik parmak izi ve TLS parmak izi', () => {
+  assert.equal(IDENTITY_PREFIX, 'ipchat-kimlik-v2:');
+  assert.equal(identityMessage('N', 'F', 'T'), 'ipchat-kimlik-v2:N:F:T');
+});
+
 test('signature verifies with node:crypto against the public key', () => {
   const id = loadOrCreateIdentity(tmpDir());
-  const sig = id.sign('nonce-123');
+  const sig = id.sign('nonce-123', TLS_A);
   assert.equal(
-    crypto.verify(null, Buffer.from(IDENTITY_PREFIX + 'nonce-123'), publicKeyObject(id.publicKey), Buffer.from(sig, 'base64')),
+    crypto.verify(null, Buffer.from(identityMessage('nonce-123', id.fingerprint, TLS_A)), publicKeyObject(id.publicKey), Buffer.from(sig, 'base64')),
     true
   );
 });
 
 test('signature for one nonce does not verify for another', () => {
   const id = loadOrCreateIdentity(tmpDir());
-  const sig = id.sign('nonce-1');
+  const sig = id.sign('nonce-1', TLS_A);
   assert.equal(
-    crypto.verify(null, Buffer.from(IDENTITY_PREFIX + 'nonce-2'), publicKeyObject(id.publicKey), Buffer.from(sig, 'base64')),
+    crypto.verify(null, Buffer.from(identityMessage('nonce-2', id.fingerprint, TLS_A)), publicKeyObject(id.publicKey), Buffer.from(sig, 'base64')),
+    false
+  );
+});
+
+test('imza TLS parmak izini kapsar: başka parmak izi için doğrulanmaz', () => {
+  const id = loadOrCreateIdentity(tmpDir());
+  const sig = id.sign('nonce-1', TLS_A);
+  assert.equal(
+    crypto.verify(null, Buffer.from(identityMessage('nonce-1', id.fingerprint, TLS_B)), publicKeyObject(id.publicKey), Buffer.from(sig, 'base64')),
     false
   );
 });

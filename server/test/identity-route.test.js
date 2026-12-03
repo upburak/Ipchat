@@ -7,13 +7,15 @@ import os from 'node:os';
 import path from 'node:path';
 
 const { createIdentityRouter } = await import('../src/routes/identity.js');
-const { loadOrCreateIdentity, fingerprintOf, IDENTITY_PREFIX } = await import('../src/identity.js');
+const { loadOrCreateIdentity, fingerprintOf, identityMessage } = await import('../src/identity.js');
+
+const TLS_FP = 'c3'.repeat(32);
 
 async function withServer(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ipchat-identity-route-'));
   const identity = loadOrCreateIdentity(dir);
   const app = express();
-  app.use('/api', createIdentityRouter(identity));
+  app.use('/api', createIdentityRouter(identity, { tlsFingerprint: TLS_FP }));
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
@@ -35,6 +37,8 @@ test('serves a verifiable identity for a valid nonce', async () => {
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.equal(body.app, 'ipchat');
+    assert.equal(body.v, 2);
+    assert.equal(body.tlsFingerprint, TLS_FP);
     assert.equal(body.publicKey, identity.publicKey);
     assert.equal(body.fingerprint, fingerprintOf(body.publicKey));
     const publicKey = crypto.createPublicKey({
@@ -44,7 +48,7 @@ test('serves a verifiable identity for a valid nonce', async () => {
     });
     const ok = crypto.verify(
       null,
-      Buffer.from(IDENTITY_PREFIX + NONCE_A),
+      Buffer.from(identityMessage(NONCE_A, identity.fingerprint, body.tlsFingerprint)),
       publicKey,
       Buffer.from(body.signature, 'base64')
     );
@@ -78,5 +82,16 @@ test('different nonces give different signatures', async () => {
     const a = await (await fetch(`${base}/api/identity?nonce=${NONCE_A}`)).json();
     const b = await (await fetch(`${base}/api/identity?nonce=${NONCE_B}`)).json();
     assert.notEqual(a.signature, b.signature);
+  });
+});
+
+test('imza tlsFingerprint alanını kapsar: alan değiştirilirse imza bozulur', async () => {
+  await withServer(async (base, identity) => {
+    const body = await (await fetch(`${base}/api/identity?nonce=${NONCE_A}`)).json();
+    const publicKey = crypto.createPublicKey({ key: Buffer.from(body.publicKey, 'base64'), format: 'der', type: 'spki' });
+    const check = (tls) =>
+      crypto.verify(null, Buffer.from(identityMessage(NONCE_A, identity.fingerprint, tls)), publicKey, Buffer.from(body.signature, 'base64'));
+    assert.equal(check(body.tlsFingerprint), true);
+    assert.equal(check('d4'.repeat(32)), false);
   });
 });

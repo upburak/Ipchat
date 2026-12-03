@@ -12,7 +12,9 @@ export class IdentityError extends Error {
   }
 }
 
-export const IDENTITY_PREFIX = 'ipchat-kimlik-v1:';
+// v2: imza TLS sertifikasının parmak izini de kapsar (kanal bağlama). Eski v1 biçimi kabul edilmez.
+export const IDENTITY_PREFIX = 'ipchat-kimlik-v2:';
+export const IDENTITY_VERSION = 2;
 export const KEY_FILE = 'identity.key';
 export const PUB_FILE = 'identity.pub';
 // Kimlik okunamayınca sunucu süreci bu kodla çıkar (78 = EX_CONFIG). Masaüstü (desktop/src/identity.js)
@@ -24,14 +26,21 @@ export function fingerprintOf(publicKeyB64) {
   return crypto.createHash('sha256').update(Buffer.from(publicKeyB64, 'base64')).digest('hex');
 }
 
+// İmzalanan metin: önek + nonce + kimlik parmak izi + TLS parmak izi. Tüm alanlar hex olduğundan ':' belirsizlik yaratmaz.
+// Masaüstü (desktop/src/identity.js) birebir aynı işlevi tutar; test eşitliği denetler.
+export function identityMessage(nonce, fingerprint, tlsFingerprint) {
+  return `${IDENTITY_PREFIX}${nonce}:${fingerprint}:${tlsFingerprint}`;
+}
+
 const spkiB64 = (publicKeyObject) => publicKeyObject.export({ type: 'spki', format: 'der' }).toString('base64');
 
 function buildIdentity(privateKey, publicKeyB64) {
   return {
     publicKey: publicKeyB64,
     fingerprint: fingerprintOf(publicKeyB64),
-    sign(nonce) {
-      return crypto.sign(null, Buffer.from(IDENTITY_PREFIX + nonce), privateKey).toString('base64');
+    sign(nonce, tlsFingerprint = '') {
+      const text = identityMessage(nonce, fingerprintOf(publicKeyB64), tlsFingerprint);
+      return crypto.sign(null, Buffer.from(text), privateKey).toString('base64');
     },
   };
 }
