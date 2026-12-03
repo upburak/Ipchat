@@ -19,6 +19,7 @@ import { uploadRouter } from './routes/upload.js';
 import { uploadsStatic } from './uploads.js';
 import { unreadRouter } from './routes/unread.js';
 import { attachSockets } from './sockets/index.js';
+import { startCleanupScheduler } from './cleanup.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
@@ -87,6 +88,8 @@ function lanAddresses() {
 
 server.listen(PORT, '0.0.0.0', () => {
   startDiscovery(Number(PORT), { fingerprint: identity.fingerprint });
+  // Eski dosya teklifleri: açılışta ve her 24 saatte bir (ağ gerekmez).
+  startCleanupScheduler(io);
   console.log('');
   console.log('======================================================');
   console.log('  Ipchat sunucusu calisiyor!');

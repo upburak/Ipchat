@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth } from './auth.js';
 import { listUsers, applyAction, pendingSummary, AdminError } from '../admin.js';
 import { setProfileText, clearAvatar, broadcastProfile, ProfileError } from '../profile.js';
+import { adminSummary, deleteOrphans } from '../cleanup.js';
 import { profileHandler } from './profile.js';
 
 function requireAdmin(req, res, next) {
@@ -14,6 +15,9 @@ export function createAdminRouter(io) {
   router.use('/admin', requireAuth, requireAdmin);
 
   router.get('/admin/users', (req, res) => res.json(listUsers()));
+  // Dosya temizliği (tasarım 2026-12-03): özet ve yetim dosya silme YALNIZCA yöneticiye açıktır.
+  router.get('/admin/cleanup', (req, res) => res.json(adminSummary()));
+  router.post('/admin/cleanup/orphans/delete', (req, res) => res.json(deleteOrphans()));
   router.get('/admin/pending-count', (req, res) => res.json(pendingSummary()));
 
   // Yönetici başkasının görünen ad ve ünvanını düzeltir, uygunsuz resmi kaldırır (resim YÜKLEMEZ).

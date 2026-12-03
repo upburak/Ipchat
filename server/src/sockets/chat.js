@@ -1,5 +1,6 @@
 import { db } from '../db.js';
 import { isUploadUrl, uploadFileSize } from '../uploads.js';
+import { isCleanedFile } from '../cleanup.js';
 import { parseReplyToId, findReplyTarget, previewFor, REPLY_NOT_FOUND } from '../reply.js';
 
 export function registerChatHandlers(io, socket) {
@@ -21,6 +22,8 @@ export function registerChatHandlers(io, socket) {
     if (!body && !fileUrl) {
       return ack?.({ error: 'Boş mesaj gönderilemez' });
     }
+    // Temizlenmiş (silinmiş ya da silinmek üzere) dosya yeniden iletilemez: bozuk kart üretmesin, silme tutarlı kalsın.
+    if (fileUrl && isCleanedFile(fileUrl)) return ack?.({ error: 'Bu dosya temizlendi, gönderilemez' });
 
     // Number(nesne) toString'i olmayan nesnede fırlatır; yalnızca sayı ve metin sayı sayılır.
     const rid = typeof recipientId === 'number' || typeof recipientId === 'string' ? Number(recipientId) : NaN;
