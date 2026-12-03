@@ -60,6 +60,7 @@ db.exec(`
     file_size INTEGER,
     kind TEXT NOT NULL DEFAULT 'message' CHECK (kind IN ('message', 'system')),
     reply_to_id INTEGER,
+    file_cleaned_at TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
 

@@ -39,6 +39,37 @@ export function uploadFileSize(fileUrl) {
   }
 }
 
+// Yükleme adresinin diskteki yolu; biçime uymayan ya da uploads klasörü dışına çıkan adres için null.
+// avatars/ alt klasörü bu biçime uymaz (UPLOAD_URL yalnızca doğrudan uploads/ altındaki 32 hex adı kabul eder).
+export function uploadFilePath(fileUrl) {
+  if (typeof fileUrl !== 'string') return null;
+  const m = UPLOAD_URL.exec(fileUrl);
+  if (!m) return null;
+  const file = path.resolve(uploadsDir, path.basename(m[1]));
+  return path.dirname(file) === uploadsDir ? file : null;
+}
+
+// Geri alınamaz silme. Yalnızca biçimi doğru, uploads/ altındaki ve lstat ile DÜZ DOSYA olan yol silinir
+// (sembolik bağ ve klasör asla; unlink bir bağı izlemez, hedefine dokunmaz).
+// Dönüş: 'removed' | 'missing' (zaten yok) | 'unsafe' (biçim/tür uygun değil, dokunulmadı) | 'error' (silinemedi).
+export function removeUploadFile(fileUrl) {
+  const file = uploadFilePath(fileUrl);
+  if (!file) return 'unsafe';
+  let st;
+  try {
+    st = fs.lstatSync(file);
+  } catch (err) {
+    return err?.code === 'ENOENT' ? 'missing' : 'error';
+  }
+  if (!st.isFile()) return 'unsafe';
+  try {
+    fs.unlinkSync(file);
+    return 'removed';
+  } catch (err) {
+    return err?.code === 'ENOENT' ? 'missing' : 'error';
+  }
+}
+
 // /uploads/<dosya>: her zaman indirme (attachment) ve nosniff; ?name= varsa temizlenmiş özgün ad.
 export const uploadsStatic = express.static(uploadsDir, {
   setHeaders: (res) => {

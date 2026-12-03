@@ -1,0 +1,66 @@
+// file_cleaned_at sütunu ve temizlik tabloları olmayan (0.6.8 ve öncesi, mesajlı) veritabanında göç.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { migrate } from '../src/migrate.js';
+
+function oldDb() {
+  const db = new DatabaseSync(':memory:');
+  db.exec(`
+    CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL, pin_hash TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      status TEXT NOT NULL DEFAULT 'active', is_admin INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE group_members (group_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
+      joined_message_id INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (group_id, user_id));
+    CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id INTEGER NOT NULL REFERENCES users(id),
+      recipient_type TEXT NOT NULL CHECK (recipient_type IN ('user', 'group')), recipient_id INTEGER NOT NULL,
+      body TEXT, file_url TEXT, file_name TEXT, file_type TEXT, file_size INTEGER,
+      kind TEXT NOT NULL DEFAULT 'message' CHECK (kind IN ('message', 'system')), reply_to_id INTEGER,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')));
+    CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    INSERT INTO users (username, password_hash, is_admin) VALUES ('ali', 'x', 1), ('veli', 'x', 0);
+    INSERT INTO messages (sender_id, recipient_type, recipient_id, body, file_url) VALUES
+      (1, 'user', 2, 'a', '/uploads/${'a'.repeat(32)}.pdf'), (2, 'user', 1, 'b', NULL);
+  `);
+  return db;
+}
+
+test('göç: file_cleaned_at eklenir (eski satırlar NULL), tablolar kurulur, satırlar korunur', () => {
+  const db = oldDb();
+  migrate(db);
+  const cols = db.prepare('PRAGMA table_info(messages)').all().map((c) => c.name);
+  assert.ok(cols.includes('file_cleaned_at'));
+  assert.deepEqual(db.prepare('SELECT file_cleaned_at AS c FROM messages ORDER BY id').all().map((x) => x.c), [null, null]);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM messages').get().n, 2);
+  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((t) => t.name);
+  assert.ok(tables.includes('cleanup_proposals'));
+  assert.ok(tables.includes('cleanup_approvals'));
+  const pcols = db.prepare('PRAGMA table_info(cleanup_proposals)').all().map((c) => c.name);
+  for (const c of ['id', 'conv_key', 'created_at', 'status', 'message_ids_json', 'file_count', 'total_bytes', 'oldest_at']) {
+    assert.ok(pcols.includes(c), c);
+  }
+  const acols = db.prepare('PRAGMA table_info(cleanup_approvals)').all().map((c) => c.name);
+  for (const c of ['proposal_id', 'user_id', 'approved_at']) assert.ok(acols.includes(c), c);
+});
+
+test('göç iki kez çalışınca bozulmaz; dolu değerler ve teklifler korunur', () => {
+  const db = oldDb();
+  migrate(db);
+  db.prepare("UPDATE messages SET file_cleaned_at = '2026-01-01 00:00:00' WHERE id = 1").run();
+  db.prepare(
+    "INSERT INTO cleanup_proposals (conv_key, created_at, status, message_ids_json, file_count, total_bytes, oldest_at) VALUES ('user:1:2', '2026-01-01 00:00:00', 'open', '[1]', 1, 10, '2025-01-01 00:00:00')"
+  ).run();
+  db.prepare("INSERT INTO cleanup_approvals (proposal_id, user_id, approved_at) VALUES (1, 1, '2026-01-02 00:00:00')").run();
+  migrate(db);
+  assert.equal(db.prepare('SELECT file_cleaned_at AS c FROM messages WHERE id = 1').get().c, '2026-01-01 00:00:00');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cleanup_proposals').get().n, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cleanup_approvals').get().n, 1);
+});
+
+test('aynı kullanıcı aynı teklifi iki kez onaylayamaz (birincil anahtar)', () => {
+  const db = oldDb();
+  migrate(db);
+  db.prepare("INSERT INTO cleanup_proposals (conv_key, created_at, status, message_ids_json, file_count, total_bytes, oldest_at) VALUES ('user:1:2', 'x', 'open', '[1]', 1, 1, 'x')").run();
+  db.prepare("INSERT INTO cleanup_approvals (proposal_id, user_id, approved_at) VALUES (1, 1, 'x')").run();
+  assert.throws(() => db.prepare("INSERT INTO cleanup_approvals (proposal_id, user_id, approved_at) VALUES (1, 1, 'y')").run());
+});

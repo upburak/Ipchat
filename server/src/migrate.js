@@ -88,6 +88,29 @@ export function migrate(db) {
     db.exec('ALTER TABLE messages ADD COLUMN reply_to_id INTEGER');
   }
 
+  // Dosya temizliği (tasarım 2026-12-03): temizlenen dosyanın mesajında ad/tür/boyut kalır, bu işaret yazılır.
+  if (messageColumns.length > 0 && !messageColumns.includes('file_cleaned_at')) {
+    db.exec('ALTER TABLE messages ADD COLUMN file_cleaned_at TEXT');
+  }
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS cleanup_proposals (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      conv_key TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'approved', 'done')),
+      message_ids_json TEXT NOT NULL,
+      file_count INTEGER NOT NULL,
+      total_bytes INTEGER NOT NULL,
+      oldest_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS cleanup_approvals (
+      proposal_id INTEGER NOT NULL REFERENCES cleanup_proposals(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL,
+      approved_at TEXT NOT NULL,
+      PRIMARY KEY (proposal_id, user_id)
+    );
+  `);
+
   // Sonradan eklenen üye bu numaraya kadarki grup mesajlarını görmez; mevcut üyeler 0 = her şeyi görür.
   const memberColumns = db.prepare('PRAGMA table_info(group_members)').all().map((c) => c.name);
   if (memberColumns.length > 0 && !memberColumns.includes('joined_message_id')) {
