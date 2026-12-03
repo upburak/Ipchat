@@ -51,6 +51,7 @@ export function emptySessionState() {
     contacts: [],
     groups: [],
     people: [], // kapali/silinmis hesaplar (eski mesajlarin gonderen adi icin)
+    cleanupProposals: [], // dosya temizligi teklifleri (yalnizca bu oturumun onaylayacagi acik olanlar)
     presence: {},
     messages: {},
     unread: {},

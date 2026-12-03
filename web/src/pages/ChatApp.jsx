@@ -220,6 +220,22 @@ export default function ChatApp() {
     // Profil degisti (ad, unvan, resim) ya da hesap silindi: listeler, grup uyeleri, kendi profilim
     // ve acik sohbet yerinde guncellenir (eski sunucu bu olayi yollamaz; kisi listesi yine de 3 sn'de tazelenir).
     socket.on('profile:updated', (payload) => useStore.getState().applyProfile(payload));
+    // Dosya temizligi (tasarim 2026-12-03): teklifler ve temizlenen mesajlar. Mesaj OLMADIKLARI icin bildirim,
+    // okunmamis sayisi, rozet ve sayfa basligi degismez. Yanit/olay, istegi baslatan oturum hala aciksa uygulanir.
+    const loadCleanup = () => {
+      socket.emit('cleanup:list', (res) => {
+        if (!live() || !res || !Array.isArray(res.proposals)) return;
+        useStore.getState().setCleanupProposals(res.proposals);
+      });
+    };
+    socket.on('connect', loadCleanup); // ilk baglanti ve her yeniden baglanma (kacirilan teklifler tazelenir)
+    if (socket.connected) loadCleanup();
+    socket.on('cleanup:updated', (view) => {
+      if (live()) useStore.getState().applyCleanupUpdate(view);
+    });
+    socket.on('cleanup:done', (payload) => {
+      if (live() && payload && Array.isArray(payload.messageIds)) useStore.getState().applyCleaned(payload.messageIds, payload.cleanedAt);
+    });
     socket.on('group:created', (group) => upsertGroup(group));
     // Ad degisti ya da uye eklendi: kenar cubugu ve acik sohbet basligi hemen guncellenir.
     socket.on('group:updated', (payload) => {

@@ -3,6 +3,7 @@ import { bumpUnread as bumpCount, clearUnread as clearCount } from '../lib/unrea
 import { appendUnique, mergeHistory, emptySessionState } from '../lib/messages.js';
 import { mergeGroups } from '../lib/group-admin.js';
 import { applyProfileUpdate } from '../lib/profile.js';
+import { upsertProposal, markCleaned } from '../lib/cleanup.js';
 
 const LS_SERVER_URL = 'ipchat.serverUrl';
 const LS_DEVICE_TOKEN = 'ipchat.deviceToken';
@@ -46,6 +47,7 @@ export const useStore = create((set, get) => ({
   groups: [], // [{id, name, members}]
   people: [], // [{id, username, displayName, title, avatarUrl, deleted}]: kapali/silinmis gondericiler
   presence: {}, // { [userId]: boolean }
+  cleanupProposals: [], // acik dosya temizligi teklifleri (sunucu cleanup:list / cleanup:updated)
 
   activeConversation: null, // { type: 'user'|'group', id, name }
   messages: {}, // { 'user:5': [...], 'group:2': [...] }
@@ -105,6 +107,16 @@ export const useStore = create((set, get) => ({
   // 'profile:updated' olayi ya da kendi profil yanitim: kisi listesi, grup uyeleri, people, kendi
   // profilim ve acik sohbet basligi yerinde guncellenir (saf mantik: lib/profile.js).
   applyProfile: (payload) => set((state) => applyProfileUpdate(state, payload)),
+
+  // Dosya temizligi: teklif listesi (cleanup:list), tek teklif guncellemesi (cleanup:updated; kapanan listeden cikar)
+  // ve temizlenen mesajlarin isaretlenmesi (cleanup:done). Bildirim/okunmamis/rozet ile ilgisi yoktur.
+  setCleanupProposals: (list) => set({ cleanupProposals: Array.isArray(list) ? list.filter((p) => p && p.status === 'open') : [] }),
+  applyCleanupUpdate: (view) => set((state) => ({ cleanupProposals: upsertProposal(state.cleanupProposals, view) })),
+  applyCleaned: (ids, at) =>
+    set((state) => {
+      const messages = markCleaned(state.messages, ids, at);
+      return messages === state.messages ? {} : { messages };
+    }),
 
   setPresence: (userId, online) =>
     set((state) => ({

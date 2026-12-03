@@ -75,3 +75,9 @@ test('emptySessionState: people (kapali/silinmis gonderenler) bos baslar', () =>
   assert.deepEqual(s.people, []);
   assert.notEqual(emptySessionState().people, s.people);
 });
+
+test('emptySessionState: temizlik teklifleri bos baslar (baska hesabin teklifi karismaz)', () => {
+  const s = emptySessionState();
+  assert.deepEqual(s.cleanupProposals, []);
+  assert.notEqual(emptySessionState().cleanupProposals, s.cleanupProposals);
+});
