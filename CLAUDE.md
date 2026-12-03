@@ -385,7 +385,8 @@ Tasarımlar: `docs/superpowers/specs/2026-12-02-grup-yonetimi-design.md` ve `doc
 Sıradaki işler (kullanıcının sırası, 3 Aralık; 7-8 en sona kalır):
 1. ~~Cam temalar + gruplu tema menüsü~~ **yapıldı, 0.6.7.**
 2. ~~Konuşmada arama~~ **yapıldı, 0.6.7.**
-3. **Yanıtla/alıntıla** (belge yok; alıntı renk belirteçleri cam spec §6'da).
+3. **Profil düzenleme (görünen ad, ünvan, resim) + yönetici "Kullanıcıyı sil"** (spec `2026-12-03-profil-ve-kullanici-silme-design.md`, onay bekliyor; kullanıcı 3 Aralık istedi; öneri: Yanıtla/alıntıla'dan önce).
+3b. **Yanıtla/alıntıla** (belge yok; alıntı renk belirteçleri cam spec §6'da).
 4. **Tema özelleştirme ("Özel" tema)** (spec `2026-12-03-tema-ozellestirme-design.md`; eski "tema ince ayarları" maddesi buna dahil edildi).
 5. **Eski dosyaların onaylı temizliği (3 ay, tüm taraflar onaylar, kart "Dosya temizlendi")** (spec `2026-12-03-dosya-temizligi-design.md`; kullanıcı kararları orada).
 6. **Kanal bağlama + trafiğin şifrelenmesi (karar 3 Aralık: Seçenek A = TLS + sertifika parmak izi sabitleme; sertifika sunucu Ed25519 kimliğine bağlanır).** Kullanıcı: tarayıcıdan girişi engellemek kolaysa engelle (masaüstü uygulaması tek istemci olsun; kolaylığı tasarımda ölç); tehdit modeli "işi düzgün yapmak", acil değil; **önce bekleyen işler (1-5), bu "cepte" durur.** Ayrı tasarım belgesi henüz yok. Eski metin: **Kanal bağlama (Host imzası) ve trafiğin şifrelenmesi** (eski madde 2; ayrı tasarım). Kullanıcının "7-8 en sona" cümlesinde madde 6'nın da sona kalıp kalmadığı **kesin değil**; varsayılan: 6 da 7'den önce yapılır, kullanıcı düzeltmedikçe.
