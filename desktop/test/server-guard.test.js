@@ -27,6 +27,12 @@ test('kimligi degismis ama kendi bilgisayarindaki adres agda sunucu sayilmaz', (
   assert.equal(networkServerKnown({ status: 'changed', url: 'bozuk adres' }), false);
 });
 
+test('bağlanılamayan (şifresiz ya da kanalı uyuşmayan) uzak sunucu da ağda bilinen sunucu sayılır', () => {
+  assert.equal(networkServerKnown({ status: 'blocked', kind: 'insecure', url: 'http://192.168.1.5:3000' }), true);
+  assert.equal(networkServerKnown({ status: 'blocked', kind: 'channel', url: 'https://192.168.1.5:3000' }), true);
+  assert.equal(networkServerKnown({ status: 'blocked', kind: 'channel', url: 'https://127.0.0.1:3000' }), false);
+});
+
 test('sunucu bulunamadiysa bilinmez', () => {
   assert.equal(networkServerKnown({ status: 'manual' }), false);
   assert.equal(networkServerKnown({ status: 'choose', servers: [] }), false);

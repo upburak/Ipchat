@@ -145,8 +145,8 @@
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .error { color: var(--danger); font-size: 13px; min-height: 18px; }
   h2 { margin: 0 0 10px; font-size: 17px; color: var(--text); }
-  #changed p { color: var(--muted); }
-  #changed .detail { color: var(--text); overflow-wrap: anywhere; }
+  #changed p, #blocked p { color: var(--muted); }
+  #changed .detail, #blocked .detail { color: var(--text); overflow-wrap: anywhere; }
   #found p { color: var(--muted); }
   #found .detail { color: var(--text); overflow-wrap: anywhere; }
   .found-actions { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
@@ -193,6 +193,12 @@
     <button id="changed-cancel" type="button">Vazgeç</button>
     <button id="changed-confirm" class="server" type="button">Bağlan ve yeni sunucuyu hatırla</button>
   </div>
+  <div id="blocked" hidden>
+    <h2 id="blocked-title"></h2>
+    <p id="blocked-text"></p>
+    <p class="detail">Sunucu: <em id="blocked-name"></em> (<em id="blocked-url"></em>)</p>
+    <button id="blocked-ok" type="button"></button>
+  </div>
   <button id="host" class="server" type="button">Bu bilgisayar sunucu olsun</button>
   <p id="host-note" hidden>Yukarıdaki sunuculardan birine bağlan. İkinci bir sunucu kurarsan kullanıcılar birbirini göremez.</p>
   <div class="error" id="error"></div>
@@ -217,7 +223,7 @@
   }
   // Kimliği değişen sunucu için onay ekranı. Ad ve adres ağdan gelir: yalnızca textContent.
   const changedEl = document.getElementById('changed');
-  const otherViews = ['choose', 'manual', 'found', 'host', 'host-note'].map((id) => document.getElementById(id));
+  const otherViews = ['choose', 'manual', 'found', 'blocked', 'host', 'host-note'].map((id) => document.getElementById(id));
   let changedInfo = null;
   let hiddenBefore = [];
   // Ağda bir sunucu var: ikinci sunucu kurulmasın (tepsi de aynı kuralı uygular, server-guard.js).
@@ -245,16 +251,13 @@
     if (isNetworkUrl(info.url)) {
       markServerExists('Ağda zaten bir Ipchat sunucusu var. İkinci bir sunucu kurarsan kullanıcılar birbirini göremez.');
     }
-    const legacy = info.legacy === true;
-    const fingerprint = !legacy && typeof info.fingerprint === 'string' ? info.fingerprint : '';
+    const fingerprint = typeof info.fingerprint === 'string' ? info.fingerprint : '';
     changedInfo = { url: info.url, fingerprint };
-    document.getElementById('changed-title').textContent = legacy
-      ? 'Bu sunucu kimlik bilgisi vermiyor (eski sürüm olabilir).'
-      : 'Bu sunucu daha önce bağlandığın sunucu değil.';
+    document.getElementById('changed-title').textContent = 'Bu sunucu daha önce bağlandığın sunucu değil.';
     document.getElementById('changed-name').textContent = typeof info.name === 'string' && info.name ? info.name : info.url;
     document.getElementById('changed-url').textContent = info.url;
     document.getElementById('changed-fp').textContent = fingerprint;
-    document.getElementById('changed-fp-line').hidden = legacy || !fingerprint;
+    document.getElementById('changed-fp-line').hidden = !fingerprint;
     if (changedEl.hidden) hiddenBefore = otherViews.map((el) => el.hidden);
     otherViews.forEach((el) => { el.hidden = true; });
     changedEl.hidden = false;
@@ -308,6 +311,52 @@
       document.getElementById('list').appendChild(b);
     }
     if (servers.length) markServerExists();
+  }
+  // Bağlanılamayan sunucu: şifresiz eski sürüm ya da kanal uyuşmazlığı (tasarım 2026-12-03 §2.2, §2.3).
+  // Bağlanma yolu YOKTUR; yalnızca bilgi ve geri dönüş. Ad ve adres ağdan gelir: yalnızca textContent.
+  const BLOCKED_TEXT = {
+    insecure: {
+      title: 'Bu sunucu şifresiz (eski sürüm).',
+      text: "Ipchat artık yalnızca şifreli bağlantı kullanır. Sunucu bilgisayarındaki Ipchat'i de güncelle; sonra bu bilgisayar kendiliğinden bağlanır.",
+      button: 'Tamam',
+    },
+    channel: {
+      title: 'Bu sunucunun şifreleme anahtarı kimliğiyle uyuşmuyor.',
+      text: 'Ağdaki başka bir bilgisayar araya girmiş olabilir. Bağlanma. Sunucu bilgisayarının yöneticisine haber ver.',
+      button: 'Vazgeç',
+    },
+  };
+  const blockedEl = document.getElementById('blocked');
+  function showBlocked(info) {
+    if (!info || typeof info.url !== 'string' || info.url === '' || !Object.hasOwn(BLOCKED_TEXT, info.kind)) return;
+    const t = BLOCKED_TEXT[info.kind];
+    if (isNetworkUrl(info.url)) {
+      markServerExists('Ağda zaten bir Ipchat sunucusu var. İkinci bir sunucu kurarsan kullanıcılar birbirini göremez.');
+    }
+    document.getElementById('blocked-title').textContent = t.title;
+    document.getElementById('blocked-text').textContent = t.text;
+    document.getElementById('blocked-name').textContent = typeof info.name === 'string' && info.name ? info.name : info.url;
+    document.getElementById('blocked-url').textContent = info.url;
+    document.getElementById('blocked-ok').textContent = t.button;
+    if (blockedEl.hidden) hiddenBefore = otherViews.map((el) => el.hidden);
+    otherViews.forEach((el) => { el.hidden = true; });
+    blockedEl.hidden = false;
+    document.getElementById('blocked-ok').focus();
+  }
+  document.getElementById('blocked-ok').addEventListener('click', () => {
+    blockedEl.hidden = true;
+    otherViews.forEach((el, i) => { el.hidden = hiddenBefore[i]; });
+    errorEl.textContent = '';
+    document.getElementById('addr').focus();
+  });
+  if (params.get('mode') === 'blocked') {
+    let info = null;
+    try {
+      info = JSON.parse(params.get('blocked') || 'null');
+    } catch (err) {
+      info = null;
+    }
+    showBlocked(info);
   }
   if (params.get('mode') === 'changed') {
     let info = null;

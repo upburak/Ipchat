@@ -5,7 +5,8 @@ export function networkServerKnown(result) {
   if (!result) return false;
   if (result.status === 'choose') return Array.isArray(result.servers) && result.servers.length > 0;
   // 'changed': kimliği değişmiş de olsa ağdaki bir sunucudur (adres döngü-geri değilse).
-  if (result.status === 'ok' || result.status === 'changed') {
+  // 'blocked': şifresiz eski sunucu ya da kanalı uyuşmayan sunucu da ağdaki bir sunucudur; ikinci sunucu kurulmasın.
+  if (result.status === 'ok' || result.status === 'changed' || result.status === 'blocked') {
     try {
       return !LOOPBACK_HOSTS.has(new URL(result.url).hostname);
     } catch {

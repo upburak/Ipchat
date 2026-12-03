@@ -1,11 +1,13 @@
-import { app, BrowserWindow, Notification, dialog, ipcMain, nativeTheme, shell } from 'electron';
+import { app, BrowserWindow, Notification, dialog, ipcMain, nativeTheme, session, shell } from 'electron';
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolveServer } from './resolve-server.js';
 import { verifyServer } from './verify-server.js';
-import { getPinned, withConnection, withoutServer, readLocalIdentity, identityFailureNotice } from './identity-store.js';
+import { getPinned, withConnection, withoutServer, readLocalIdentity, readLocalTlsFingerprint, identityFailureNotice } from './identity-store.js';
+import { createCertTrust } from './cert-policy.js';
+import { desktopUserAgent } from './user-agent.js';
 import {
   connectAction,
   confirmAction,
@@ -36,7 +38,10 @@ const connectFileUrl = pathToFileURL(path.join(here, 'connect.html')).href;
 const welcomeFileUrl = pathToFileURL(path.join(here, 'welcome.html')).href;
 const RETRY_INTERVAL_MS = 10_000;
 const HOST_PORT = 3000;
-const LOCAL_URL = `http://127.0.0.1:${HOST_PORT}`;
+const LOCAL_URL = `https://127.0.0.1:${HOST_PORT}`;
+// Kendinden imzalı sertifika yalnızca verifyServer'ın imzalı kimliğe bağladığı parmak iziyle kabul edilir
+// (session.setCertificateVerifyProc; tasarım 2026-12-03 §2.2). Aynı anda tek sunucu güvenilir.
+const certTrust = createCertTrust();
 
 let win = null;
 let tray = null;
@@ -299,7 +304,9 @@ async function openOwnServer(extra = {}, startedGeneration) {
   await hostServer();
   const startedHere = hadHost ? null : serverHost; // bu çağrının başlattığı alt süreç
   const own = readLocalIdentity(path.join(configDir(), 'server-data'));
-  const action = own ? ownServerAction(await verifyServer(LOCAL_URL, own)) : { action: 'fail' };
+  // Kendi sunucumuz: kimlik identity.pub'dan, sertifika tls.crt'den; ağdan görülen ikisiyle de eşleşmeli.
+  const ownTls = readLocalTlsFingerprint(path.join(configDir(), 'server-data'));
+  const action = own && ownTls ? ownServerAction(await verifyServer(LOCAL_URL, own), ownTls) : { action: 'fail' };
   if (startedGeneration !== undefined && !stillCurrent(startedGeneration)) {
     // Sonuç atıldı. Bu arada sunucu modu kapatıldıysa (disableServerMode alt süreci henüz
     // yokken durduramadı) bu çağrının başlattığı sunucu sahipsiz kalmasın.
@@ -328,7 +335,7 @@ async function openOwnServer(extra = {}, startedGeneration) {
   foundDismissedUrl = null;
   rememberConnection(LOCAL_URL, action.identity, extra);
   retried = false;
-  if (alive()) openServer(LOCAL_URL);
+  if (alive()) openServer(LOCAL_URL, action.tlsFingerprint);
   return true;
 }
 
@@ -408,8 +415,8 @@ function serverLabelFor(url) {
   }
 }
 
-// extra: kimliği değişen sunucu ({ url, name, fingerprint, legacy }), 'changed' ekranı için;
-// 'found' ekranı için bulunan sunucu ({ url, name }).
+// extra: kimliği değişen sunucu ({ url, name, fingerprint }), 'changed' ekranı için;
+// 'found' ekranı için bulunan sunucu ({ url, name }); 'blocked' için bağlanılamayan sunucu ({ kind, url, name }).
 function showConnectPage(mode, servers = [], extra) {
   setBadge(0);
   setUnreadCount(0);
@@ -418,17 +425,20 @@ function showConnectPage(mode, servers = [], extra) {
   tray?.update({ connected: false, serverLabel: '' });
   const query = { mode, theme: pageThemeFor(themeChoice(), themeCustom()) };
   if (servers.length) query.servers = JSON.stringify(servers);
-  if (extra) query[mode === 'found' ? 'found' : 'changed'] = JSON.stringify(extra);
+  if (extra) query[mode === 'found' ? 'found' : mode === 'blocked' ? 'blocked' : 'changed'] = JSON.stringify(extra);
   foundShownUrl = mode === 'found' ? extra?.url ?? null : null;
   serverUrl = null;
+  certTrust.clear(); // bağlantı sayfasındayken hiçbir sunucu sertifikası kabul edilmez
   onConnectPage = true;
   win.loadFile(path.join(here, 'connect.html'), { query }).catch(() => {});
 }
 
-function openServer(url) {
+// tlsFingerprint: verifyServer'ın imzalı kimliğe bağladığı sertifika parmak izi; sayfa yalnızca bununla açılır.
+function openServer(url, tlsFingerprint) {
   setBadge(0);
   setUnreadCount(0);
   serverUrl = url;
+  certTrust.trust(url, tlsFingerprint);
   onConnectPage = false;
   foundShownUrl = null;
   tray?.update({ connected: true, serverLabel: serverLabelFor(url) });
@@ -481,11 +491,14 @@ async function connectToServer() {
         if (!(onConnectPage && result.url === foundShownUrl)) showConnectPage('manual');
       } else {
         rememberConnection(result.url, result.identity);
-        openServer(result.url);
+        openServer(result.url, result.tlsFingerprint);
       }
     } else if (result.status === 'changed') {
-      const { url, name, fingerprint, legacy } = result;
-      showConnectPage('changed', [], { url, name, fingerprint, legacy });
+      const { url, name, fingerprint } = result;
+      showConnectPage('changed', [], { url, name, fingerprint });
+    } else if (result.status === 'blocked') {
+      const { kind, url, name } = result;
+      showConnectPage('blocked', [], { kind, url, name });
     } else {
       showConnectPage(result.status, result.servers);
     }
@@ -516,7 +529,7 @@ async function retryInBackground() {
       } else if (found === 'open') {
         rememberConnection(result.url, result.identity);
         retried = false;
-        openServer(result.url);
+        openServer(result.url, result.tlsFingerprint);
       }
       // 'skip': aynı bilgi ekranı zaten açık ya da kullanıcı bu adresi geri çevirdi; sayfa olduğu gibi.
     }
@@ -612,7 +625,7 @@ ipcMain.handle('server:submit', async (event, text) => {
   } catch (err) {
     return { error: err.message };
   }
-  // verifyServer'a yalnızca normalizeServerUrl çıktısı (http://host:port) verilir.
+  // verifyServer'a yalnızca normalizeServerUrl çıktısı (https://host:port) verilir.
   const action = connectAction(await verifyServer(url, getPinned(loadConfig(configDir()))));
   if (action.action === 'confirm') {
     // Kimlik değişmiş: bağlanılmaz, hiçbir şey yazılmaz; sayfa onay ekranını gösterir.
@@ -624,7 +637,7 @@ ipcMain.handle('server:submit', async (event, text) => {
   foundDismissedUrl = null;
   rememberConnection(url, action.identity);
   retried = false;
-  openServer(url);
+  openServer(url, action.tlsFingerprint);
   return { ok: true };
 });
 
@@ -644,10 +657,9 @@ ipcMain.handle('server:confirm', async (event, text, shown) => {
   connectGeneration += 1; // kullanıcının kararı: süren arka plan denemeleri sonuçlarını atsın
   autoPickSingle = true;
   foundDismissedUrl = null;
-  // Legacy onayında identity null: eski hatırlanan kimlik silinir.
   rememberConnection(url, action.identity);
   retried = false;
-  openServer(url);
+  openServer(url, action.tlsFingerprint);
   return { ok: true };
 });
 
@@ -788,6 +800,15 @@ ipcMain.on('theme:getSync', (event) => {
   event.returnValue = { theme: themeChoice(), custom: themeCustom() };
 });
 
+// Oturum: (1) sunucu yumuşak tarayıcı engeli için UA'ya IpchatDesktop/<sürüm> eklenir; (2) kendinden imzalı
+// sertifika yalnızca doğrulanan host + parmak iziyle kabul edilir, başka her sertifika reddedilir.
+// Pencere (ve onay ekranı) açılmadan ÖNCE çağrılır.
+function configureSession() {
+  const ses = session.defaultSession;
+  ses.setUserAgent(desktopUserAgent(ses.getUserAgent(), app.getVersion()));
+  ses.setCertificateVerifyProc((request, callback) => certTrust.verifyProc(request, callback));
+}
+
 function start() {
   app.on('second-instance', showWindow);
   app.on('activate', showWindow);
@@ -800,6 +821,7 @@ function start() {
   });
 
   app.whenReady().then(() => {
+    configureSession();
     // Pencere çerçevesi ve sistem iletişim kutuları seçilen temayı izlesin (pencere açılmadan önce;
     // Windows başlık çubuğunda etkisi sistem sürümüne bağlı, gerçek Electron'da denenmedi).
     nativeTheme.themeSource = themeSourceFor(themeChoice(), themeCustom());
