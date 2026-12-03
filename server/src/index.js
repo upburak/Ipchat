@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import http from 'node:http';
+import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +13,8 @@ import { createAdminRouter } from './routes/admin.js';
 import { startDiscovery } from './discovery.js';
 import { dataDir } from './db.js';
 import { loadOrCreateIdentity, IDENTITY_EXIT_CODE } from './identity.js';
+import { loadOrCreateTls } from './tls.js';
+import { browserGuard, engineAllowRequest } from './browser-guard.js';
 import { createIdentityRouter } from './routes/identity.js';
 import { createProfileRouter } from './routes/profile.js';
 import { messagesRouter } from './routes/messages.js';
@@ -34,7 +37,22 @@ try {
   process.exit(IDENTITY_EXIT_CODE);
 }
 
+// Varsayılan HTTPS (kendinden imzalı sertifika, server-data/tls.*). Geliştirme: IPCHAT_TLS=0 düz HTTP.
+// Tarayıcı engeli geliştirmede IPCHAT_ALLOW_BROWSER=1 ile kapanır (tasarım 2026-12-03 §2.1, §2.4).
+const useTls = process.env.IPCHAT_TLS !== '0';
+const allowBrowser = process.env.IPCHAT_ALLOW_BROWSER === '1';
+let tls = null;
+if (useTls) {
+  try {
+    tls = loadOrCreateTls(dataDir);
+  } catch (err) {
+    console.error('Hata: TLS sertifikası hazırlanamadı, sunucu başlatılmıyor: ' + err.message);
+    process.exit(1);
+  }
+}
+
 const app = express();
+app.use(browserGuard({ allowBrowser }));
 app.use(cors());
 app.use(express.json());
 
@@ -42,11 +60,11 @@ app.get('/api/health', (req, res) => res.json({ ok: true, app: 'ipchat' }));
 
 app.use('/uploads', uploadsStatic);
 
-const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: '*' } });
+const server = tls ? https.createServer({ key: tls.key, cert: tls.cert }, app) : http.createServer(app);
+const io = new Server(server, { cors: { origin: '*' }, allowRequest: engineAllowRequest({ allowBrowser }) });
 attachSockets(io);
 
-app.use('/api', createIdentityRouter(identity));
+app.use('/api', createIdentityRouter(identity, { tlsFingerprint: tls?.fingerprint ?? '' }));
 app.use('/api', authRouter);
 app.use('/api', createAdminRouter(io));
 app.use('/api', createProfileRouter(io));
@@ -87,19 +105,20 @@ function lanAddresses() {
 }
 
 server.listen(PORT, '0.0.0.0', () => {
-  startDiscovery(Number(PORT), { fingerprint: identity.fingerprint });
+  startDiscovery(Number(PORT), { fingerprint: identity.fingerprint, tls: Boolean(tls) });
   // Eski dosya teklifleri: açılışta ve her 24 saatte bir (ağ gerekmez).
   startCleanupScheduler(io);
   console.log('');
   console.log('======================================================');
   console.log('  Ipchat sunucusu calisiyor!');
   console.log('');
-  console.log(`  Bu bilgisayarda:      http://localhost:${PORT}`);
+  const scheme = tls ? 'https' : 'http';
+  console.log(`  Bu bilgisayarda:      ${scheme}://localhost:${PORT}`);
   const addrs = lanAddresses();
   if (addrs.length > 0) {
     console.log('  Agdaki diger cihazlar su adresi kullanmali:');
     for (const addr of addrs) {
-      console.log(`      http://${addr}:${PORT}`);
+      console.log(`      ${scheme}://${addr}:${PORT}`);
     }
   } else {
     console.log('  Uyari: LAN IP adresi bulunamadi, ag baglantisini kontrol edin.');

@@ -14,12 +14,14 @@ export function answerQuery(socket, reply, msg, rinfo) {
   }
 }
 
-export function startDiscovery(httpPort, { udpPort = DISCOVERY_PORT, name = os.hostname(), fingerprint } = {}) {
+export function startDiscovery(httpPort, { udpPort = DISCOVERY_PORT, name = os.hostname(), fingerprint, tls = false } = {}) {
   return new Promise((resolve) => {
     const socket = dgram.createSocket({ type: 'udp4', reuseAddr: true });
     // Parmak izi yalnızca verildiyse eklenir; verilmezse yanıt eski biçimiyle aynı kalır.
     const payload = { app: 'ipchat', port: httpPort, name };
     if (fingerprint) payload.fingerprint = fingerprint;
+    // tls: true = sunucu yalnızca HTTPS konuşur; eski (düz HTTP) sunucuların yanıtında bu alan yoktur.
+    if (tls) payload.tls = true;
     const reply = Buffer.from(JSON.stringify(payload));
     let listening = false;
 

@@ -63,3 +63,15 @@ test('answerQuery never throws, even for source port 0 or a failing send', async
   answerQuery(okSocket, reply, Buffer.from('IPCHAT_DISCOVER'), { port: 5, address: '1.2.3.4' });
   assert.equal(sent, 1);
 });
+
+test('tls: true verilirse yanıtta tls alanı vardır; verilmezse yoktur', async () => {
+  const withTls = await startDiscovery(3000, { udpPort: 0, name: 'test-pc', tls: true });
+  const without = await startDiscovery(3000, { udpPort: 0, name: 'test-pc' });
+  try {
+    assert.equal(JSON.parse(await ask(withTls.port, 'IPCHAT_DISCOVER')).tls, true);
+    assert.equal('tls' in JSON.parse(await ask(without.port, 'IPCHAT_DISCOVER')), false);
+  } finally {
+    withTls.close();
+    without.close();
+  }
+});
