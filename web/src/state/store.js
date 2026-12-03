@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { bumpUnread as bumpCount, clearUnread as clearCount } from '../lib/unread.js';
 import { appendUnique, mergeHistory, emptySessionState } from '../lib/messages.js';
 import { mergeGroups } from '../lib/group-admin.js';
+import { applyProfileUpdate } from '../lib/profile.js';
 
 const LS_SERVER_URL = 'ipchat.serverUrl';
 const LS_DEVICE_TOKEN = 'ipchat.deviceToken';
@@ -15,11 +16,12 @@ export const useStore = create((set, get) => ({
   token: '',
   notice: '',
   pendingCount: 0,
-  currentUser: null, // { id, username }
+  currentUser: null, // { id, username, isAdmin, displayName, title, avatarUrl }
   uploadInFlight: null, // { id, token, userId }: sohbet penceresi kapansa da suren dosya yuklemesi
 
   contacts: [], // [{id, username, online}]
   groups: [], // [{id, name, members}]
+  people: [], // [{id, username, displayName, title, avatarUrl, deleted}]: kapali/silinmis gondericiler
   presence: {}, // { [userId]: boolean }
 
   activeConversation: null, // { type: 'user'|'group', id, name }
@@ -35,9 +37,20 @@ export const useStore = create((set, get) => ({
     set({ serverUrl: url });
   },
 
-  setSession: ({ userId, username, isAdmin, token }) => {
+  setSession: ({ userId, username, isAdmin, token, displayName, title, avatarUrl }) => {
     // Yeni oturum bos baslar: onceki oturumdan gec gelen gecmis/grup yaniti burada kalmasin.
-    set({ ...emptySessionState(), currentUser: { id: userId, username, isAdmin: Boolean(isAdmin) }, token });
+    set({
+      ...emptySessionState(),
+      currentUser: {
+        id: userId,
+        username,
+        isAdmin: Boolean(isAdmin),
+        displayName: displayName ?? null,
+        title: title ?? null,
+        avatarUrl: avatarUrl ?? null,
+      },
+      token,
+    });
   },
 
   setAuthPending: ({ token }) => {
@@ -64,6 +77,11 @@ export const useStore = create((set, get) => ({
   setPendingCount: (pendingCount) => set({ pendingCount }),
   clearPresence: () => set({ presence: {} }),
   setGroups: (groups) => set({ groups }),
+  setPeople: (people) => set({ people: Array.isArray(people) ? people : [] }),
+
+  // 'profile:updated' olayi ya da kendi profil yanitim: kisi listesi, grup uyeleri, people, kendi
+  // profilim ve acik sohbet basligi yerinde guncellenir (saf mantik: lib/profile.js).
+  applyProfile: (payload) => set((state) => applyProfileUpdate(state, payload)),
 
   setPresence: (userId, online) =>
     set((state) => ({

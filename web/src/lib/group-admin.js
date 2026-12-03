@@ -1,6 +1,7 @@
 // Grup ayarlari penceresi (tasarim 2026-12-02 §4) icin saf yardimcilar. Hicbiri firlatmaz.
 // Yetki gosterimi kolaylik icindir; asil denetim sunucudadir (§5).
 import { normalizeQuery } from './forward.js';
+import { displayNameOf, titleOf } from './profile.js';
 
 export const GROUP_NAME_MAX = 60;
 export const ACK_TIMEOUT_MS = 10000;
@@ -46,7 +47,7 @@ export function addCandidates(contacts, members, query, selfId) {
     if (typeof c.username !== 'string' || !c.username.trim()) continue;
     if (c.status !== undefined && c.status !== 'active') continue;
     if (c.id === selfId || memberIds.has(c.id)) continue;
-    if (q && !normalizeQuery(c.username).includes(q)) continue;
+    if (q && ![displayNameOf(c), c.username, titleOf(c)].some((t) => normalizeQuery(t).includes(q))) continue;
     out.push(c);
   }
   return out;
@@ -54,7 +55,7 @@ export function addCandidates(contacts, members, query, selfId) {
 
 export function summarizeAdded(added) {
   const names = (Array.isArray(added) ? added : [])
-    .map((u) => (u && typeof u.username === 'string' ? u.username : ''))
+    .map((u) => (u && typeof u.username === 'string' ? displayNameOf(u) : ''))
     .filter(Boolean);
   if (names.length === 0) return 'Seçilen kişiler zaten grupta';
   return `${names.join(', ')} eklendi`;
@@ -66,7 +67,14 @@ export function memberRows(group, currentUser) {
   const selfId = currentUser?.id;
   return list
     .filter((m) => m && typeof m === 'object' && Number.isInteger(m.id) && typeof m.username === 'string')
-    .map((m) => ({ id: m.id, name: m.username, creator: m.id === group.created_by, self: m.id === selfId }))
+    .map((m) => ({
+      id: m.id,
+      name: displayNameOf(m),
+      title: titleOf(m),
+      person: m,
+      creator: m.id === group.created_by,
+      self: m.id === selfId,
+    }))
     .sort((a, b) => (a.creator !== b.creator ? (a.creator ? -1 : 1) : a.name.localeCompare(b.name, 'tr')));
 }
 

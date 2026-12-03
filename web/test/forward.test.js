@@ -130,3 +130,22 @@ test('canForward: yalnizca sunucunun BUGUNKU yukleme bicimi (sunucu baskasini re
     assert.equal(canForward(bad), false, String(bad));
   }
 });
+
+test('buildRecipients: gorunen ad kullanilir; giris adi ve unvanla da bulunur', () => {
+  const list = buildRecipients(
+    [
+      { id: 2, username: 'ali', displayName: 'Ali Veli', title: 'Müdür' },
+      { id: 3, username: 'zeynep', displayName: null },
+    ],
+    [],
+    1,
+    '',
+  );
+  assert.deepEqual(list, [
+    { key: 'user:2', type: 'user', id: 2, name: 'Ali Veli' },
+    { key: 'user:3', type: 'user', id: 3, name: 'zeynep' },
+  ]);
+  assert.deepEqual(buildRecipients([{ id: 2, username: 'ali', displayName: 'Ali Veli' }], [], 1, 'ali veli').map((r) => r.key), ['user:2']);
+  assert.deepEqual(buildRecipients([{ id: 2, username: 'ali22', displayName: 'Ali Veli' }], [], 1, 'ali22').map((r) => r.key), ['user:2']);
+  assert.deepEqual(buildRecipients([{ id: 2, username: 'ali', displayName: 'Ali', title: 'Müdür' }], [], 1, 'müd').map((r) => r.key), ['user:2']);
+});

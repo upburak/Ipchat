@@ -2,7 +2,8 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store.js';
 import { api } from '../lib/api.js';
 import { getSocket } from '../lib/socket.js';
-import { initial, avatarColor } from '../lib/avatar.js';
+import Avatar from './Avatar.jsx';
+import { displayNameOf, senderLabel, titleOf } from '../lib/profile.js';
 import { messageTime, dayKey, dayLabel } from '../lib/format.js';
 import {
   checkFile,
@@ -86,7 +87,7 @@ function downloadHref(serverUrl, m) {
 function recipientName(conversationKeyValue, contacts, groups) {
   const [type, rawId] = String(conversationKeyValue || '').split(':');
   const id = Number(rawId);
-  if (type === 'user') return contacts.find((c) => c.id === id)?.username || '';
+  if (type === 'user') return displayNameOf(contacts.find((c) => c.id === id)) || '';
   if (type === 'group') return groups.find((g) => g.id === id)?.name || '';
   return '';
 }
@@ -94,9 +95,11 @@ function recipientName(conversationKeyValue, contacts, groups) {
 // dragActive: pencerede dosya surukleniyor (ChatApp sayar); dropHandlerRef: birakilan dosyalar
 // buradan ayni siraya (handleFiles) girer.
 export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) {
-  const { activeConversation, messages, setMessages, markConversationRead, conversationKey, currentUser, serverUrl, contacts, groups, token, uploadInFlight, composerFocusRequest } = useStore();
+  const { activeConversation, messages, setMessages, markConversationRead, conversationKey, currentUser, serverUrl, contacts, groups, people, token, uploadInFlight, composerFocusRequest } = useStore();
   const key = conversationKey(activeConversation);
   const list = messages[key] || [];
+  const headerPerson = activeConversation.type === 'user' ? contacts.find((c) => c.id === activeConversation.id) : null;
+  const headerTitle = titleOf(headerPerson);
   const [text, setText] = useState('');
   const [upload, setUpload] = useState(null); // { id, key, name, size, kind, label, pct, url, position, total, multi }
   const [notices, setNotices] = useState([]); // [{ id, type: 'error' | 'info', text }]
@@ -559,11 +562,20 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   return (
     <div className="chat-window">
       <div className="chat-header">
-        <span className="avatar small" style={{ background: avatarColor(activeConversation.name) }}>
-          {activeConversation.type === 'group' ? '#' : initial(activeConversation.name)}
-        </span>
-        <span className="chat-title" title={activeConversation.name}>
-          {activeConversation.name}
+        {activeConversation.type === 'group' ? (
+          <Avatar group name={activeConversation.name} size="small" />
+        ) : (
+          <Avatar person={headerPerson || { username: activeConversation.name }} size="small" />
+        )}
+        <span className="chat-heading">
+          <span className="chat-title" title={activeConversation.name}>
+            {activeConversation.name}
+          </span>
+          {headerTitle && (
+            <span className="chat-subtitle" title={headerTitle}>
+              {headerTitle}
+            </span>
+          )}
         </span>
         <button
           ref={searchBtnRef}
@@ -606,7 +618,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
           conversation={activeConversation}
           conversationKey={key}
           selfId={currentUser.id}
-          senderName={(id) => contacts.find((c) => c.id === id)?.username || (activeConversation.type === 'user' ? activeConversation.name : 'Üye')}
+          senderName={(id) => senderLabel(id, contacts, people) || (activeConversation.type === 'user' ? activeConversation.name : 'Üye')}
           onPick={goToMessage}
           onClose={closeSearch}
         />
@@ -628,7 +640,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
           const own = m.sender_id === currentUser.id;
           const senderName =
             activeConversation.type === 'group' && !own
-              ? contacts.find((c) => c.id === m.sender_id)?.username
+              ? senderLabel(m.sender_id, contacts, people)
               : '';
           const time = messageTime(m.created_at);
           // Grup bilgi satiri: ortali, soluk tek satir; balon, saat, Ilet, gonderen yok.

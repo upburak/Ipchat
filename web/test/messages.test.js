@@ -69,3 +69,9 @@ test('sameSession: ilk liste/sayac yanitlari yalnizca istegi baslatan oturuma uy
   assert.equal(sameSession(a, { token: 'tB', userId: 2 }), false); // B girdi
   assert.equal(sameSession(undefined, a), false);
 });
+
+test('emptySessionState: people (kapali/silinmis gonderenler) bos baslar', () => {
+  const s = emptySessionState();
+  assert.deepEqual(s.people, []);
+  assert.notEqual(emptySessionState().people, s.people);
+});

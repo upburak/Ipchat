@@ -97,11 +97,14 @@ test('memberRows: kurucu ve sen isaretli, kurucu once, sonra ada gore', () => {
     { created_by: 2, members: [{ id: 3, username: 'zeki' }, { id: 1, username: 'burki' }, { id: 2, username: 'Ali' }, null] },
     me,
   );
-  assert.deepEqual(rows, [
-    { id: 2, name: 'Ali', creator: true, self: false },
-    { id: 1, name: 'burki', creator: false, self: true },
-    { id: 3, name: 'zeki', creator: false, self: false },
-  ]);
+  assert.deepEqual(
+    rows.map(({ person, ...r }) => r),
+    [
+      { id: 2, name: 'Ali', title: '', creator: true, self: false },
+      { id: 1, name: 'burki', title: '', creator: false, self: true },
+      { id: 3, name: 'zeki', title: '', creator: false, self: false },
+    ],
+  );
   assert.deepEqual(memberRows(null, me), []);
   assert.deepEqual(memberRows({ members: 'x' }, me), []);
 });
@@ -198,4 +201,34 @@ test('mergeGroups: gelenler guncellenir/eklenir, listede olmayanlar korunur', ()
   ]);
   assert.deepEqual(mergeGroups(existing, null), existing);
   assert.deepEqual(mergeGroups(null, [{ id: 'x' }, { id: 4, name: 'A' }]), [{ id: 4, name: 'A' }]);
+});
+
+test('profil: addCandidates gorunen ad ve giris adiyla arar', () => {
+  const list = [
+    { id: 2, username: 'ali22', displayName: 'Veli Bey' },
+    { id: 3, username: 'zeynep', displayName: null },
+  ];
+  assert.deepEqual(addCandidates(list, [], 'veli', 1).map((c) => c.id), [2]);
+  assert.deepEqual(addCandidates(list, [], 'ali22', 1).map((c) => c.id), [2]);
+  assert.deepEqual(addCandidates(list, [], 'zey', 1).map((c) => c.id), [3]);
+});
+
+test('profil: summarizeAdded gorunen adlari yazar', () => {
+  assert.equal(summarizeAdded([{ username: 'ali22', displayName: 'Veli Bey' }, { username: 'zeynep' }]), 'Veli Bey, zeynep eklendi');
+});
+
+test('profil: memberRows gorunen ad, unvan ve kisiyi tasir; silinmis uye adi sabit', () => {
+  const group = {
+    created_by: 1,
+    members: [
+      { id: 2, username: 'ali22', displayName: 'Veli Bey', title: 'Şef', avatarUrl: null },
+      { id: 1, username: 'burki' },
+    ],
+  };
+  const rows = memberRows(group, { id: 1 });
+  assert.equal(rows[0].name, 'burki');
+  assert.equal(rows[1].name, 'Veli Bey');
+  assert.equal(rows[1].title, 'Şef');
+  assert.equal(rows[1].person.username, 'ali22');
+  assert.equal(rows[0].title, '');
 });

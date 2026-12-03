@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { useStore } from '../state/store.js';
 import { getSocket } from '../lib/socket.js';
 import { useDialogFocus } from './useDialogFocus.js';
-import { initial, avatarColor } from '../lib/avatar.js';
+import Avatar from './Avatar.jsx';
+import { displayNameOf } from '../lib/profile.js';
 import {
   addCandidates,
   canManageGroup,
@@ -178,10 +179,11 @@ export default function GroupSettingsDialog({ groupId, fallbackName, returnFocus
           <ul className="group-members">
             {rows.map((r) => (
               <li key={r.id} className="group-member">
-                <span className="avatar small" style={{ background: avatarColor(r.name) }} aria-hidden="true">
-                  {initial(r.name)}
+                <Avatar person={r.person} size="small" />
+                <span className="group-member-text">
+                  <span className="group-member-name">{r.name}</span>
+                  {r.title && <span className="group-member-title">{r.title}</span>}
                 </span>
-                <span className="group-member-name">{r.name}</span>
                 {r.creator && <span className="group-tag">kurucu</span>}
                 {r.self && <span className="group-tag">sen</span>}
               </li>
@@ -209,7 +211,7 @@ export default function GroupSettingsDialog({ groupId, fallbackName, returnFocus
               {candidates.map((c) => (
                 <label key={c.id} className="group-candidate">
                   <input type="checkbox" checked={selected.includes(c.id)} onChange={() => toggle(c.id)} />
-                  <span className="group-member-name">{c.username}</span>
+                  <span className="group-member-name">{displayNameOf(c)}</span>
                 </label>
               ))}
               {candidates.length === 0 && (

@@ -50,6 +50,7 @@ export function emptySessionState() {
     pendingCount: 0,
     contacts: [],
     groups: [],
+    people: [], // kapali/silinmis hesaplar (eski mesajlarin gonderen adi icin)
     presence: {},
     messages: {},
     unread: {},

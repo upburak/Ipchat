@@ -2,6 +2,7 @@
 // bos/guvenli bir sonuca doner.
 import { shortName } from './upload-queue.js';
 import { isCurrentUploadUrl } from './files.js';
+import { displayNameOf, titleOf } from './profile.js';
 
 const FALLBACK_ERROR = 'İletme başarısız';
 
@@ -30,17 +31,18 @@ export function buildRecipients(contacts, groups, selfId, query) {
   const self = selfId === null || selfId === undefined ? null : String(selfId);
   const seen = new Set();
   const out = [];
-  const add = (type, id, name) => {
+  // extra: aramada ek anahtarlar (kisi icin giris adi ve unvan); gorunen ad listede yazilan addir.
+  const add = (type, id, name, extra = []) => {
     if (!validId(id) || typeof name !== 'string' || !name.trim()) return;
     if (type === 'user' && self !== null && String(id) === self) return;
     const key = `${type}:${id}`;
     if (seen.has(key)) return;
-    if (q && !normalizeQuery(name).includes(q)) return;
+    if (q && ![name, ...extra].some((t) => normalizeQuery(t).includes(q))) return;
     seen.add(key);
     out.push({ key, type, id, name });
   };
   for (const c of Array.isArray(contacts) ? contacts : []) {
-    if (c && typeof c === 'object') add('user', c.id, c.username);
+    if (c && typeof c === 'object') add('user', c.id, displayNameOf(c), [c.username, titleOf(c)]);
   }
   for (const g of Array.isArray(groups) ? groups : []) {
     if (g && typeof g === 'object') add('group', g.id, g.name);

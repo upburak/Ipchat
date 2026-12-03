@@ -654,6 +654,31 @@ input[type='checkbox'] {
   white-space: nowrap;
 }
 
+/* Kendi avatarim + adim: tiklayinca Profilim penceresi */
+.self-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  margin: -4px 0 -4px -6px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+
+.self-btn:hover {
+  background: var(--hover);
+}
+
+.self-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
 .sidebar-actions {
   display: flex;
   flex: none;
@@ -840,6 +865,27 @@ input[type='checkbox'] {
   font-weight: 600;
 }
 
+/* Kisi satiri: ad ve (varsa) unvan alt alta; unvan soluk ikinci satir */
+.contact-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.contact-text .contact-name {
+  flex: none;
+}
+
+.contact-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
 .unread-dot {
   flex: none;
   width: 8px;
@@ -877,6 +923,33 @@ input[type='checkbox'] {
   width: 28px;
   height: 28px;
   font-size: 0.8rem;
+}
+
+.avatar.large {
+  width: 88px;
+  height: 88px;
+  font-size: 2rem;
+}
+
+/* Yuklenmis resim: daire icinde, kirpilarak; yuklenirken zemin yuzey rengi */
+.avatar.has-image {
+  background: var(--surface-raised);
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Silinmis kullanici: renkli harf yerine soluk '?' (yazi/zemin cifti muted/surface-raised olculur) */
+.avatar.deleted {
+  box-sizing: border-box;
+  background: var(--surface-raised);
+  color: var(--muted);
+  border: 1px dashed var(--border);
 }
 
 .avatar .status-dot {
@@ -1685,10 +1758,22 @@ input[type='checkbox'] {
   gap: 8px;
 }
 
+.admin-sub {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+/* Profil, durum eylemleri ve Sil sigmazsa alta sarar (satir yuksekligi eylem sayisina gore degisebilir) */
 .admin-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
-  flex-shrink: 0;
+  max-width: 60%;
 }
 
 .admin-row-error {
@@ -1996,6 +2081,21 @@ input[type='checkbox'] {
 
 /* Grup yonetimi (tasarim 2026-12-02 §4): basliktaki ayarlar dugmesi, ayarlar penceresi,
    bilgi satiri. Renkler yalnizca belirtec; ikisi de Koyu ve Acik temada olculdu. */
+.chat-heading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
 .chat-title {
   min-width: 0;
   overflow: hidden;
@@ -2090,6 +2190,55 @@ input[type='checkbox'] {
   overflow-wrap: anywhere;
 }
 
+.profile-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  width: min(380px, 100%);
+  max-height: calc(100vh - 32px);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.profile-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.profile-avatar-actions {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.profile-avatar-actions .group-note {
+  flex-basis: 100%;
+}
+
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.modal.profile-dialog .field input {
+  padding: 9px 12px;
+  font-size: 0.95rem;
+}
+
+.profile-login-name {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 .group-note {
   margin: 0;
   font-size: 0.8rem;
@@ -2146,6 +2295,25 @@ input[type='checkbox'] {
 
 .group-candidate:hover {
   background: var(--hover);
+}
+
+.group-member-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.group-member-text .group-member-name {
+  flex: none;
+}
+
+.group-member-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 
 .group-member-name {

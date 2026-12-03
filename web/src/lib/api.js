@@ -34,6 +34,19 @@ export const api = {
   adminAction: (id, action) => request(`/api/admin/users/${id}/${action}`, { method: 'POST', auth: true }),
 
   listUsers: () => request('/api/users', { auth: true }),
+  // Kapali/silinmis hesaplar dahil hafif liste (eski mesajlarin gonderen adi icin; sunucu 0.6.8+).
+  listPeople: () => request('/api/people', { auth: true }),
+
+  // Profil (sunucu 0.6.8+): yanit { id, username, displayName, title, avatarUrl }.
+  updateProfile: (body) => request('/api/profile', { method: 'PATCH', body, auth: true }),
+  uploadAvatar: (blob) => {
+    const form = new FormData();
+    form.append('file', blob, 'avatar.jpg');
+    return request('/api/profile/avatar', { method: 'POST', body: form, auth: true, isForm: true });
+  },
+  removeAvatar: () => request('/api/profile/avatar', { method: 'DELETE', auth: true }),
+  adminUpdateProfile: (id, body) => request(`/api/admin/users/${id}/profile`, { method: 'PATCH', body, auth: true }),
+  adminRemoveAvatar: (id) => request(`/api/admin/users/${id}/avatar`, { method: 'DELETE', auth: true }),
   listGroups: () => request('/api/groups', { auth: true }),
   listUnread: () => request('/api/unread', { auth: true }),
   markRead: (type, id) => request('/api/read', { method: 'POST', body: { type, id }, auth: true }),

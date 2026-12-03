@@ -6,6 +6,9 @@ import ContactList from '../components/ContactList.jsx';
 import ChatWindow from '../components/ChatWindow.jsx';
 import AdminPanel from '../components/AdminPanel.jsx';
 import ThemeMenu from '../components/ThemeMenu.jsx';
+import Avatar from '../components/Avatar.jsx';
+import ProfileDialog from '../components/ProfileDialog.jsx';
+import { displayNameOf, senderLabel } from '../lib/profile.js';
 import {
   conversationKeyOf,
   totalUnread,
@@ -31,6 +34,7 @@ export default function ChatApp() {
     currentUser,
     setContacts,
     setGroups,
+    setPeople,
     setPresence,
     clearPresence,
     pendingCount,
@@ -42,6 +46,7 @@ export default function ChatApp() {
   } = useStore();
 
   const [showAdmin, setShowAdmin] = useState(false);
+  const [profileDialog, setProfileDialog] = useState(null); // { trigger }: Profilim penceresi
   const [dragActive, setDragActive] = useState(false);
   const [appNotices, setAppNotices] = useState([]); // sohbet penceresi yokken bilgi satiri
   const lastNotifiedAt = useRef({});
@@ -162,8 +167,9 @@ export default function ChatApp() {
       if (shouldNotify({ message, myId, activeKey, focused: document.hasFocus() })) {
         const now = Date.now();
         if (!shouldCoalesce(lastNotifiedAt.current[key], now)) {
-          const sender = state.contacts.find((c) => c.id === message.sender_id);
-          window.ipchat?.notify?.(notificationFor(message, sender?.username || 'Ipchat', myId));
+          // Gorunen ad (profil); kisi listesinde yoksa people'dan, o da yoksa 'Ipchat'.
+          const senderName = senderLabel(message.sender_id, state.contacts, state.people, 'Ipchat');
+          window.ipchat?.notify?.(notificationFor(message, senderName, myId));
           lastNotifiedAt.current[key] = now;
         }
         state.bumpUnread(key);
@@ -190,6 +196,12 @@ export default function ChatApp() {
           if (stillSame()) useStore.getState().mergeGroupList(fetched);
         })
         .catch(() => {});
+      api
+        .listPeople()
+        .then((fetched) => {
+          if (stillSame()) useStore.getState().setPeople(fetched);
+        })
+        .catch(() => {});
       const active = useStore.getState().activeConversation;
       if (active) {
         const key = useStore.getState().conversationKey(active);
@@ -204,6 +216,9 @@ export default function ChatApp() {
           .catch(() => {});
       }
     });
+    // Profil degisti (ad, unvan, resim) ya da hesap silindi: listeler, grup uyeleri, kendi profilim
+    // ve acik sohbet yerinde guncellenir (eski sunucu bu olayi yollamaz; kisi listesi yine de 3 sn'de tazelenir).
+    socket.on('profile:updated', (payload) => useStore.getState().applyProfile(payload));
     socket.on('group:created', (group) => upsertGroup(group));
     // Ad degisti ya da uye eklendi: kenar cubugu ve acik sohbet basligi hemen guncellenir.
     socket.on('group:updated', (payload) => {
@@ -223,6 +238,13 @@ export default function ChatApp() {
         if (live()) setGroups(groups);
       })
       .catch(() => {});
+    // Kapali/silinmis hesaplar: eski mesajlarin gonderen adi ("Silinmis kullanici") buradan cozulur.
+    api
+      .listPeople()
+      .then((people) => {
+        if (live()) setPeople(people);
+      })
+      .catch(() => {});
 
     const stopContacts = startPoller(async (isStopped) => {
       const users = await api.listUsers();
@@ -238,7 +260,7 @@ export default function ChatApp() {
     const stopOpenConversation = window.ipchat?.onOpenConversation?.(({ type, id }) => {
       const { contacts, groups } = useStore.getState();
       const found = type === 'group' ? groups.find((g) => g.id === id) : contacts.find((c) => c.id === id);
-      const name = (type === 'group' ? found?.name : found?.username) || 'Sohbet';
+      const name = (type === 'group' ? found?.name : displayNameOf(found)) || 'Sohbet';
       useStore.getState().setActiveConversation({ type, id, name });
       useStore.getState().requestComposerFocus(); // imlec yazi kutusuna (kullanici istegi, 2 Aralik)
       setShowAdmin(false); // bildirime tiklamak Hesaplar'i kapatir (tasarim §7.9)
@@ -278,7 +300,16 @@ export default function ChatApp() {
     <div className="chat-app">
       <aside className="sidebar">
         <div className="sidebar-header">
-          <strong title={currentUser?.username}>{currentUser?.username}</strong>
+          <button
+            type="button"
+            className="self-btn"
+            aria-label={`Profilim: ${displayNameOf(currentUser)}`}
+            title={`Profilim (giriş adın: ${currentUser?.username})`}
+            onClick={(e) => setProfileDialog({ trigger: e.currentTarget })}
+          >
+            <Avatar person={currentUser} size="small" />
+            <strong>{displayNameOf(currentUser)}</strong>
+          </button>
           <span className="sidebar-actions">
             {currentUser?.isAdmin && (
               <button className="link" onClick={() => setShowAdmin(!showAdmin)}>
@@ -308,6 +339,20 @@ export default function ChatApp() {
           </div>
         ))}
       </main>
+      {profileDialog && currentUser && (
+        <ProfileDialog
+          mode="self"
+          person={{
+            id: currentUser.id,
+            username: currentUser.username,
+            displayName: currentUser.displayName,
+            title: currentUser.title,
+            avatarUrl: currentUser.avatarUrl,
+          }}
+          returnFocusTo={profileDialog.trigger}
+          onClose={() => setProfileDialog(null)}
+        />
+      )}
     </div>
   );
 }

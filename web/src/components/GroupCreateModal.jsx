@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { displayNameOf } from '../lib/profile.js';
 import { useStore } from '../state/store.js';
 import { getSocket } from '../lib/socket.js';
 
@@ -36,7 +37,7 @@ export default function GroupCreateModal({ onClose }) {
             {contacts.map((c) => (
               <label key={c.id} className="member-item">
                 <input type="checkbox" checked={selected.includes(c.id)} onChange={() => toggle(c.id)} />
-                {c.username}
+                {displayNameOf(c)}
               </label>
             ))}
           </div>

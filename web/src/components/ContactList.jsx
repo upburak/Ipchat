@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useStore } from '../state/store.js';
 import GroupCreateModal from './GroupCreateModal.jsx';
-import { initial, avatarColor } from '../lib/avatar.js';
+import Avatar from './Avatar.jsx';
 import { matchesSearch } from '../lib/format.js';
+import { displayNameOf, matchesPerson, titleOf } from '../lib/profile.js';
 
 // onPick: kisiye/gruba tiklaninca (zaten acik olana da) cagrilir; ChatApp Hesaplar'i kapatir.
 // Tiklama ayrica yazi kutusuna odak ister (ChatWindow isler; pencere acikken ya da yukleme surerken degil).
@@ -10,7 +11,7 @@ export default function ContactList({ onPick } = {}) {
   const { contacts, groups, activeConversation, setActiveConversation, requestComposerFocus, unread } = useStore();
   const [showGroupModal, setShowGroupModal] = useState(false);
   const [query, setQuery] = useState('');
-  const shownContacts = contacts.filter((c) => matchesSearch(c.username, query));
+  const shownContacts = contacts.filter((c) => matchesPerson(c, query));
   const shownGroups = groups.filter((g) => matchesSearch(g.name, query));
   const noMatch = shownContacts.length === 0 && shownGroups.length === 0 && query.trim() !== '';
 
@@ -35,21 +36,23 @@ export default function ContactList({ onPick } = {}) {
             key={c.id}
             className={`contact-item ${activeConversation?.type === 'user' && activeConversation.id === c.id ? 'active' : ''} ${unread[`user:${c.id}`] > 0 ? 'unread' : ''}`}
             onClick={() => {
-              setActiveConversation({ type: 'user', id: c.id, name: c.username });
+              setActiveConversation({ type: 'user', id: c.id, name: displayNameOf(c) });
               requestComposerFocus(); // imlec yazi kutusuna (zaten acik olana tiklayinca da)
               onPick?.();
             }}
           >
-            <span className="avatar" style={{ background: avatarColor(c.username) }}>
-              {initial(c.username)}
+            <Avatar person={c}>
               <span
                 className={`status-dot ${c.online ? 'online' : 'offline'}`}
                 role="img"
                 aria-label={c.online ? 'Çevrimiçi' : 'Çevrimdışı'}
                 title={c.online ? 'Çevrimiçi' : 'Çevrimdışı'}
               />
+            </Avatar>
+            <span className="contact-text">
+              <span className="contact-name">{displayNameOf(c)}</span>
+              {titleOf(c) && <span className="contact-title">{titleOf(c)}</span>}
             </span>
-            <span className="contact-name">{c.username}</span>
             {unread[`user:${c.id}`] > 0 && <span className="unread-dot" />}
           </button>
         ))}
@@ -72,9 +75,7 @@ export default function ContactList({ onPick } = {}) {
               onPick?.();
             }}
           >
-            <span className="avatar" style={{ background: avatarColor(g.name) }}>
-              #
-            </span>
+            <Avatar group name={g.name} />
             <span className="contact-name">{g.name}</span>
             {unread[`group:${g.id}`] > 0 && <span className="unread-dot" />}
           </button>
