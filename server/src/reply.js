@@ -47,17 +47,18 @@ export function findReplyTarget(senderId, recipientType, recipientId, replyToId)
   return visibleTo(senderId, probe, orig) ? orig : null;
 }
 
-export function previewFor(row, viewerId) {
-  if (!row || row.reply_to_id === null || row.reply_to_id === undefined) return row;
-  const orig = db
+function readOriginal(replyToId) {
+  return db
     .prepare(
       `SELECT m.*, u.username AS u_name, u.display_name AS u_display, u.status AS u_status
        FROM messages m JOIN users u ON u.id = m.sender_id WHERE m.id = ?`
     )
-    .get(row.reply_to_id);
-  if (!orig || !visibleTo(viewerId, row, orig)) {
-    return { ...row, reply: { id: row.reply_to_id, unavailable: true } };
-  }
+    .get(replyToId);
+}
+
+const hiddenReply = (row) => ({ ...row, reply: { id: row.reply_to_id, unavailable: true } });
+
+function visibleReply(row, orig) {
   const senderName = orig.u_status === 'deleted' ? DELETED_NAME : orig.u_display || orig.u_name;
   return {
     ...row,
@@ -71,6 +72,27 @@ export function previewFor(row, viewerId) {
       unavailable: false,
     },
   };
+}
+
+export function previewFor(row, viewerId) {
+  if (!row || row.reply_to_id === null || row.reply_to_id === undefined) return row;
+  const orig = readOriginal(row.reply_to_id);
+  if (!orig || !visibleTo(viewerId, row, orig)) return hiddenReply(row);
+  return visibleReply(row, orig);
+}
+
+// Yanıtlı GRUP mesajı için tüm üyelerin önizlemesi: asıl mesaj ve üyelik sınırları birer sorguyla okunur,
+// önizleme görenler için bir kez hesaplanır. Sonuç: Map<userId, satır>. Kural previewFor ile aynıdır
+// (aynı grup, kind='message', id > joined_message_id); görmeyen yalnızca { id, unavailable: true } alır.
+export function groupPreviews(row) {
+  const out = new Map();
+  const members = db.prepare('SELECT user_id, joined_message_id FROM group_members WHERE group_id = ?').all(row.recipient_id);
+  const orig = readOriginal(row.reply_to_id);
+  const ok = !!orig && orig.kind === 'message' && orig.recipient_type === 'group' && orig.recipient_id === row.recipient_id;
+  const shown = ok ? visibleReply(row, orig) : null;
+  const hidden = hiddenReply(row);
+  for (const m of members) out.set(m.user_id, ok && orig.id > m.joined_message_id ? shown : hidden);
+  return out;
 }
 
 export function attachReplies(rows, viewerId) {

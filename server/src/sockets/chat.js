@@ -1,7 +1,7 @@
 import { db } from '../db.js';
 import { isUploadUrl, uploadFileSize } from '../uploads.js';
 import { isCleanedFile } from '../cleanup.js';
-import { parseReplyToId, findReplyTarget, previewFor, REPLY_NOT_FOUND } from '../reply.js';
+import { parseReplyToId, findReplyTarget, previewFor, groupPreviews, REPLY_NOT_FOUND } from '../reply.js';
 
 export function registerChatHandlers(io, socket) {
   socket.on('message:send', (payload, ack) => {
@@ -61,8 +61,7 @@ export function registerChatHandlers(io, socket) {
       io.to(`user:${rid}`).emit('message:new', previewFor(message, rid));
       io.to(`user:${socket.userId}`).emit('message:new', previewFor(message, socket.userId));
     } else if (message.reply_to_id !== null) {
-      const members = db.prepare('SELECT user_id FROM group_members WHERE group_id = ?').all(rid);
-      for (const { user_id } of members) io.to(`user:${user_id}`).emit('message:new', previewFor(message, user_id));
+      for (const [userId, view] of groupPreviews(message)) io.to(`user:${userId}`).emit('message:new', view);
     } else {
       io.to(`group:${rid}`).emit('message:new', message);
     }

@@ -27,7 +27,15 @@ after(() => {
   server.close();
 });
 
-const emit = (s, ev, payload) => new Promise((res) => s.emit(ev, payload, res));
+// Ack gelmezse test asılı kalmasın: 3 sn sonra hata ile başarısız olur.
+const emit = (s, ev, payload) =>
+  new Promise((res, rej) => {
+    const t = setTimeout(() => rej(new Error(`${ev}: ack gelmedi (3 sn)`)), 3000);
+    s.emit(ev, payload, (r) => {
+      clearTimeout(t);
+      res(r);
+    });
+  });
 async function open(token) {
   const s = connect(base, { auth: { token }, transports: ['websocket'] });
   clients.push(s);
@@ -239,4 +247,65 @@ test('grup: aynı kullanıcının iki soketi de tek yayın alır', async () => {
   const r = await emit(sv, 'message:send', { recipientType: 'group', recipientId: group.id, body: 'çift', replyToId: old.id });
   await tick();
   assert.equal(sc2.seen.filter((m) => m.id === r.message.id).length, 1);
+});
+
+// ---- Başka grup / system satırı yalıtımı (reply.js visibleTo mutasyon boşlukları) ----
+test('grup: iki grubun ortak üyesi A grubunda B grubunun mesajına yanıt veremez', async () => {
+  const sa = await open(ali.token);
+  const sv = await open(veli.token);
+  const ga = (await emit(sa, 'group:create', { name: 'A', memberUserIds: [veli.userId] })).group;
+  const gb = (await emit(sa, 'group:create', { name: 'B', memberUserIds: [veli.userId] })).group;
+  const inB = (await emit(sa, 'message:send', { recipientType: 'group', recipientId: gb.id, body: 'B grubu içeriği' })).message;
+  const before = db.prepare('SELECT COUNT(*) AS n FROM messages').get().n;
+  const r = await emit(sv, 'message:send', { recipientType: 'group', recipientId: ga.id, body: 'x', replyToId: inB.id });
+  assert.equal(r.error, 'Yanıtlanan mesaj bulunamadı');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM messages').get().n, before);
+});
+
+test('grup: yalnızca A üyesi olan, B grubunun mesajına A grubunda yanıt veremez', async () => {
+  const sa = await open(ali.token);
+  const sc = await open(can.token);
+  const ga = (await emit(sa, 'group:create', { name: 'A', memberUserIds: [can.userId] })).group;
+  const gb = (await emit(sa, 'group:create', { name: 'B', memberUserIds: [veli.userId] })).group;
+  const inB = (await emit(sa, 'message:send', { recipientType: 'group', recipientId: gb.id, body: 'B grubu içeriği' })).message;
+  const r = await emit(sc, 'message:send', { recipientType: 'group', recipientId: ga.id, body: 'x', replyToId: inB.id });
+  assert.equal(r.error, 'Yanıtlanan mesaj bulunamadı');
+});
+
+test('grup: aynı grupta system satırına yanıt verilemez', async () => {
+  const sa = await open(ali.token);
+  const sv = await open(veli.token);
+  const g = (await emit(sa, 'group:create', { name: 'g', memberUserIds: [veli.userId] })).group;
+  const sys = db.prepare("INSERT INTO messages (sender_id, recipient_type, recipient_id, body, kind) VALUES (?, 'group', ?, 'bilgi', 'system')").run(ali.userId, g.id);
+  const r = await emit(sv, 'message:send', { recipientType: 'group', recipientId: g.id, body: 'x', replyToId: Number(sys.lastInsertRowid) });
+  assert.equal(r.error, 'Yanıtlanan mesaj bulunamadı');
+});
+
+// ---- Yanıtlı grup mesajında asıl mesaj bir kez okunur ----
+test('yanıtlı grup mesajı: çok üyede de görenlere tam, görmeyenlere maskeli önizleme gider', async () => {
+  const { sv, sc, group, old } = await groupScenario();
+  const ins = db.prepare('INSERT INTO group_members (group_id, user_id, joined_message_id) VALUES (?, ?, ?)');
+  const stmt = db.prepare("INSERT INTO users (username, password_hash, status) VALUES (?, 'x', 'active')");
+  const maxId = db.prepare('SELECT MAX(id) AS m FROM messages').get().m;
+  for (let i = 0; i < 50; i++) {
+    const uid = Number(stmt.run(`toplu${i}`).lastInsertRowid);
+    ins.run(group.id, uid, i % 2 ? 0 : maxId + 1000);
+  }
+  const r = await emit(sv, 'message:send', { recipientType: 'group', recipientId: group.id, body: 'çok', replyToId: old.id });
+  assert.equal(r.message.reply.text, SECRET);
+  await tick();
+  assert.deepEqual(sc.seen.find((m) => m.id === r.message.id).reply, { id: old.id, unavailable: true });
+});
+
+test('GET /messages limit: üst sınır 500, geçersiz değer 50', async () => {
+  const ins = db.prepare("INSERT INTO messages (sender_id, recipient_type, recipient_id, body) VALUES (?, 'user', ?, 'm')");
+  for (let i = 0; i < 600; i++) ins.run(ali.userId, veli.userId);
+  const n = async (q) => (await get(`/api/messages?withUser=${veli.userId}${q}`, ali.token)).body.length;
+  assert.equal(await n(''), 50);
+  assert.equal(await n('&limit=10'), 10);
+  assert.equal(await n('&limit=100000'), 500);
+  assert.equal(await n('&limit=abc'), 50);
+  assert.equal(await n('&limit=-5'), 50);
+  assert.equal(await n('&limit=0'), 50);
+  assert.equal(await n('&limit=1.5'), 50);
 });

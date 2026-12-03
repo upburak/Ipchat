@@ -65,8 +65,18 @@ messagesRouter.get(
   handleSearch((query, user) => attachReplies(messagesAround(query, user), user.id))
 );
 
+export const MESSAGES_DEFAULT_LIMIT = 50;
+export const MESSAGES_MAX_LIMIT = 500;
+// Geçersiz ya da eksik: 50; üst sınır 500 (istemci şu an limit göndermez; varsayılan 50 kalır).
+export function pageLimit(value) {
+  const n = Number(value);
+  if (value === undefined || !Number.isInteger(n) || n < 1) return MESSAGES_DEFAULT_LIMIT;
+  return Math.min(n, MESSAGES_MAX_LIMIT);
+}
+
 messagesRouter.get('/messages', (req, res) => {
-  const { withUser, withGroup, before, limit = 50 } = req.query;
+  const { withUser, withGroup, before } = req.query;
+  const limit = pageLimit(req.query.limit);
 
   let rows;
   if (withGroup) {
@@ -83,7 +93,7 @@ messagesRouter.get('/messages', (req, res) => {
            AND (? IS NULL OR id < ?)
          ORDER BY id DESC LIMIT ?`
       )
-      .all(withGroup, member.joined_message_id, before ?? null, before ?? null, Number(limit));
+      .all(withGroup, member.joined_message_id, before ?? null, before ?? null, limit);
   } else if (withUser) {
     rows = db
       .prepare(
@@ -93,7 +103,7 @@ messagesRouter.get('/messages', (req, res) => {
            AND (? IS NULL OR id < ?)
          ORDER BY id DESC LIMIT ?`
       )
-      .all(req.user.id, withUser, withUser, req.user.id, before ?? null, before ?? null, Number(limit));
+      .all(req.user.id, withUser, withUser, req.user.id, before ?? null, before ?? null, limit);
   } else {
     return res.status(400).json({ error: 'withUser veya withGroup gerekli' });
   }
