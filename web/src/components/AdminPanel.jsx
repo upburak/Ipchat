@@ -8,6 +8,7 @@ import { pollingPaused } from '../lib/dialog.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import Avatar from './Avatar.jsx';
 import ProfileDialog from './ProfileDialog.jsx';
+import CleanupAdmin from './CleanupAdmin.jsx';
 
 const STATUS_LABELS = { active: 'Onaylı', pending: 'Onay bekliyor', rejected: 'Reddedildi', disabled: 'Kapatıldı' };
 const STATUS_CHIPS = { active: 'chip-ok', pending: 'chip-wait', rejected: 'chip-off', disabled: 'chip-off' };
@@ -196,6 +197,7 @@ export default function AdminPanel() {
         {others.map(renderRow)}
         {others.length === 0 && filtering && noMatch}
       </div>
+      <CleanupAdmin />
       {profileFor && (
         <ProfileDialog
           mode={profileFor.user.id === myId ? 'self' : 'admin'}

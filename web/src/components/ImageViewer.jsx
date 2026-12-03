@@ -1,11 +1,12 @@
 import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useDialogFocus } from './useDialogFocus.js';
+import { CLEANED_NOTE } from '../lib/cleanup.js';
 
 // Uygulama ici resim goruntuleyici (tasarim §7.8). Esc, Kapat ya da resmin disina tiklamak
 // kapatir; acilinca odak Kapat'a gelir, Tab katmanin icinde kalir, kapaninca odak acan dugmeye doner.
 // Sistem tarayicisi acilmaz: Indir baglantisi ayni sayfada indirir (download + Content-Disposition).
-export default function ImageViewer({ src, name, href, onClose, returnFocusTo }) {
+export default function ImageViewer({ src, name, href, onClose, returnFocusTo, cleaned = false }) {
   const closeRef = useRef(null);
   const dialogRef = useRef(null);
   const onCloseRef = useDialogFocus({ dialogRef, initialRef: closeRef, returnFocusTo, onClose });
@@ -25,15 +26,23 @@ export default function ImageViewer({ src, name, href, onClose, returnFocusTo })
       onClick={onBackdrop}
     >
       <div className="viewer-stage">
-        <img className="viewer-image" src={src} alt={name || ''} />
+        {cleaned ? (
+          <div className="viewer-cleaned" role="status">
+            {CLEANED_NOTE}
+          </div>
+        ) : (
+          <img className="viewer-image" src={src} alt={name || ''} />
+        )}
       </div>
       <div className="viewer-bar">
         <span className="viewer-name" title={name || ''}>
           {name}
         </span>
-        <a className="viewer-btn viewer-download" href={href} download={name || true}>
-          İndir
-        </a>
+        {!cleaned && (
+          <a className="viewer-btn viewer-download" href={href} download={name || true}>
+            İndir
+          </a>
+        )}
         <button type="button" ref={closeRef} className="viewer-btn viewer-close" onClick={() => onCloseRef.current()}>
           Kapat
         </button>

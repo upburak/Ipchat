@@ -23,6 +23,8 @@ import ForwardDialog from './ForwardDialog.jsx';
 import GroupSettingsDialog from './GroupSettingsDialog.jsx';
 import EmojiPicker from './EmojiPicker.jsx';
 import SearchBar from './SearchBar.jsx';
+import CleanupBanner from './CleanupBanner.jsx';
+import { isCleaned } from '../lib/cleanup.js';
 import { AROUND_ERROR_TEXT, conversationParams, isLoaded, shouldApplyAround } from '../lib/search.js';
 import { insertAtCursor, openedByKeyboard, pushRecent, readRecent, writeRecent } from '../lib/emoji.js';
 import { isSystemMessage, shouldApplyHistory } from '../lib/messages.js';
@@ -128,6 +130,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   const { activeConversation, messages, setMessages, markConversationRead, conversationKey, currentUser, serverUrl, contacts, groups, people, token, uploadInFlight, composerFocusRequest } = useStore();
   const key = conversationKey(activeConversation);
   const list = messages[key] || [];
+  const liveById = new Map(list.map((x) => [x.id, x]));
   const headerPerson = activeConversation.type === 'user' ? contacts.find((c) => c.id === activeConversation.id) : null;
   const headerTitle = titleOf(headerPerson);
   const headerLogin = loginNameOf(headerPerson);
@@ -733,6 +736,8 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
         </div>
       )}
 
+      <CleanupBanner key={key} conversation={activeConversation} />
+
       <div className="message-list">
         {(aroundList || list).map((m, i, shown) => {
           const day = dayKey(m.created_at);
@@ -758,11 +763,14 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
           // Yalnizca sunucunun kendi yukleme adresi baglanti/resim olur; baska her sey duz metin.
           const ownFile = isOwnUploadUrl(m.file_url);
           const foreignFile = Boolean(m.file_url) && !ownFile;
+          // Temizlenmis dosya (tasarim 2026-12-03): "Dosya temizlendi" karti; indirme, buyutme ve Ilet kapali.
+          // Eski mesaj goruntusu (aroundList) canli cleanup:done'i kacirmis olabilir: guncel listeden de bakilir.
+          const cleanedFile = ownFile && (isCleaned(m) || isCleaned(liveById.get(m.id)));
           const kind = ownFile ? fileKind(m.file_name, m.file_type) : null;
           // Uzantisi program olan dosya, turu resim gorunse de kart olarak (uyariyla) gosterilir.
-          const isImage = ownFile && kind !== 'program' && m.file_type?.startsWith('image/');
+          const isImage = ownFile && !cleanedFile && kind !== 'program' && m.file_type?.startsWith('image/');
           const size = ownFile ? formatSize(m.file_size) : '';
-          const forwardable = ownFile && canForward(m.file_url);
+          const forwardable = ownFile && !cleanedFile && canForward(m.file_url);
           const replyable = canReply(m);
           const quote = quoteView(m, {
             selfId: currentUser.id,
@@ -789,6 +797,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
                           src: `${serverUrl}${m.file_url}`,
                           name: m.file_name || '',
                           href: downloadHref(serverUrl, m),
+                          id: m.id,
                           trigger: e.currentTarget,
                         })
                       }
@@ -810,6 +819,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
                     kind={kind}
                     label={fileExtLabel(m.file_name)}
                     note={kind === 'program' ? PROGRAM_NOTE : ''}
+                    cleaned={cleanedFile}
                   />
                 )}
                 {time && <span className="message-time">{time}</span>}
@@ -911,6 +921,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
           src={viewer.src}
           name={viewer.name}
           href={viewer.href}
+          cleaned={isCleaned(list.find((x) => x.id === viewer.id))}
           returnFocusTo={viewer.trigger}
           onClose={() => setViewer(null)}
         />

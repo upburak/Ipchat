@@ -33,6 +33,10 @@ export const api = {
   adminListUsers: () => request('/api/admin/users', { auth: true }),
   adminAction: (id, action) => request(`/api/admin/users/${id}/${action}`, { method: 'POST', auth: true }),
 
+  // Dosya temizligi (sunucu 0.6.9+; yalnizca yonetici): ozet + bekleyen teklifler, sahipsiz dosya silme.
+  adminCleanup: () => request('/api/admin/cleanup', { auth: true }),
+  adminDeleteOrphans: () => request('/api/admin/cleanup/orphans/delete', { method: 'POST', auth: true }),
+
   listUsers: () => request('/api/users', { auth: true }),
   // Kapali/silinmis hesaplar dahil hafif liste (eski mesajlarin gonderen adi icin; sunucu 0.6.8+).
   listPeople: () => request('/api/people', { auth: true }),

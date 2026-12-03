@@ -3,12 +3,13 @@ import { useStore } from '../state/store.js';
 import GroupCreateModal from './GroupCreateModal.jsx';
 import Avatar from './Avatar.jsx';
 import { matchesSearch } from '../lib/format.js';
+import { hasPendingTag } from '../lib/cleanup.js';
 import { displayNameOf, loginNameOf, loginNameTitle, matchesPerson, titleOf } from '../lib/profile.js';
 
 // onPick: kisiye/gruba tiklaninca (zaten acik olana da) cagrilir; ChatApp Hesaplar'i kapatir.
 // Tiklama ayrica yazi kutusuna odak ister (ChatWindow isler; pencere acikken ya da yukleme surerken degil).
 export default function ContactList({ onPick } = {}) {
-  const { contacts, groups, activeConversation, setActiveConversation, requestComposerFocus, unread } = useStore();
+  const { contacts, groups, activeConversation, setActiveConversation, requestComposerFocus, unread, cleanupProposals } = useStore();
   const [showGroupModal, setShowGroupModal] = useState(false);
   const [query, setQuery] = useState('');
   const shownContacts = contacts.filter((c) => matchesPerson(c, query));
@@ -54,6 +55,7 @@ export default function ContactList({ onPick } = {}) {
               <span className="contact-name">{displayNameOf(c)}</span>
               {loginNameOf(c) && <span className="contact-login">giriş adı: {loginNameOf(c)}</span>}
               {titleOf(c) && <span className="contact-title">{titleOf(c)}</span>}
+              {hasPendingTag(cleanupProposals, 'user', c.id) && <span className="chip chip-wait cleanup-tag">Temizlik onayı</span>}
             </span>
             {unread[`user:${c.id}`] > 0 && <span className="unread-dot" />}
           </button>
@@ -78,7 +80,14 @@ export default function ContactList({ onPick } = {}) {
             }}
           >
             <Avatar group name={g.name} />
-            <span className="contact-name">{g.name}</span>
+            {hasPendingTag(cleanupProposals, 'group', g.id) ? (
+              <span className="contact-text">
+                <span className="contact-name">{g.name}</span>
+                <span className="chip chip-wait cleanup-tag">Temizlik onayı</span>
+              </span>
+            ) : (
+              <span className="contact-name">{g.name}</span>
+            )}
             {unread[`group:${g.id}`] > 0 && <span className="unread-dot" />}
           </button>
         ))}
