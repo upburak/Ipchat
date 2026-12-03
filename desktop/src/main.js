@@ -41,7 +41,10 @@ const HOST_PORT = 3000;
 const LOCAL_URL = `https://127.0.0.1:${HOST_PORT}`;
 // Kendinden imzalı sertifika yalnızca verifyServer'ın imzalı kimliğe bağladığı parmak iziyle kabul edilir
 // (session.setCertificateVerifyProc; tasarım 2026-12-03 §2.2). Aynı anda tek sunucu güvenilir.
-const certTrust = createCertTrust();
+// rebind: sunucunun sertifikası çalışırken değişirse (yeniden başlama, tls.crt yenilenmesi) kimlik hatırlanan
+// kimlikle yeniden doğrulanır; reddetmek Chromium'da önbelleğe alınır ve uygulama yeniden başlayana kadar
+// kurtarılamaz (bkz. cert-policy.js).
+const certTrust = createCertTrust({ rebind: (url) => verifyServer(url, getPinned(loadConfig(configDir()))) });
 
 let win = null;
 let tray = null;
@@ -428,7 +431,11 @@ function showConnectPage(mode, servers = [], extra) {
   if (extra) query[mode === 'found' ? 'found' : mode === 'blocked' ? 'blocked' : 'changed'] = JSON.stringify(extra);
   foundShownUrl = mode === 'found' ? extra?.url ?? null : null;
   serverUrl = null;
-  certTrust.clear(); // bağlantı sayfasındayken hiçbir sunucu sertifikası kabul edilmez
+  // clear() yalnızca BUNDAN SONRA sorulacak sertifika kararlarını reddeder. Chromium daha önce KABUL edilmiş bir
+  // (host, sertifika) çiftini kendi önbelleğinde tutar ve açık bağlantılar sürer: clear sonrası aynı oturumdan
+  // aynı sunucuya fetch hâlâ 200 verir (gerçek Electron 45'te ölçüldü, closeAllConnections de fark etmedi).
+  // Bu sayfa yerel dosya olduğundan pratik sonucu yok; ama "hiçbir sertifika kabul edilmez" garantisi de değildir.
+  certTrust.clear();
   onConnectPage = true;
   win.loadFile(path.join(here, 'connect.html'), { query }).catch(() => {});
 }
