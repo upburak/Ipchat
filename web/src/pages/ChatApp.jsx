@@ -223,9 +223,10 @@ export default function ChatApp() {
     // Dosya temizligi (tasarim 2026-12-03): teklifler ve temizlenen mesajlar. Mesaj OLMADIKLARI icin bildirim,
     // okunmamis sayisi, rozet ve sayfa basligi degismez. Yanit/olay, istegi baslatan oturum hala aciksa uygulanir.
     const loadCleanup = () => {
+      const startSeq = useStore.getState().cleanupSeq; // istekten sonra gelen cleanup:updated bu yanıtı yener
       socket.emit('cleanup:list', (res) => {
         if (!live() || !res || !Array.isArray(res.proposals)) return;
-        useStore.getState().setCleanupProposals(res.proposals);
+        useStore.getState().setCleanupProposals(res.proposals, startSeq);
       });
     };
     socket.on('connect', loadCleanup); // ilk baglanti ve her yeniden baglanma (kacirilan teklifler tazelenir)

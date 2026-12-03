@@ -45,6 +45,45 @@ function allowDeletedStatus(db) {
   }
 }
 
+// Dosya temizliği teklifinin son durumları: 'skipped' (teklif sonrası dosya yeniden iletildi, silinmedi) sonradan
+// eklendi. CHECK değiştirilemediği için eski tablo yeniden kurulur; onay satırları (ON DELETE CASCADE) korunur
+// (yabancı anahtarlar kapalıyken, allowDeletedStatus ile aynı yöntem).
+function allowSkippedProposals(db) {
+  const row = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'cleanup_proposals'").get();
+  if (!row || row.sql.includes("'skipped'")) return;
+  const fkWasOn = db.prepare('PRAGMA foreign_keys').get().foreign_keys === 1;
+  db.exec('PRAGMA foreign_keys = OFF');
+  try {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      db.exec('DROP TABLE IF EXISTS cleanup_proposals_new');
+      db.exec(`CREATE TABLE cleanup_proposals_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        conv_key TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'approved', 'done', 'skipped')),
+        message_ids_json TEXT NOT NULL,
+        file_count INTEGER NOT NULL,
+        total_bytes INTEGER NOT NULL,
+        oldest_at TEXT NOT NULL
+      )`);
+      db.exec(`INSERT INTO cleanup_proposals_new (id, conv_key, created_at, status, message_ids_json, file_count, total_bytes, oldest_at)
+        SELECT id, conv_key, created_at, status, message_ids_json, file_count, total_bytes, oldest_at FROM cleanup_proposals`);
+      db.exec('DROP TABLE cleanup_proposals');
+      db.exec('ALTER TABLE cleanup_proposals_new RENAME TO cleanup_proposals');
+      if (db.prepare('PRAGMA foreign_key_check').all().length > 0) {
+        throw new Error('Temizlik teklifi tablosu yeniden kurulurken yabancı anahtar tutarsızlığı bulundu');
+      }
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+  } finally {
+    if (fkWasOn) db.exec('PRAGMA foreign_keys = ON');
+  }
+}
+
 export function migrate(db) {
   const columns = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
 
@@ -97,7 +136,7 @@ export function migrate(db) {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       conv_key TEXT NOT NULL,
       created_at TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'approved', 'done')),
+      status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'approved', 'done', 'skipped')),
       message_ids_json TEXT NOT NULL,
       file_count INTEGER NOT NULL,
       total_bytes INTEGER NOT NULL,
@@ -110,6 +149,12 @@ export function migrate(db) {
       PRIMARY KEY (proposal_id, user_id)
     );
   `);
+  allowSkippedProposals(db);
+  // Temizlik sorguları dosya adresini büyük/küçük harfe duyarsız karşılaştırır (lower(file_url)); ifade dizini
+  // onları adres başına tüm tabloyu taramaktan kurtarır (100 bin mesajda dakikalar yerine milisaniyeler).
+  if (messageColumns.includes('file_url')) {
+    db.exec('CREATE INDEX IF NOT EXISTS idx_messages_file_url_lower ON messages (lower(file_url))');
+  }
 
   // Sonradan eklenen üye bu numaraya kadarki grup mesajlarını görmez; mevcut üyeler 0 = her şeyi görür.
   const memberColumns = db.prepare('PRAGMA table_info(group_members)').all().map((c) => c.name);

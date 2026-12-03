@@ -428,8 +428,8 @@ test('an unusable extension is dropped at upload time and the message still gets
   }
 });
 
-test('alphanumeric extensions of up to 10 characters are kept (images keep .png/.jpg)', async () => {
-  for (const [name, ext] of [['a.docx', '.docx'], ['a.webarchive', '.webarchive'], ['a.png', '.png'], ['a.jpg', '.jpg'], ['a.PNG', '.PNG'], ['a.tar.gz', '.gz']]) {
+test('alphanumeric extensions of up to 10 characters are kept (images keep .png/.jpg; upper case is lowered, see K1)', async () => {
+  for (const [name, ext] of [['a.docx', '.docx'], ['a.webarchive', '.webarchive'], ['a.png', '.png'], ['a.jpg', '.jpg'], ['a.PNG', '.png'], ['a.tar.gz', '.gz']]) {
     const r = await upload(a.token, 'abcd', name, 'application/octet-stream');
     assert.match(r.body.url, new RegExp(`^/uploads/[0-9a-f]{32}${ext.replace('.', '\\.')}$`), name);
     const s = await open(a.token);
@@ -480,4 +480,11 @@ test('group file messages: a real upload is stored, a foreign fileUrl is dropped
   const bad = await emit(s, 'message:send', { recipientType: 'group', recipientId: g.group.id, body: 'x', fileUrl: 'https://evil.example/a.exe', fileName: 'a.pdf' });
   assert.equal(bad.message.file_url, null);
   assert.equal(bad.message.file_name, null);
+});
+
+test('K1: yüklenen dosyanın uzantısı küçük harfe çevrilir (.PNG ile .png büyük/küçük harfe duyarsız diskte aynı dosyadır)', async () => {
+  const up = await upload(a.token, crypto.randomBytes(64), 'FOTO.PNG', 'image/png');
+  assert.equal(up.status, 200);
+  assert.match(up.body.url, /^\/uploads\/[0-9a-f]{32}\.png$/);
+  assert.equal(fs.existsSync(path.join(uploadsDir, path.basename(up.body.url))), true);
 });

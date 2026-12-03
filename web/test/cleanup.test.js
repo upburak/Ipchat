@@ -17,6 +17,9 @@ import {
   summaryLines,
   waitingNames,
   orphanText,
+  SKIPPED_NOTE,
+  noticeForUpdate,
+  mergeSnapshot,
 } from '../src/lib/cleanup.js';
 
 const P = { id: 3, convKey: 'user:1:2', peerType: 'user', peerId: 2, status: 'open', fileCount: 4, totalBytes: 5 * 1024 * 1024, approvedCount: 1, requiredCount: 3, approvedByMe: false };
@@ -138,4 +141,36 @@ test('yönetici özeti metinleri', () => {
   assert.equal(waitingNames(undefined), '');
   assert.equal(orphanText({ count: 0, bytes: 0 }), 'Sahipsiz dosya yok.');
   assert.match(orphanText({ count: 2, bytes: 1024 }), /2 dosya \(1 KB\)/);
+});
+
+test('noticeForUpdate: yalnızca "skipped" görünümü bilgi üretir (dosya hâlâ kullanımda, silinmedi); diğerleri ve bozuk girdi null', () => {
+  const n = noticeForUpdate({ id: 4, status: 'skipped', peerType: 'user', peerId: 9 });
+  assert.deepEqual(n, { id: 4, peerType: 'user', peerId: 9, text: SKIPPED_NOTE });
+  assert.match(SKIPPED_NOTE, /hâlâ kullanımda, silinmedi/);
+  for (const bad of [{ id: 4, status: 'open' }, { id: 4, status: 'done' }, { status: 'skipped' }, null, 'x', undefined, []]) {
+    assert.equal(noticeForUpdate(bad), null);
+  }
+});
+
+test('mergeSnapshot: istek başladıktan sonra gelen daha yeni cleanup:updated, geç gelen eski listeyi ezmez', () => {
+  const open = (id, extra = {}) => ({ id, status: 'open', approvedByMe: false, ...extra });
+  // 1 numaralı teklif: liste yanıtı "onaylamadım" der, ama yanıt gelmeden "onayladım" güncellemesi işlenmişti.
+  const current = [open(1, { approvedByMe: true })];
+  const lastById = { 1: 5 };
+  const out = mergeSnapshot(current, [open(1), open(2)], lastById, 4);
+  assert.equal(out.find((p) => p.id === 1).approvedByMe, true, 'yeni güncelleme korunur');
+  assert.ok(out.some((p) => p.id === 2), 'anlık görüntüdeki diğer teklif eklenir');
+  // İstekten SONRA kapanan (listeden çıkarılmış) teklif, eski liste yanıtıyla geri gelmez.
+  const closed = mergeSnapshot([], [open(3)], { 3: 7 }, 6);
+  assert.deepEqual(closed, []);
+  // İstekten sonra gelen yeni teklif, listede olmasa bile korunur.
+  const added = mergeSnapshot([open(8)], [], { 8: 9 }, 6);
+  assert.deepEqual(added.map((p) => p.id), [8]);
+  // Güncelleme istekten ÖNCE geldiyse anlık görüntü geçerlidir.
+  const stale = mergeSnapshot([open(1, { approvedByMe: true })], [open(1, { approvedByMe: false })], { 1: 3 }, 4);
+  assert.equal(stale[0].approvedByMe, false);
+  // Bozuk girdi atlanır; kapalı satırlar listeye girmez; sıra numaraya göre.
+  const mixed = mergeSnapshot(null, [open(5), { id: 2, status: 'done' }, null, open(3)], {}, 0);
+  assert.deepEqual(mixed.map((p) => p.id), [3, 5]);
+  assert.deepEqual(mergeSnapshot([], 'x', {}, 0), []);
 });

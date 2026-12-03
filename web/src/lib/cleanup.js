@@ -4,6 +4,7 @@
 import { formatSize } from './files.js';
 
 export const CLEANED_NOTE = 'Dosya temizlendi';
+export const SKIPPED_NOTE = 'Dosya hâlâ kullanımda, silinmedi.';
 export const REMIND_MS = 7 * 24 * 3600 * 1000; // "Simdi degil" sonrasi banner 7 gunde bir yeniden hatirlatir
 const KEEP_MS = 30 * 24 * 3600 * 1000;
 const LS_KEY = 'ipchat-cleanup-dismissed';
@@ -41,6 +42,24 @@ export function upsertProposal(list, view) {
   const rest = base.filter((p) => !(isObj(p) && p.id === view.id));
   if (view.status !== 'open') return rest.length === base.length ? base : rest;
   return [...rest, view].sort((a, b) => a.id - b.id);
+}
+
+// Teklif 'skipped' oldu (teklif sonrasi ayni dosya yeniden iletildi, silinmedi): konusmada gosterilecek kisa bilgi.
+// Bildirim/okunmamis/rozet uretmez; yalnizca banner alaninda bir satirdir.
+export function noticeForUpdate(view) {
+  if (!isObj(view) || !Number.isInteger(view.id) || view.status !== 'skipped') return null;
+  return { id: view.id, peerType: view.peerType, peerId: view.peerId, text: SKIPPED_NOTE };
+}
+
+// cleanup:list yaniti (anlik goruntu) ile arada gelen cleanup:updated olaylarini birlestirir: istek baslarken sayac
+// startSeq idi; sonrasinda guncellenen teklifler (lastById[id] > startSeq) icin MEVCUT durum kazanir, gec gelen eski
+// liste daha yeni bir guncellemeyi ezmez. Kapali satirlar listeye girmez.
+export function mergeSnapshot(current, snapshot, lastById, startSeq) {
+  const last = isObj(lastById) ? lastById : {};
+  const newer = (id) => typeof last[id] === 'number' && last[id] > startSeq;
+  const fromSnapshot = (Array.isArray(snapshot) ? snapshot : []).filter((p) => isOpen(p) && !newer(p.id));
+  const kept = (Array.isArray(current) ? current : []).filter((p) => isOpen(p) && newer(p.id));
+  return [...fromSnapshot, ...kept].sort((a, b) => a.id - b.id);
 }
 
 // Banner gorunur mu? Onayladiysam hep ("bekleniyor"); onaylamadiysam "Simdi degil"den sonra REMIND_MS gizlenir.

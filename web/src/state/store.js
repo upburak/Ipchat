@@ -3,7 +3,7 @@ import { bumpUnread as bumpCount, clearUnread as clearCount } from '../lib/unrea
 import { appendUnique, mergeHistory, emptySessionState } from '../lib/messages.js';
 import { mergeGroups } from '../lib/group-admin.js';
 import { applyProfileUpdate } from '../lib/profile.js';
-import { upsertProposal, markCleaned } from '../lib/cleanup.js';
+import { upsertProposal, markCleaned, mergeSnapshot, noticeForUpdate } from '../lib/cleanup.js';
 
 const LS_SERVER_URL = 'ipchat.serverUrl';
 const LS_DEVICE_TOKEN = 'ipchat.deviceToken';
@@ -110,8 +110,21 @@ export const useStore = create((set, get) => ({
 
   // Dosya temizligi: teklif listesi (cleanup:list), tek teklif guncellemesi (cleanup:updated; kapanan listeden cikar)
   // ve temizlenen mesajlarin isaretlenmesi (cleanup:done). Bildirim/okunmamis/rozet ile ilgisi yoktur.
-  setCleanupProposals: (list) => set({ cleanupProposals: Array.isArray(list) ? list.filter((p) => p && p.status === 'open') : [] }),
-  applyCleanupUpdate: (view) => set((state) => ({ cleanupProposals: upsertProposal(state.cleanupProposals, view) })),
+  // startSeq: cleanup:list istegi gonderilirken cleanupSeq degeri; ondan sonra gelen guncellemeler listeyi yener.
+  setCleanupProposals: (list, startSeq = Number.POSITIVE_INFINITY) =>
+    set((state) => ({ cleanupProposals: mergeSnapshot(state.cleanupProposals, list, state.cleanupLast, startSeq) })),
+  applyCleanupUpdate: (view) =>
+    set((state) => {
+      const seq = state.cleanupSeq + 1;
+      const id = view && Number.isInteger(view.id) ? view.id : null;
+      return {
+        cleanupProposals: upsertProposal(state.cleanupProposals, view),
+        cleanupSeq: seq,
+        cleanupLast: id === null ? state.cleanupLast : { ...state.cleanupLast, [id]: seq },
+        cleanupNotice: noticeForUpdate(view) || state.cleanupNotice,
+      };
+    }),
+  clearCleanupNotice: () => set({ cleanupNotice: null }),
   applyCleaned: (ids, at) =>
     set((state) => {
       const messages = markCleaned(state.messages, ids, at);

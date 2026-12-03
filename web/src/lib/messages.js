@@ -52,6 +52,9 @@ export function emptySessionState() {
     groups: [],
     people: [], // kapali/silinmis hesaplar (eski mesajlarin gonderen adi icin)
     cleanupProposals: [], // dosya temizligi teklifleri (yalnizca bu oturumun onaylayacagi acik olanlar)
+    cleanupSeq: 0, // cleanup:updated sayaci (gec gelen cleanup:list yaniti daha yeni guncellemeyi ezmesin)
+    cleanupLast: {}, // teklif no -> o teklifi son guncelleyen sayac degeri
+    cleanupNotice: null, // 'skipped' teklif bilgisi { id, peerType, peerId, text }
     presence: {},
     messages: {},
     unread: {},

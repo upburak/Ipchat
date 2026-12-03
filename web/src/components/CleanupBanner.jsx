@@ -29,6 +29,8 @@ function storage() {
 export default function CleanupBanner({ conversation }) {
   const proposals = useStore((s) => s.cleanupProposals);
   const proposal = proposalFor(proposals, conversation);
+  const notice = useStore((s) => s.cleanupNotice);
+  const showNotice = Boolean(notice && conversation && notice.peerType === conversation.type && notice.peerId === conversation.id);
   const [dismissals, setDismissals] = useState(() => readDismissals(storage()));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -44,6 +46,25 @@ export default function CleanupBanner({ conversation }) {
     setError('');
     setBusy(false);
   }, [proposal?.id]);
+
+  // 'skipped' bilgisi: teklif sonrasi dosya yeniden iletildi, silinmedi. Bildirim/rozet uretmez; 15 sn sonra kalkar.
+  useEffect(() => {
+    if (!showNotice) return undefined;
+    const t = setTimeout(() => useStore.getState().clearCleanupNotice(), 15000);
+    return () => clearTimeout(t);
+  }, [showNotice, notice]);
+  if (showNotice && !proposal) {
+    return (
+      <div className="cleanup-banner" role="status" aria-label="Dosya temizliği">
+        <span className="cleanup-text">{notice.text}</span>
+        <span className="cleanup-actions">
+          <button type="button" className="btn-secondary" onClick={() => useStore.getState().clearCleanupNotice()}>
+            Tamam
+          </button>
+        </span>
+      </div>
+    );
+  }
 
   if (!proposal || !shouldShowBanner(proposal, dismissals, Date.now())) return null;
 

@@ -81,3 +81,11 @@ test('emptySessionState: temizlik teklifleri bos baslar (baska hesabin teklifi k
   assert.deepEqual(s.cleanupProposals, []);
   assert.notEqual(emptySessionState().cleanupProposals, s.cleanupProposals);
 });
+
+test('emptySessionState: temizlik sürüm sayacı, son güncelleme tablosu ve bilgi satırı sıfırlanır', () => {
+  const s = emptySessionState();
+  assert.equal(s.cleanupSeq, 0);
+  assert.deepEqual(s.cleanupLast, {});
+  assert.equal(s.cleanupNotice, null);
+  assert.notEqual(emptySessionState().cleanupLast, s.cleanupLast);
+});
