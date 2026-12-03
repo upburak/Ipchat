@@ -56,13 +56,35 @@ export function conversationScope(query, user) {
       .get(groupId, user.id);
     if (!member) throw new SearchError(403, 'Bu grubun üyesi değilsin');
     // Sonradan eklenen üye eski mesajı aramayla da öğrenemez.
-    return { where: "recipient_type = 'group' AND recipient_id = ? AND id > ?", params: [groupId, member.joined_message_id] };
+    const where = "recipient_type = 'group' AND recipient_id = ? AND id > ?";
+    const params = [groupId, member.joined_message_id];
+    return { where, params, branches: [{ where, params }] };
   }
   const other = positiveInt(withUser, 'withUser');
   return {
     where: "recipient_type = 'user' AND ((sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?))",
     params: [user.id, other, other, user.id],
+    // Arama için iki yön ayrı (idx_messages_conversation ile sıralı) okunur; OR tek dizine oturmaz.
+    branches: [
+      { where: "recipient_type = 'user' AND sender_id = ? AND recipient_id = ?", params: [user.id, other] },
+      { where: "recipient_type = 'user' AND sender_id = ? AND recipient_id = ?", params: [other, user.id] },
+    ],
   };
+}
+
+// Arama sayfası SQL'i: her yön kendi dizininden id DESC okunur (LIMIT'li), sonra birleştirilir.
+// Parametre sırası: her kol için [...kolParams, cursor, CHUNK], en sonda CHUNK.
+export function searchSql(scope) {
+  const arms = scope.branches.map(
+    (b) => `SELECT * FROM (SELECT id, sender_id, body, file_name, created_at FROM messages
+     WHERE ${b.where} AND kind != 'system' AND id < ? ORDER BY id DESC LIMIT ?)`
+  );
+  return arms.length === 1 ? arms[0] : `${arms.join(' UNION ALL ')} ORDER BY id DESC LIMIT ?`;
+}
+export function searchParams(scope, cursor, chunk) {
+  const c = cursor === null ? Number.MAX_SAFE_INTEGER : cursor;
+  const p = scope.branches.flatMap((b) => [...b.params, c, chunk]);
+  return scope.branches.length === 1 ? p : [...p, chunk];
 }
 
 function parseQuery(q) {
@@ -81,17 +103,13 @@ export function searchMessages(query, user) {
   let cursor = query.before === undefined ? null : positiveInt(query.before, 'before');
   const scope = conversationScope(query, user);
 
-  const stmt = db.prepare(
-    `SELECT id, sender_id, body, file_name, created_at FROM messages
-     WHERE ${scope.where} AND kind != 'system' AND (? IS NULL OR id < ?)
-     ORDER BY id DESC LIMIT ?`
-  );
+  const stmt = db.prepare(searchSql(scope));
   const results = [];
   let scanned = 0;
   let nextBefore = null;
   let truncated = false;
   for (;;) {
-    const rows = stmt.all(...scope.params, cursor, cursor, CHUNK);
+    const rows = stmt.all(...searchParams(scope, cursor, CHUNK));
     for (const row of rows) {
       scanned += 1;
       const hay = foldText(`${row.body ?? ''} ${row.file_name ?? ''}`);

@@ -2278,6 +2278,10 @@ input[type='checkbox'] {
   color: var(--muted);
 }
 
+.search-status:empty {
+  display: none;
+}
+
 .search-error {
   color: var(--danger);
 }

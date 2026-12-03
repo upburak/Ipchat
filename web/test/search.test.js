@@ -8,7 +8,9 @@ import {
   mergeResults,
   normalizeResponse,
   queryTokens,
+  shouldApplyAround,
   shouldApplySearch,
+  statusText,
   snippet,
 } from '../src/lib/search.js';
 
@@ -110,4 +112,35 @@ test('isLoaded', () => {
   assert.equal(isLoaded([{ id: 1 }, { id: 2 }], 2), true);
   assert.equal(isLoaded([{ id: 1 }], 5), false);
   assert.equal(isLoaded(undefined, 1), false);
+});
+
+test('highlightParts: birlestirici isaret tabanindan ayrilmaz (NFD)', () => {
+  const nfd = 'cafe\u0301 bar';
+  const parts = highlightParts(nfd, 'cafe');
+  assert.deepEqual(parts, [
+    { text: 'cafe\u0301', match: true },
+    { text: ' bar', match: false },
+  ]);
+  for (const p of parts) assert.doesNotMatch(p.text, /^\p{M}/u); // hicbir parca isaretle baslamaz
+  assert.deepEqual(highlightParts('a\u0308b', 'b'), [
+    { text: 'a\u0308', match: false },
+    { text: 'b', match: true },
+  ]);
+});
+
+test('shouldApplyAround: bilesen, istek sirasi ve oturum', () => {
+  const base = { mounted: true, startSeq: 4, currentSeq: 4, startIdentity: id('t1', 1), currentIdentity: id('t1', 1) };
+  assert.equal(shouldApplyAround(base), true);
+  assert.equal(shouldApplyAround({ ...base, currentSeq: 5 }), false); // yuklu sonuca tiklandi / sohbet degisti
+  assert.equal(shouldApplyAround({ ...base, mounted: false }), false);
+  assert.equal(shouldApplyAround({ ...base, currentIdentity: id('t2', 1) }), false);
+});
+
+test('statusText: durum ve sonuc sayisi', () => {
+  assert.equal(statusText({ state: 'idle', count: 0 }), '');
+  assert.equal(statusText({ state: 'loading', count: 0 }), 'Aranıyor…');
+  assert.equal(statusText({ state: 'done', count: 0, truncated: false }), 'Eşleşen mesaj yok.');
+  assert.match(statusText({ state: 'done', count: 0, truncated: true }), /Daha eskilere/);
+  assert.equal(statusText({ state: 'done', count: 3, hasMore: false }), '3 sonuç');
+  assert.equal(statusText({ state: 'done', count: 20, hasMore: true }), '20+ sonuç');
 });

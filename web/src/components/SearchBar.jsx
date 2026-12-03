@@ -8,7 +8,6 @@ import {
   canSearch,
   conversationParams,
   DEBOUNCE_MS,
-  EMPTY_TEXT,
   ERROR_TEXT,
   highlightParts,
   mergeResults,
@@ -17,6 +16,7 @@ import {
   PAGE_SIZE,
   shouldApplySearch,
   snippet,
+  statusText,
   TRUNCATED_TEXT,
 } from '../lib/search.js';
 
@@ -136,16 +136,12 @@ export default function SearchBar({ conversation, conversationKey, selfId, sende
         </button>
       </div>
       {query.trim() !== '' && !canSearch(query) && <p className="search-hint">En az 2 karakter yaz.</p>}
-      {state === 'loading' && <p className="search-hint" role="status">Aranıyor…</p>}
+      <p className="search-hint search-status" role="status">
+        {statusText({ state, count: results.length, truncated, hasMore: nextBefore !== null })}
+      </p>
       {state === 'error' && (
         <p className="search-hint search-error" role="alert">
           {ERROR_TEXT}
-        </p>
-      )}
-      {state === 'done' && results.length === 0 && (
-        <p className="search-hint" role="status">
-          {EMPTY_TEXT}
-          {truncated ? ` ${TRUNCATED_TEXT}` : ''}
         </p>
       )}
       {results.length > 0 && (

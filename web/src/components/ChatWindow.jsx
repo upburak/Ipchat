@@ -22,7 +22,7 @@ import ForwardDialog from './ForwardDialog.jsx';
 import GroupSettingsDialog from './GroupSettingsDialog.jsx';
 import EmojiPicker from './EmojiPicker.jsx';
 import SearchBar from './SearchBar.jsx';
-import { AROUND_ERROR_TEXT, conversationParams, isLoaded } from '../lib/search.js';
+import { AROUND_ERROR_TEXT, conversationParams, isLoaded, shouldApplyAround } from '../lib/search.js';
 import { insertAtCursor, openedByKeyboard, pushRecent, readRecent, writeRecent } from '../lib/emoji.js';
 import { isSystemMessage, shouldApplyHistory } from '../lib/messages.js';
 import { canForward, forwardFailedNotice, forwardLabel, forwardNotice } from '../lib/forward.js';
@@ -253,25 +253,26 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   // Yanit oturum, sohbet ve istek sirasiyla korunur (sameSession ruhu).
   function goToMessage(m) {
     if (isLoaded(list, m.id)) {
+      aroundSeq.current += 1; // bekleyen around yaniti artik uygulanmasin
       setAroundList(null);
       setHighlightId(m.id);
       return;
     }
     const startIdentity = currentIdentity();
-    const startKey = key;
     const seq = ++aroundSeq.current;
+    const stale = () =>
+      !shouldApplyAround({ mounted: mounted.current, startSeq: seq, currentSeq: aroundSeq.current, startIdentity, currentIdentity: currentIdentity() });
     api
       .messagesAround({ ...conversationParams(activeConversation), id: m.id })
       .then((msgs) => {
-        if (!mounted.current || seq !== aroundSeq.current || startKey !== key) return;
-        if (!shouldApplyHistory(startIdentity, currentIdentity())) return;
+        if (stale()) return;
         if (!Array.isArray(msgs) || !msgs.some((x) => x && x.id === m.id)) throw new Error('yok');
         setAroundList(msgs);
         setHighlightId(m.id);
       })
       .catch(() => {
-        if (!mounted.current || seq !== aroundSeq.current || startKey !== key) return;
-        if (shouldApplyHistory(startIdentity, currentIdentity())) showNotice('error', AROUND_ERROR_TEXT);
+        if (stale()) return;
+        showNotice('error', AROUND_ERROR_TEXT);
       });
   }
 

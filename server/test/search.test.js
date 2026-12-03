@@ -216,3 +216,24 @@ test('around: uye olmayan grupta 403; system satiri hedef olamaz', async () => {
   assert.equal((await get(`/api/messages/around?withGroup=${grupId}&id=${sys}`, aliToken)).status, 404);
   assert.equal((await get(`/api/messages/around?withGroup=${grupId}&id=${sys}`, canToken)).status, 403);
 });
+
+test('kisi aramasi: iki yon dizinli okunur (tam tarama yok), sirali ve sayfalanir', async () => {
+  const { conversationScope, searchSql, searchParams } = await import('../src/search.js');
+  const scope = conversationScope({ withUser: String(veli) }, { id: ali });
+  const plan = db.prepare(`EXPLAIN QUERY PLAN ${searchSql(scope)}`).all(...searchParams(scope, null, 500)).map((r) => r.detail).join('\n');
+  assert.doesNotMatch(plan, /idx_messages_unread/);
+  assert.match(plan, /idx_messages_conversation/);
+  assert.doesNotMatch(plan, /SCAN messages/);
+  assert.equal((plan.match(/SEARCH messages USING INDEX idx_messages_conversation \(recipient_type=\? AND recipient_id=\? AND sender_id=\?/g) || []).length, 2); // her yon sender_id dahil
+  // (kalan TEMP B-TREE yalnizca kol basina en cok CHUNK satirlik LIMIT'li alt sorgudadir)
+  // iki yonden karisik mesajlar yeniden eskiye gelir; before/limit dogru sayfalar
+  const ids = [];
+  for (let i = 0; i < 7; i++) ids.push(i % 3 ? send(ali, 'user', veli, `kayit ${i}`) : send(veli, 'user', ali, `kayit ${i}`));
+  send(can, 'user', ali, 'kayit baska');
+  const p1 = await get(`/api/messages/search?withUser=${veli}&q=kayit&limit=3`, aliToken);
+  assert.deepEqual(p1.body.results.map((m) => m.id), [ids[6], ids[5], ids[4]]);
+  const p2 = await get(`/api/messages/search?withUser=${veli}&q=kayit&limit=3&before=${p1.body.nextBefore}`, aliToken);
+  assert.deepEqual(p2.body.results.map((m) => m.id), [ids[3], ids[2], ids[1]]);
+  const p3 = await get(`/api/messages/search?withUser=${veli}&q=kayit&limit=3&before=${p2.body.nextBefore}`, aliToken);
+  assert.deepEqual(p3.body.results.map((m) => m.id), [ids[0]]);
+});

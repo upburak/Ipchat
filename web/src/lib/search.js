@@ -50,6 +50,10 @@ export function highlightParts(text, query) {
       from = at + 1;
     }
   }
+  // Birlestirici isaret (NFD ayrik aksan) taban harfin isaretine uyar: sinir isaretin ortasina dusmez.
+  for (let i = 1; i < chars.length; i++) {
+    if (/^\p{M}$/u.test(chars[i])) marked[i] = marked[i - 1];
+  }
   const parts = [];
   chars.forEach((ch, i) => {
     const last = parts[parts.length - 1];
@@ -118,4 +122,18 @@ export function shouldApplySearch(start, now) {
 // Sonuca tiklaninca: mesaj yuklu listede varsa dogrudan kaydir, yoksa around cek.
 export function isLoaded(list, id) {
   return Array.isArray(list) && list.some((m) => m && m.id === id);
+}
+
+// around yaniti: bilesen takili, istek sirasi ayni (sohbet degisince ya da yeni tiklamada sira artar)
+// ve oturum ayni ise uygulanir. Sohbet degisimi de sirayi artirdigi icin ayrica anahtar karsilastirilmaz.
+export function shouldApplyAround({ mounted, startSeq, currentSeq, startIdentity, currentIdentity }) {
+  return Boolean(mounted) && startSeq === currentSeq && sameSession(startIdentity, currentIdentity);
+}
+
+// Kalici durum bolgesinin metni (ekran okuyucu icin ayni oge, icerigi degisir).
+export function statusText({ state, count, truncated, hasMore }) {
+  if (state === 'loading') return 'Aranıyor…';
+  if (state !== 'done') return '';
+  if (count === 0) return truncated ? `${EMPTY_TEXT} ${TRUNCATED_TEXT}` : EMPTY_TEXT;
+  return `${count}${hasMore ? '+' : ''} sonuç`;
 }
