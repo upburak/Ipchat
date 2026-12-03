@@ -1,6 +1,6 @@
 # Cam temaları (4 yeni tema) ve Yanıtla/alıntıla ile birlikte tasarım
 
-**Durum:** onaylandı (3 Aralık 2026, kullanıcı: "onaylandı"); Cam temaları: renk paleti, menü gruplama ve Otomatik kararı onaylandı. Uygulama sırası CLAUDE.md "Sıradaki işler". Kod henüz yazılmadı ya da yazılıyor; gerçek ortamda denenmedi.
+**Durum:** onaylandı (3 Aralık 2026, kullanıcı: "onaylandı"); Cam temaları: renk paleti, menü gruplama ve Otomatik kararı onaylandı. Uygulama sırası CLAUDE.md "Sıradaki işler". Kodlandı ve bağımsız incelemeden geçti (0.6.7); gerçek ortamda denenmedi.
 
 ## 1. İstek ve kararlar
 
