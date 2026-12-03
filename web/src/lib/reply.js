@@ -57,6 +57,13 @@ export function replyIdFor(target, position) {
   return isObject(target) && position === 1 && Number.isInteger(target.id) ? target.id : null;
 }
 
+// Dosya sırası başlarken yanıt çubuğu kapanır. İlk dosya (yanıtın bağlı olduğu) gönderilemezse
+// ('failed' | 'aborted' | 'disconnected') yanıt niyeti geri döner; aynı sohbet ve oturum şart.
+export function replyToRestore(target, position, outcome, conversationKey, identity) {
+  if (position !== 1 || !['failed', 'aborted', 'disconnected'].includes(outcome)) return null;
+  return reconcileReply(target, conversationKey, identity);
+}
+
 // Mesajın alıntı kutusu verisi; alıntı yoksa null. Görünmeyen alıntıda içerik alanı hiç okunmaz.
 export function quoteView(message, { selfId, nameOf } = {}) {
   const reply = isObject(message) ? message.reply : null;
@@ -65,12 +72,14 @@ export function quoteView(message, { selfId, nameOf } = {}) {
   if (reply.unavailable === true || !Number.isInteger(reply.id)) {
     return { id: Number.isInteger(reply.id) ? reply.id : null, unavailable: true, clickable: false, text: UNAVAILABLE_TEXT, ...blank };
   }
-  const resolved = typeof nameOf === 'function' ? nameOf(reply.senderId, typeof reply.senderName === 'string' ? reply.senderName : '') : '';
+  // Ad önceliği: sunucunun söylediği (güncel; silinmiş kişi için maskeli), yoksa istemcinin kişi listesi.
+  const serverName = typeof reply.senderName === 'string' ? reply.senderName.trim() : '';
+  const resolved = serverName || (typeof nameOf === 'function' ? nameOf(reply.senderId, '') : '');
   return {
     id: reply.id,
     unavailable: false,
     clickable: true,
-    name: reply.senderId === selfId ? SELF_QUOTE_NAME : resolved || (typeof reply.senderName === 'string' ? reply.senderName : ''),
+    name: reply.senderId === selfId ? SELF_QUOTE_NAME : resolved || '',
     text: clip(reply.text),
     fileName: typeof reply.fileName === 'string' ? reply.fileName : '',
     fileType: typeof reply.fileType === 'string' ? reply.fileType : '',

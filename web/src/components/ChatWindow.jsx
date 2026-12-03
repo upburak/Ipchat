@@ -36,6 +36,7 @@ import {
   makeReplyTarget,
   quoteView,
   reconcileReply,
+  replyToRestore,
   replyBarLabel,
   replyIdFor,
 } from '../lib/reply.js';
@@ -110,7 +111,8 @@ function QuoteBox({ quote, onGo }) {
   }
   const fileOnly = quote.fileName && !quote.text;
   return (
-    <button type="button" className="quote" aria-label={`Yanıtlanan mesaja git: ${quote.name}`} onClick={onGo}>
+    <button type="button" className="quote" onClick={onGo}>
+      <span className="sr-only">Yanıtlanan mesaja git: </span>
       <span className="quote-name">{quote.name}</span>
       <span className="quote-body">
         {quote.fileName && (
@@ -143,10 +145,12 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   const [emojiOpen, setEmojiOpen] = useState(null); // null | { keyboard }: panel nasil acildi
   const [searchOpen, setSearchOpen] = useState(false); // konusmada arama cubugu
   const [aroundList, setAroundList] = useState(null); // null | mesaj dizisi: eski mesajin cevresi gosteriliyor
+  const [highlightTick, setHighlightTick] = useState(0); // ayni mesaja yeniden tiklaninca vurguyu/kaydirmayi yeniden tetikler
   const [highlightId, setHighlightId] = useState(null); // sonuca tiklaninca kisa sure vurgulanan mesaj
   const [replyTo, setReplyTo] = useState(null); // yanit hedefi (lib/reply.js makeReplyTarget); sohbet degisince kapanir
   const replyPending = useRef(false); // yanitli metin mesaji onay beklerken ikinci gonderim olmasin
   const replySeq = useRef(0);
+  const keyRef = useRef(key); // async islerde guncel sohbet anahtari
   const searchBtnRef = useRef(null);
   const aroundSeq = useRef(0);
   const highlightTimer = useRef(null);
@@ -193,6 +197,8 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
     // Yanit cubugu baska sohbete sizmaz; bekleyen yanitli gonderimin sonucu eski sohbete aittir.
     setReplyTo(null);
     replySeq.current += 1;
+    replyPending.current = false; // eski sohbetin onay beklemesi yeni sohbetteki yaniti engellemesin
+    keyRef.current = key;
   }, [key]);
 
   useEffect(() => {
@@ -285,7 +291,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
     clearTimeout(highlightTimer.current);
     highlightTimer.current = setTimeout(() => setHighlightId(null), 2500);
     return () => clearTimeout(highlightTimer.current);
-  }, [highlightId, aroundList]);
+  }, [highlightId, highlightTick, aroundList]);
 
   function closeSearch() {
     setSearchOpen(false);
@@ -298,12 +304,14 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
     // Eski mesajlara bakilirken hedef zaten gorunen listedeyse yalnizca vurgulanir.
     if (aroundList && isLoaded(aroundList, m.id)) {
       setHighlightId(m.id);
+      setHighlightTick((t) => t + 1);
       return;
     }
     if (isLoaded(list, m.id)) {
       aroundSeq.current += 1; // bekleyen around yaniti artik uygulanmasin
       setAroundList(null);
       setHighlightId(m.id);
+      setHighlightTick((t) => t + 1);
       return;
     }
     const startIdentity = currentIdentity();
@@ -317,6 +325,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
         if (!Array.isArray(msgs) || !msgs.some((x) => x && x.id === m.id)) throw new Error('yok');
         setAroundList(msgs);
         setHighlightId(m.id);
+        setHighlightTick((t) => t + 1);
       })
       .catch(() => {
         if (stale()) return;
@@ -481,7 +490,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
     const seq = replySeq.current;
     const socket = getSocket();
     const fail = (message) => {
-      replyPending.current = false;
+      if (replySeq.current === seq) replyPending.current = false; // sohbet degistiyse bayrak yenisine aittir
       if (!mounted.current || !shouldSendAfterUpload(startIdentity, currentIdentity())) return;
       showNotice('error', `${REPLY_SEND_ERROR}: ${message}`);
     };
@@ -490,7 +499,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
     socket.timeout(ACK_TIMEOUT_MS).emit('message:send', messagePayload(activeConversation, body, null, target.id), (err, res) => {
       if (err) return fail(CONNECTION_LOST);
       if (res && typeof res.error === 'string') return fail(res.error);
-      replyPending.current = false;
+      if (replySeq.current === seq) replyPending.current = false; // sohbet degistiyse bayrak yenisine aittir
       if (!mounted.current) return;
       setText((t) => (t.trim() === body ? '' : t));
       if (replySeq.current === seq) setReplyTo(null);
@@ -603,6 +612,10 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
         queue = next.queue;
         if (!next.item) break;
         const outcome = await uploadOne(next.item, { ctl, socket, startIdentity, conversation, multi, replyTarget });
+        // Yanit niyeti ilk dosya basariyla gidene kadar saklanir: gitmediyse cubuk geri gelir
+        // (kullanici baslattigi yeni bir yaniti ezmez).
+        const restore = mounted.current ? replyToRestore(replyTarget, next.item.position, outcome, keyRef.current, currentIdentity()) : null;
+        if (restore) setReplyTo((cur) => cur ?? restore);
         // Iptal yalnizca o dosyayi durdurur (sessiz), yukleme hatasinda da sira surer; yalnizca
         // baglanti koparsa kalanlar yuklenmez (yetim dosya birakmasin) ve ayni oturuma soylenir.
         const step = queueStep(queue, outcome);

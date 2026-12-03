@@ -10,6 +10,7 @@ import {
   reconcileReply,
   replyIdFor,
   quoteView,
+  replyToRestore,
 } from '../src/lib/reply.js';
 
 const names = (id, fb) => (id === 2 ? 'Veli' : fb || '');
@@ -72,7 +73,7 @@ test('quoteView: görünür, görünmez, bozuk, kendi mesajı', () => {
   assert.equal(quoteView({ id: 1 }, ctx), null);
   assert.equal(quoteView({ id: 1, reply: 'x' }, ctx), null);
   const ok = quoteView({ reply: { id: 4, senderId: 2, senderName: 'v', text: 'selam', fileName: null, unavailable: false } }, ctx);
-  assert.deepEqual(ok, { id: 4, unavailable: false, clickable: true, name: 'Veli', text: 'selam', fileName: '', fileType: '' });
+  assert.deepEqual(ok, { id: 4, unavailable: false, clickable: true, name: 'v', text: 'selam', fileName: '', fileType: '' });
   const own = quoteView({ reply: { id: 4, senderId: 1, senderName: 'ali', text: 'x' } }, ctx);
   assert.equal(own.name, 'Sen');
   const gone = quoteView({ reply: { id: 4, unavailable: true } }, ctx);
@@ -85,4 +86,32 @@ test('quoteView: görünür, görünmez, bozuk, kendi mesajı', () => {
   assert.equal(file.text, '');
   const deleted = quoteView({ reply: { id: 6, senderId: 99, senderName: 'Silinmiş kullanıcı', text: 'x' } }, ctx);
   assert.equal(deleted.name, 'Silinmiş kullanıcı');
+});
+
+test('quoteView: sunucudan gelen ad öncelikli; bayat people adı ve silinmiş kişi sızmaz', () => {
+  const stale = (id) => (id === 2 ? 'Eski Veli' : '');
+  const fresh = quoteView({ reply: { id: 4, senderId: 2, senderName: 'Yeni Veli', text: 'x' } }, { selfId: 1, nameOf: stale });
+  assert.equal(fresh.name, 'Yeni Veli');
+  // silinmiş kişi: sunucu maskeyi gönderir, people'daki eski ad kullanılmaz
+  const del = quoteView({ reply: { id: 4, senderId: 2, senderName: 'Silinmiş kullanıcı', text: 'x' } }, { selfId: 1, nameOf: stale });
+  assert.equal(del.name, 'Silinmiş kullanıcı');
+  // sunucu adı yoksa people'a düşülür
+  const none = quoteView({ reply: { id: 4, senderId: 2, text: 'x' } }, { selfId: 1, nameOf: stale });
+  assert.equal(none.name, 'Eski Veli');
+  // kendi mesajı yine "Sen"
+  assert.equal(quoteView({ reply: { id: 4, senderId: 1, senderName: 'ali', text: 'x' } }, { selfId: 1, nameOf: stale }).name, 'Sen');
+});
+
+test('replyToRestore: ilk dosya gitmediyse yanıt niyeti geri gelir, gittiyse ya da sonraki dosyadaysa gelmez', () => {
+  const id = { userId: 1, token: 't' };
+  const t = { id: 9, name: 'x', self: false, text: 'a', fileName: '', key: 'user:2', identity: id };
+  for (const outcome of ['failed', 'aborted', 'disconnected']) {
+    assert.equal(replyToRestore(t, 1, outcome, 'user:2', id), t, outcome);
+  }
+  assert.equal(replyToRestore(t, 1, 'ok', 'user:2', id), null);
+  assert.equal(replyToRestore(t, 2, 'failed', 'user:2', id), null); // yanıt yalnızca ilk dosyaya bağlıydı
+  assert.equal(replyToRestore(t, 1, 'session', 'user:2', id), null);
+  assert.equal(replyToRestore(t, 1, 'failed', 'user:3', id), null); // sohbet değişti
+  assert.equal(replyToRestore(t, 1, 'failed', 'user:2', { userId: 2, token: 'u' }), null); // hesap değişti
+  assert.equal(replyToRestore(null, 1, 'failed', 'user:2', id), null);
 });
