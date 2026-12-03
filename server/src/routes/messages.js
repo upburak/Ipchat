@@ -3,6 +3,7 @@ import { db } from '../db.js';
 import { requireAuth } from './auth.js';
 import { isOnline } from '../sockets/presence.js';
 import { PROFILE_COLUMNS, listPeople } from '../profile.js';
+import { attachReplies } from '../reply.js';
 import { messagesAround, searchMessages, SearchError } from '../search.js';
 
 export const messagesRouter = Router();
@@ -48,8 +49,21 @@ function handleSearch(fn) {
     }
   };
 }
-messagesRouter.get('/messages/search', handleSearch(searchMessages));
-messagesRouter.get('/messages/around', handleSearch(messagesAround));
+messagesRouter.get(
+  '/messages/search',
+  handleSearch((query, user) => {
+    const out = searchMessages(query, user);
+    // Arama satırı dar bir alan listesi taşır; önizleme için okunan iç sütunlar çıkarılır, yalnızca `reply` kalır.
+    const results = attachReplies(out.results, user.id).map(
+      ({ recipient_type: _t, recipient_id: _r, reply_to_id: _p, ...rest }) => rest
+    );
+    return { ...out, results };
+  })
+);
+messagesRouter.get(
+  '/messages/around',
+  handleSearch((query, user) => attachReplies(messagesAround(query, user), user.id))
+);
 
 messagesRouter.get('/messages', (req, res) => {
   const { withUser, withGroup, before, limit = 50 } = req.query;
@@ -84,5 +98,5 @@ messagesRouter.get('/messages', (req, res) => {
     return res.status(400).json({ error: 'withUser veya withGroup gerekli' });
   }
 
-  res.json(rows.reverse());
+  res.json(attachReplies(rows.reverse(), req.user.id));
 });

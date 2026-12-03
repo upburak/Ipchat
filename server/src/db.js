@@ -59,6 +59,7 @@ db.exec(`
     file_type TEXT,
     file_size INTEGER,
     kind TEXT NOT NULL DEFAULT 'message' CHECK (kind IN ('message', 'system')),
+    reply_to_id INTEGER,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
 

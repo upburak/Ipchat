@@ -83,6 +83,11 @@ export function migrate(db) {
     );
   }
 
+  // Yanıtla/alıntıla (tasarım 2026-12-03): yabancı anahtar YOK; tutarlılık kodda (server/src/reply.js).
+  if (messageColumns.length > 0 && !messageColumns.includes('reply_to_id')) {
+    db.exec('ALTER TABLE messages ADD COLUMN reply_to_id INTEGER');
+  }
+
   // Sonradan eklenen üye bu numaraya kadarki grup mesajlarını görmez; mevcut üyeler 0 = her şeyi görür.
   const memberColumns = db.prepare('PRAGMA table_info(group_members)').all().map((c) => c.name);
   if (memberColumns.length > 0 && !memberColumns.includes('joined_message_id')) {

@@ -76,7 +76,7 @@ export function conversationScope(query, user) {
 // Parametre sırası: her kol için [...kolParams, cursor, CHUNK], en sonda CHUNK.
 export function searchSql(scope) {
   const arms = scope.branches.map(
-    (b) => `SELECT * FROM (SELECT id, sender_id, body, file_name, created_at FROM messages
+    (b) => `SELECT * FROM (SELECT id, sender_id, body, file_name, created_at, reply_to_id, recipient_type, recipient_id FROM messages
      WHERE ${b.where} AND kind != 'system' AND id < ? ORDER BY id DESC LIMIT ?)`
   );
   return arms.length === 1 ? arms[0] : `${arms.join(' UNION ALL ')} ORDER BY id DESC LIMIT ?`;

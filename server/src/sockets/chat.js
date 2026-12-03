@@ -1,5 +1,6 @@
 import { db } from '../db.js';
 import { isUploadUrl, uploadFileSize } from '../uploads.js';
+import { parseReplyToId, findReplyTarget, previewFor, REPLY_NOT_FOUND } from '../reply.js';
 
 export function registerChatHandlers(io, socket) {
   socket.on('message:send', (payload, ack) => {
@@ -32,25 +33,37 @@ export function registerChatHandlers(io, socket) {
       if (!member) return ack?.({ error: 'Bu grubun üyesi değilsin' });
     }
 
+    // Yanıt: hedef aynı konuşmada, kind='message' ve göndericinin görebildiği olmalı; yoksa mesaj HİÇ gitmez.
+    const parsed = parseReplyToId(payload?.replyToId);
+    if (parsed.invalid) return ack?.({ error: REPLY_NOT_FOUND });
+    if (parsed.id !== null && !findReplyTarget(socket.userId, recipientType, rid, parsed.id)) {
+      return ack?.({ error: REPLY_NOT_FOUND });
+    }
+
     // Boyut istemciden alınmaz (payload.fileSize yok sayılır): yalnızca yükleme klasöründeki dosyadan okunur.
     const fileSize = uploadFileSize(fileUrl);
 
     const info = db
       .prepare(
-        `INSERT INTO messages (sender_id, recipient_type, recipient_id, body, file_url, file_name, file_type, file_size)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO messages (sender_id, recipient_type, recipient_id, body, file_url, file_name, file_type, file_size, reply_to_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      .run(socket.userId, recipientType, rid, body ?? null, fileUrl ?? null, fileName ?? null, fileType ?? null, fileSize);
+      .run(socket.userId, recipientType, rid, body ?? null, fileUrl ?? null, fileName ?? null, fileType ?? null, fileSize, parsed.id);
 
     const message = db.prepare('SELECT * FROM messages WHERE id = ?').get(info.lastInsertRowid);
 
+    // Önizleme izleyici başınadır. Yanıtlı grup mesajı her üyeye kendi odasından, kendi sınırıyla hesaplanıp gider
+    // (sonradan eklenen üyeye asıl mesaj görünmez). Yanıtsız mesajlar eski yayın yolunu kullanır.
     if (recipientType === 'user') {
-      io.to(`user:${rid}`).emit('message:new', message);
-      io.to(`user:${socket.userId}`).emit('message:new', message);
+      io.to(`user:${rid}`).emit('message:new', previewFor(message, rid));
+      io.to(`user:${socket.userId}`).emit('message:new', previewFor(message, socket.userId));
+    } else if (message.reply_to_id !== null) {
+      const members = db.prepare('SELECT user_id FROM group_members WHERE group_id = ?').all(rid);
+      for (const { user_id } of members) io.to(`user:${user_id}`).emit('message:new', previewFor(message, user_id));
     } else {
       io.to(`group:${rid}`).emit('message:new', message);
     }
 
-    ack?.({ message });
+    ack?.({ message: previewFor(message, socket.userId) });
   });
 }
