@@ -1,6 +1,6 @@
 # Yanıtla / alıntıla (tasarım)
 
-**Durum:** kullanıcı genel olarak onayladı ("olabildiğince az onay iste, işi bitir", 3 Aralık 2026); ayrıntı kararları aşağıda ve uygulayıcı kararıdır. Kodlanmadı.
+**Durum (3 Aralık 2026 sonu): kodlandı ve bağımsız incelemeden geçti (0.7.0); gerçek bilgisayarda DENENMEDİ.** Önceki durum: kullanıcı genel olarak onayladı ("olabildiğince az onay iste, işi bitir", 3 Aralık 2026); ayrıntı kararları aşağıda ve uygulayıcı kararıdır. Kodlanmadı.
 
 ## 1. Amaç
 Bir mesaja **yanıt** verirken yanıtın üstünde o mesajın kısa **alıntısı** görünsün; alıntıya tıklayınca asıl mesaja gidilsin. Alıntı ile yanıt ayrı özellik değil, tek özelliktir. Metin mesajlarını ve dosya/resim mesajlarını yanıtlayabilirsin. İlet (0.6.5) ayrı kalır; metin mesajı iletme bu işe girmez.

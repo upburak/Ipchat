@@ -1,6 +1,6 @@
 # Trafiğin şifrelenmesi (TLS), kanal bağlama ve tarayıcı girişinin engellenmesi (tasarım)
 
-**Durum:** kullanıcı Seçenek A'yı seçti (3 Aralık 2026: "a seçeneği ile devam edelim; tarayıcıdan girişi engellemek kolaysa engelle; tehdit modeli işi düzgün yapmak, açık sorun olmasın") ve sonra "olabildiğince az onay iste, işi bitir" dedi. Aşağıdaki ayrıntılar uygulayıcı kararıdır. Kodlanmadı.
+**Durum (3 Aralık 2026 sonu): kodlandı ve bağımsız incelemeden geçti (0.7.0); gerçek bilgisayarda DENENMEDİ.** Önceki durum: kullanıcı Seçenek A'yı seçti (3 Aralık 2026: "a seçeneği ile devam edelim; tarayıcıdan girişi engellemek kolaysa engelle; tehdit modeli işi düzgün yapmak, açık sorun olmasın") ve sonra "olabildiğince az onay iste, işi bitir" dedi. Aşağıdaki ayrıntılar uygulayıcı kararıdır. Kodlanmadı.
 
 ## 1. Amaç ve tehdit modeli
 LAN'daki başka bir bilgisayarın (a) trafiği okumasını, (b) gerçek sunucuya soruyu iletip kendi giriş sayfasını göstermesini (0.6.0 "canlı aktarma" sınırı), (c) kullanıcıların uygulama yerine tarayıcıdan girmesini engellemek. Saldırgan ağdaki pasif/aktif bir bilgisayardır; sunucu bilgisayarının kendisini ele geçiren saldırgan kapsam dışıdır. "İşi düzgün yapmak" düzeyinde: açık bırakılan sorun listelenir.
