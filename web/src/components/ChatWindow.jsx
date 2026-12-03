@@ -28,6 +28,15 @@ import { insertAtCursor, openedByKeyboard, pushRecent, readRecent, writeRecent }
 import { isSystemMessage, shouldApplyHistory } from '../lib/messages.js';
 import { canForward, forwardFailedNotice, forwardLabel, forwardNotice } from '../lib/forward.js';
 import { downloadUrl, viewerLabel } from '../lib/viewer.js';
+import {
+  REPLY_SEND_ERROR,
+  canReply,
+  makeReplyTarget,
+  quoteView,
+  reconcileReply,
+  replyBarLabel,
+  replyIdFor,
+} from '../lib/reply.js';
 import { identityOf, isUploadBusy, noticeFor, shouldSendAfterUpload } from '../lib/upload-guard.js';
 import {
   addNotice,
@@ -92,6 +101,27 @@ function recipientName(conversationKeyValue, contacts, groups) {
   return '';
 }
 
+// Mesajin ustundeki alinti kutusu. Gorunmeyen alintida icerik yoktur ve tiklanmaz.
+function QuoteBox({ quote, onGo }) {
+  if (!quote.clickable) {
+    return <div className="quote quote-unavailable">{quote.text}</div>;
+  }
+  const fileOnly = quote.fileName && !quote.text;
+  return (
+    <button type="button" className="quote" aria-label={`Yanıtlanan mesaja git: ${quote.name}`} onClick={onGo}>
+      <span className="quote-name">{quote.name}</span>
+      <span className="quote-body">
+        {quote.fileName && (
+          <span className="quote-file">
+            <FileIcon kind={fileKind(quote.fileName, quote.fileType)} label={fileExtLabel(quote.fileName)} />
+          </span>
+        )}
+        <span className="quote-text-line">{fileOnly ? quote.fileName : quote.text || quote.fileName}</span>
+      </span>
+    </button>
+  );
+}
+
 // dragActive: pencerede dosya surukleniyor (ChatApp sayar); dropHandlerRef: birakilan dosyalar
 // buradan ayni siraya (handleFiles) girer.
 export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) {
@@ -111,6 +141,9 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   const [searchOpen, setSearchOpen] = useState(false); // konusmada arama cubugu
   const [aroundList, setAroundList] = useState(null); // null | mesaj dizisi: eski mesajin cevresi gosteriliyor
   const [highlightId, setHighlightId] = useState(null); // sonuca tiklaninca kisa sure vurgulanan mesaj
+  const [replyTo, setReplyTo] = useState(null); // yanit hedefi (lib/reply.js makeReplyTarget); sohbet degisince kapanir
+  const replyPending = useRef(false); // yanitli metin mesaji onay beklerken ikinci gonderim olmasin
+  const replySeq = useRef(0);
   const searchBtnRef = useRef(null);
   const aroundSeq = useRef(0);
   const highlightTimer = useRef(null);
@@ -154,6 +187,9 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
     setAroundList(null);
     setHighlightId(null);
     aroundSeq.current += 1;
+    // Yanit cubugu baska sohbete sizmaz; bekleyen yanitli gonderimin sonucu eski sohbete aittir.
+    setReplyTo(null);
+    replySeq.current += 1;
   }, [key]);
 
   useEffect(() => {
@@ -256,6 +292,11 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   // Arama sonucuna git: yuklu gecmiste varsa dogrudan, yoksa sunucudan cevresini cek.
   // Yanit oturum, sohbet ve istek sirasiyla korunur (sameSession ruhu).
   function goToMessage(m) {
+    // Eski mesajlara bakilirken hedef zaten gorunen listedeyse yalnizca vurgulanir.
+    if (aroundList && isLoaded(aroundList, m.id)) {
+      setHighlightId(m.id);
+      return;
+    }
     if (isLoaded(list, m.id)) {
       aroundSeq.current += 1; // bekleyen around yaniti artik uygulanmasin
       setAroundList(null);
@@ -310,8 +351,9 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
     });
   }
 
-  function messagePayload(conversation, body, file) {
+  function messagePayload(conversation, body, file, replyToId = null) {
     return {
+      ...(replyToId !== null ? { replyToId } : {}),
       recipientType: conversation.type,
       recipientId: conversation.id,
       body: body || null,
@@ -327,14 +369,14 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
 
   // Dosya mesaji onayli gonderilir: sunucu reddederse ya da yanit gelmezse hata satiri cikar.
   // Secim anindaki soket ve oturum kullanilir: arada cikis yapilip baskasi girdiyse gonderilmez.
-  function sendFileMessage(socket, startIdentity, conversation, file) {
+  function sendFileMessage(socket, startIdentity, conversation, file, replyToId = null) {
     return new Promise((resolve, reject) => {
       if (!shouldSendAfterUpload(startIdentity, currentIdentity())) {
         return reject(Object.assign(new Error(SESSION_CHANGED), { code: SESSION_CHANGED }));
       }
       const lost = () => Object.assign(new Error(CONNECTION_LOST), { code: SOCKET_LOST });
       if (!socket) return reject(lost());
-      socket.timeout(ACK_TIMEOUT_MS).emit('message:send', messagePayload(conversation, '', file), (err, res) => {
+      socket.timeout(ACK_TIMEOUT_MS).emit('message:send', messagePayload(conversation, '', file, replyToId), (err, res) => {
         if (err) return reject(lost());
         if (res && typeof res.error === 'string') return reject(new Error(res.error));
         resolve(res?.message);
@@ -419,8 +461,58 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
     e.preventDefault();
     if (!text.trim()) return;
     if (aroundList) backToLatest();
-    sendMessage(text.trim());
-    setText('');
+    const target = reconcileReply(replyTo, key, currentIdentity());
+    if (!target) {
+      sendMessage(text.trim());
+      setText('');
+      return;
+    }
+    sendReply(text.trim(), target);
+  }
+
+  // Yanitli metin mesaji onayli gonderilir: sunucu reddederse (yanitlanan mesaj artik gorunmuyorsa vb.)
+  // ya da onay gelmezse cubuk ve metin yerinde kalir, hata satiri cikar.
+  function sendReply(body, target) {
+    if (replyPending.current) return;
+    const startIdentity = currentIdentity();
+    const seq = replySeq.current;
+    const socket = getSocket();
+    const fail = (message) => {
+      replyPending.current = false;
+      if (!mounted.current || !shouldSendAfterUpload(startIdentity, currentIdentity())) return;
+      showNotice('error', `${REPLY_SEND_ERROR}: ${message}`);
+    };
+    if (!socket || !socket.connected) return fail(CONNECTION_LOST);
+    replyPending.current = true;
+    socket.timeout(ACK_TIMEOUT_MS).emit('message:send', messagePayload(activeConversation, body, null, target.id), (err, res) => {
+      if (err) return fail(CONNECTION_LOST);
+      if (res && typeof res.error === 'string') return fail(res.error);
+      replyPending.current = false;
+      if (!mounted.current) return;
+      setText((t) => (t.trim() === body ? '' : t));
+      if (replySeq.current === seq) setReplyTo(null);
+    });
+  }
+
+  function startReply(m, own) {
+    const target = makeReplyTarget(m, {
+      name: own ? '' : senderLabel(m.sender_id, contacts, people, activeConversation.type === 'user' ? activeConversation.name : 'Üye'),
+      self: own,
+      key,
+      identity: currentIdentity(),
+    });
+    if (!target) return;
+    setReplyTo(target);
+    composerRef.current?.focus();
+  }
+
+  // Esc yanit cubugunu kapatir; yazilan metne dokunulmaz (cubuk ve yazi kutusundan).
+  function onReplyEscape(e) {
+    if (e.key !== 'Escape' || !replyTo) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setReplyTo(null);
+    composerRef.current?.focus();
   }
 
   function uploadBusy() {
@@ -432,7 +524,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   // 'disconnected' (hata satiri gosterildi; mesaj soketten gidemedi, sira durur).
   async function uploadOne(item, ctx) {
     const { file, position, total } = item;
-    const { ctl, socket, startIdentity, conversation, multi } = ctx;
+    const { ctl, socket, startIdentity, conversation, multi, replyTarget } = ctx;
     const id = ++uploadSeq.current;
     // Arayuz yalnizca pencere acikken ve bu yukleme hala gecerliyken guncellenir.
     const isCurrent = () => mounted.current && activeUpload.current?.id === id;
@@ -466,7 +558,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
         setUpload((u) => (u && u.id === id ? { ...u, pct: 100, url: result.url } : u));
         await wait(startedAt + MIN_CARD_MS - Date.now());
       }
-      await sendFileMessage(socket, startIdentity, conversation, result);
+      await sendFileMessage(socket, startIdentity, conversation, result, replyIdFor(replyTarget, position));
       return 'ok';
     } catch (err) {
       // Iptali kullanici istedi: kart sessizce kalkar (tasarim §7.5).
@@ -484,7 +576,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   }
 
   // Kabul edilen dosyalar secilme sirasiyla, birer birer gonderilir (tasarim §7.7).
-  async function runQueue(files, multi) {
+  async function runQueue(files, multi, replyTarget = null) {
     // Secim anindaki soket, oturum ve sohbet tum sira icin sabittir; her dosyada yeniden denetlenir.
     const conversation = { type: activeConversation.type, id: activeConversation.id, key };
     const startIdentity = currentIdentity();
@@ -507,7 +599,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
         const next = takeNext(queue);
         queue = next.queue;
         if (!next.item) break;
-        const outcome = await uploadOne(next.item, { ctl, socket, startIdentity, conversation, multi });
+        const outcome = await uploadOne(next.item, { ctl, socket, startIdentity, conversation, multi, replyTarget });
         // Iptal yalnizca o dosyayi durdurur (sessiz), yukleme hatasinda da sira surer; yalnizca
         // baglanti koparsa kalanlar yuklenmez (yetim dosya birakmasin) ve ayni oturuma soylenir.
         const step = queueStep(queue, outcome);
@@ -534,7 +626,10 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
     const { accepted, rejected } = planQueue(selected, { checkFile });
     if (rejected.length > 0) showNotice('error', rejectedNotice(rejected));
     if (accepted.length === 0) return;
-    runQueue(accepted, showQueueHint(accepted.length)).catch(() => {
+    // Yanit yalnizca ilk kabul edilen dosyaya eklenir; kuyruk basladigi anda cubuk kapanir.
+    const replyTarget = reconcileReply(replyTo, key, currentIdentity());
+    if (replyTarget) setReplyTo(null);
+    runQueue(accepted, showQueueHint(accepted.length), replyTarget).catch(() => {
       // Beklenmeyen hata: bayraklar runQueue'nun finally'sinde temizlendi; sessiz kalmasin.
       showNotice('error', 'Yükleme başarısız');
     });
@@ -668,14 +763,20 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
           const isImage = ownFile && kind !== 'program' && m.file_type?.startsWith('image/');
           const size = ownFile ? formatSize(m.file_size) : '';
           const forwardable = ownFile && canForward(m.file_url);
+          const replyable = canReply(m);
+          const quote = quoteView(m, {
+            selfId: currentUser.id,
+            nameOf: (id, fallback) => senderLabel(id, contacts, people, fallback),
+          });
           return (
             <Fragment key={m.id}>
               {label && <div className="day-separator">{label}</div>}
               <div
                 data-message-id={m.id}
-                className={`message${own ? ' own' : ''}${forwardable ? ' has-forward' : ''}${highlightId === m.id ? ' search-hit' : ''}`}
+                className={`message${own ? ' own' : ''}${forwardable || replyable ? ' has-actions' : ''}${highlightId === m.id ? ' search-hit' : ''}`}
               >
                 {senderName && <span className="message-sender">{senderName}</span>}
+                {quote && <QuoteBox quote={quote} onGo={() => goToMessage({ id: quote.id })} />}
                 {m.body && <p>{m.body}</p>}
                 {isImage && (
                   <>
@@ -712,19 +813,37 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
                   />
                 )}
                 {time && <span className="message-time">{time}</span>}
-                {forwardable && (
-                  <button
-                    type="button"
-                    className="forward-btn"
-                    aria-label={forwardLabel(m.file_name)}
-                    title="İlet"
-                    onClick={(e) => openForward(m, e.currentTarget)}
-                  >
-                    <svg className="forward-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
-                      <path d="M9 3l5 4.5L9 12M14 7.5H6.5C4 7.5 2 9.5 2 12v1" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    İlet
-                  </button>
+                {(replyable || forwardable) && (
+                  <div className="msg-actions">
+                    {replyable && (
+                      <button
+                        type="button"
+                        className="msg-action-btn reply-btn"
+                        aria-label="Bu mesajı yanıtla"
+                        title="Yanıtla"
+                        onClick={() => startReply(m, own)}
+                      >
+                        <svg className="forward-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                          <path d="M7 3 2 7.5 7 12M2 7.5h7.5c2.5 0 4.5 2 4.5 4.5v1" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                        Yanıtla
+                      </button>
+                    )}
+                    {forwardable && (
+                      <button
+                        type="button"
+                        className="msg-action-btn forward-btn"
+                        aria-label={forwardLabel(m.file_name)}
+                        title="İlet"
+                        onClick={(e) => openForward(m, e.currentTarget)}
+                      >
+                        <svg className="forward-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                          <path d="M9 3l5 4.5L9 12M14 7.5H6.5C4 7.5 2 9.5 2 12v1" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                        İlet
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             </Fragment>
@@ -835,6 +954,31 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
         />
       )}
 
+      {replyTo && (
+        <div className="reply-bar" role="group" aria-label="Yanıt" onKeyDown={onReplyEscape}>
+          <span className="reply-bar-text">
+            <span className="reply-bar-label">{replyBarLabel(replyTo)}</span>
+            <span className="reply-bar-preview" title={replyTo.text}>
+              {replyTo.text}
+            </span>
+          </span>
+          <button
+            type="button"
+            className="reply-bar-cancel"
+            aria-label="Yanıtı iptal et"
+            title="Vazgeç"
+            onClick={() => {
+              setReplyTo(null);
+              composerRef.current?.focus();
+            }}
+          >
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+              <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+      )}
+
       <form className="composer" onSubmit={handleSubmit}>
         <label className={`attach-btn${uploading ? ' disabled' : ''}`}>
           📎
@@ -876,6 +1020,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
           aria-label="Mesaj"
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onKeyDown={onReplyEscape}
           placeholder="Mesaj yaz…"
           disabled={uploading}
         />

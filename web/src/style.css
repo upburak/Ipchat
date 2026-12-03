@@ -2062,17 +2062,31 @@ input[type='checkbox'] {
   background: var(--hover-solid, var(--hover));
 }
 
-/* Dosya iletme (tasarim §7.10): Ilet dugmesi balonun DISINDA, yaninda durur; kartin ve
-   resmin yerlesimi degismez (mutlak konum, balon icinde yer kaplamaz). */
-.message.has-forward {
+/* Mesaj eylemleri (Yanitla, Ilet; tasarim §7.10 ve yanitla-alintila §2): balonun DISINDA, yaninda durur;
+   kartin ve resmin yerlesimi degismez (mutlak konum, balon icinde yer kaplamaz). */
+.message.has-actions {
   position: relative;
 }
 
-.forward-btn {
+.msg-actions {
   position: absolute;
   bottom: 0;
   left: 100%;
   margin-left: 6px;
+  display: flex;
+  gap: 6px;
+}
+
+/* Kendi mesajlarim sagda: dugmeler balonun soluna */
+.message.own > .msg-actions {
+  left: auto;
+  right: 100%;
+  margin-left: 0;
+  margin-right: 6px;
+  flex-direction: row-reverse;
+}
+
+.msg-action-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -2087,19 +2101,11 @@ input[type='checkbox'] {
   white-space: nowrap;
 }
 
-/* Kendi mesajlarim sagda: dugme balonun soluna */
-.message.own > .forward-btn {
-  left: auto;
-  right: 100%;
-  margin-left: 0;
-  margin-right: 6px;
-}
-
-.forward-btn:hover {
+.msg-action-btn:hover {
   background: var(--hover);
 }
 
-.forward-btn:focus-visible {
+.msg-action-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -2685,4 +2691,133 @@ input[type='checkbox'] {
   left: 0;
   right: 0;
   bottom: 6px;
+}
+
+/* Yanitla/alintila: alinti kutusu yalnizca mevcut --quote-* belirteclerini kullanir. */
+.quote {
+  display: block;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 4px 8px;
+  border: none;
+  border-left: 3px solid var(--quote-bar);
+  border-radius: 4px;
+  background: var(--quote-bg);
+  color: var(--quote-text);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  min-width: 0;
+}
+
+button.quote {
+  cursor: pointer;
+}
+
+button.quote:hover {
+  filter: brightness(1.08);
+}
+
+button.quote:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.quote-unavailable {
+  font-style: italic;
+}
+
+.quote-name {
+  display: block;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quote-body {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.quote-file {
+  flex: none;
+  display: inline-flex;
+}
+
+.quote-file svg {
+  width: 22px;
+  height: 22px;
+}
+
+.quote .file-icon,
+.quote .file-icon-program {
+  color: inherit;
+}
+
+.quote-text-line {
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Yanit cubugu: yazi alaninin ustunde */
+.reply-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.reply-bar-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 2px 8px;
+  border-left: 3px solid var(--quote-bar);
+  background: var(--quote-bg);
+  border-radius: 4px;
+  color: var(--quote-text);
+  font-size: 0.85rem;
+}
+
+.reply-bar-label {
+  font-weight: 600;
+}
+
+.reply-bar-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reply-bar-cancel {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+}
+
+.reply-bar-cancel:hover {
+  background: var(--hover);
+}
+
+.reply-bar-cancel:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
