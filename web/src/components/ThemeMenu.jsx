@@ -1,5 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { THEME_CHOICES, THEME_GROUPS, THEME_LABELS, chooseTheme, getThemeChoice, subscribeTheme } from '../lib/theme.js';
+import { CUSTOM_ACTION_LABEL, THEME_GROUPS, THEME_LABELS, chooseTheme, getCustom, getThemeChoice, subscribeTheme } from '../lib/theme.js';
+import ThemeCustomizeDialog from './ThemeCustomizeDialog.jsx';
+
+// Duz sirali menu ogeleri: her secenek, Ozel'in altinda "Ozellestir..." eylemi
+const FLAT_ITEMS = THEME_GROUPS.flatMap((group) => [
+  ...group.choices.map((value) => ({ kind: 'choice', value })),
+  ...(group.action === 'customize' ? [{ kind: 'customize' }] : []),
+]);
 
 // Kenar cubugu basligindaki "Tema" menusu (tasarim 2026-12-02 §5, 2026-12-03 §3): Duz (Koyu, Acik),
 // Cam (dort cam tema), sonra Otomatik. Oklar tum secenekler arasinda gezer.
@@ -7,6 +14,7 @@ import { THEME_CHOICES, THEME_GROUPS, THEME_LABELS, chooseTheme, getThemeChoice,
 export default function ThemeMenu() {
   const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState(getThemeChoice);
+  const [customizing, setCustomizing] = useState(false);
   const menuId = useId();
   const wrapRef = useRef(null);
   const buttonRef = useRef(null);
@@ -17,7 +25,7 @@ export default function ThemeMenu() {
   // Acilinca odak secili secenege
   useEffect(() => {
     if (!open) return;
-    const index = Math.max(0, THEME_CHOICES.indexOf(getThemeChoice()));
+    const index = Math.max(0, FLAT_ITEMS.findIndex((it) => it.kind === 'choice' && it.value === getThemeChoice()));
     itemRefs.current[index]?.focus();
   }, [open]);
 
@@ -36,6 +44,12 @@ export default function ThemeMenu() {
   };
 
   const pick = (value) => {
+    // Kayitli ozel tema yokken Ozel'i secmek once renkleri sectirir (yoksa Koyu'dan ayirt edilemezdi)
+    if (value === 'ozel' && !getCustom()) {
+      setOpen(false);
+      setCustomizing(true);
+      return;
+    }
     chooseTheme(value);
     close(true);
   };
@@ -98,7 +112,7 @@ export default function ThemeMenu() {
             Tema
           </div>
           {THEME_GROUPS.map((group, g) => {
-            const first = THEME_GROUPS.slice(0, g).reduce((n, x) => n + x.choices.length, 0);
+            const first = THEME_GROUPS.slice(0, g).reduce((n, x) => n + x.choices.length + (x.action === 'customize' ? 1 : 0), 0);
             const headingId = `${menuId}-g${g}`;
             return (
               <div key={group.label ?? 'otomatik'}>
@@ -133,12 +147,31 @@ export default function ThemeMenu() {
                       {THEME_LABELS[value]}
                     </button>
                   ))}
+                  {group.action === 'customize' && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
+                      ref={(el) => {
+                        itemRefs.current[first + group.choices.length] = el;
+                      }}
+                      className="theme-menu-item"
+                      onClick={() => {
+                        setOpen(false);
+                        setCustomizing(true);
+                      }}
+                    >
+                      <span className="theme-menu-check" aria-hidden="true" />
+                      {CUSTOM_ACTION_LABEL}
+                    </button>
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
       )}
+      {customizing && <ThemeCustomizeDialog returnFocusTo={buttonRef.current} onClose={() => setCustomizing(false)} />}
     </span>
   );
 }

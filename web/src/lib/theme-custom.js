@@ -33,6 +33,12 @@ export const CUSTOM_TOKEN_NAMES = [
 const HEX6 = /^#[0-9a-f]{6}$/i;
 const HEX_TOKEN = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
 export const isHexColor = (v) => typeof v === 'string' && HEX6.test(v);
+// Yazilan degeri #rrggbb'ye cevirir ('#' yazilmamissa ekler); gecersizse null
+export function parseHexInput(text) {
+  const t = String(text ?? '').trim();
+  const withHash = /^[0-9a-f]{6}$/i.test(t) ? `#${t}` : t;
+  return isHexColor(withHash) ? withHash.toLowerCase() : null;
+}
 const isToken = (v) => typeof v === 'string' && HEX_TOKEN.test(v);
 
 // ------------------------------------------------------------------ renk matematigi

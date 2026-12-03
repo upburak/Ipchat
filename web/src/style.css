@@ -788,6 +788,128 @@ input[type='checkbox'] {
   text-align: center;
 }
 
+/* "Ozellestir" penceresi (Ozel tema): alti renk satiri, okunurluk uyarilari */
+.modal.custom-theme-dialog {
+  width: 400px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.custom-theme-title {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.custom-theme-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.custom-theme-base {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 0.9rem;
+}
+
+.custom-theme-base legend {
+  float: left;
+  margin-right: 16px;
+  padding: 0;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.custom-theme-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+
+.modal.custom-theme-dialog input[type='radio'] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+.custom-theme-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.custom-theme-row {
+  display: grid;
+  grid-template-columns: 1fr auto 96px;
+  align-items: center;
+  gap: 8px;
+}
+
+.custom-theme-label {
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.modal.custom-theme-dialog input.custom-theme-swatch {
+  width: 44px;
+  height: 34px;
+  padding: 2px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.modal.custom-theme-dialog input.custom-theme-hex {
+  width: 96px;
+  padding: 7px 8px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9rem;
+}
+
+.custom-theme-row.has-warning .custom-theme-hex {
+  border-color: var(--danger);
+}
+
+.custom-theme-warn {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.8rem;
+}
+
+.custom-theme-block {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--danger-border);
+  border-radius: 8px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.custom-theme-tools {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-primary:disabled {
+  background: var(--surface);
+  color: var(--muted);
+  border-color: var(--border);
+  cursor: not-allowed;
+}
+
 .contact-search {
   flex: none;
   padding: 10px 12px 4px;

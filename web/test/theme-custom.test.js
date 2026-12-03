@@ -18,6 +18,7 @@ import {
   normalizeCustom,
   makeCustom,
   isHexColor,
+  parseHexInput,
 } from '../src/lib/theme-custom.js';
 
 // ---- bagimsiz WCAG hesabi (kaynaktaki koddan ayri, dogrulama icin)
@@ -274,4 +275,11 @@ test('makeCustom / normalizeCustom: gecerliyse yeniden turetir, okunmazsa ya da 
   unreadable.tokens = deriveTokens('koyu', unreadable.colors);
   assert.equal(normalizeCustom(unreadable), null);
   assert.equal(normalizeCustom('bozuk'), null);
+});
+
+test('parseHexInput: # olmadan da kabul eder, bosluk kirpar, gecersizi null yapar', () => {
+  assert.equal(parseHexInput('#A1B2C3'), '#a1b2c3');
+  assert.equal(parseHexInput('a1b2c3'), '#a1b2c3');
+  assert.equal(parseHexInput('  #a1b2c3 '), '#a1b2c3');
+  for (const bad of ['', '#a1b2c', '#a1b2c3d', 'zzzzzz', 'rgb(0,0,0)', null, undefined, '##a1b2c3']) assert.equal(parseHexInput(bad), null, String(bad));
 });
