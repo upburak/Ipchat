@@ -247,3 +247,11 @@ test('v alanı 2 değilse kabul edilmez', () => {
     assert.deepEqual(verifyIdentityReply({ ...reply, v }, nonce, TLS), { ok: false }, String(v));
   }
 });
+
+test("TLS çıkış kodu sunucununkiyle aynı (79) ve kimlik kodundan farklı", async () => {
+  const { TLS_EXIT_CODE } = await import('../src/identity.js');
+  const tls = await import('../../server/src/tls.js');
+  assert.equal(TLS_EXIT_CODE, tls.TLS_EXIT_CODE);
+  assert.equal(TLS_EXIT_CODE, 79);
+  assert.notEqual(TLS_EXIT_CODE, IDENTITY_EXIT_CODE);
+});

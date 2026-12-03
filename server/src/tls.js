@@ -10,6 +10,9 @@ import selfsigned from 'selfsigned';
 
 export const TLS_KEY_FILE = 'tls.key';
 export const TLS_CERT_FILE = 'tls.crt';
+// Sertifika dosyaları hazırlanamayınca (ör. disk dolu, klasöre yazılamıyor) sunucu bu kodla çıkar (79; kimlik
+// hatasındaki 78'den ayrı). Masaüstü bunu "port meşgul"den ayırıp açıklama gösterir.
+export const TLS_EXIT_CODE = 79;
 // Sertifika ömrü bu kadar günden azsa yenilenir.
 export const MIN_REMAINING_DAYS = 30;
 const VALID_DAYS = 3650;

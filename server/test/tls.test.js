@@ -127,3 +127,32 @@ test('üretilen sertifika gerçek HTTPS + Socket.IO (wss) turunu taşır; istemc
     server.close();
   }
 });
+
+// Sertifika dosyaları yazılamazsa sunucu açıklayıcı mesajla ve ayrı çıkış koduyla durur
+// (masaüstü bunu "port meşgul"den ayırır; kimlik hatasındaki 78 mantığıyla aynı).
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { TLS_EXIT_CODE } from '../src/tls.js';
+
+test('TLS çıkış kodu belgelenmiş 79 ve kimlik koduyla (78) çakışmaz', () => {
+  assert.equal(TLS_EXIT_CODE, 79);
+});
+
+test('sertifika dosyası yazılamazsa sunucu TLS_EXIT_CODE ile ve açıklayıcı mesajla çıkar', async () => {
+  const dir = tmp();
+  // Yazılamayan hedef: tls.crt yerinde klasör var (root olarak çalışılsa da rename EISDIR verir).
+  fs.mkdirSync(path.join(dir, TLS_CERT_FILE));
+  const entry = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'index.js');
+  const { code, stderr } = await new Promise((resolve) => {
+    let stderr = '';
+    const child = spawn(process.execPath, [entry], {
+      env: { ...process.env, PORT: '0', IPCHAT_DATA_DIR: dir, IPCHAT_DB_PATH: '', IPCHAT_TLS: '' },
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
+    child.stderr.on('data', (d) => (stderr += d));
+    const timer = setTimeout(() => (child.kill(), resolve({ code: 'timeout', stderr })), 8000);
+    child.on('exit', (c) => (clearTimeout(timer), resolve({ code: c, stderr })));
+  });
+  assert.equal(code, TLS_EXIT_CODE, stderr);
+  assert.match(stderr, /sertifika/i);
+});

@@ -13,7 +13,7 @@ import { createAdminRouter } from './routes/admin.js';
 import { startDiscovery } from './discovery.js';
 import { dataDir } from './db.js';
 import { loadOrCreateIdentity, IDENTITY_EXIT_CODE } from './identity.js';
-import { loadOrCreateTls } from './tls.js';
+import { loadOrCreateTls, TLS_EXIT_CODE } from './tls.js';
 import { browserGuard, engineAllowRequest } from './browser-guard.js';
 import { createIdentityRouter } from './routes/identity.js';
 import { createProfileRouter } from './routes/profile.js';
@@ -46,8 +46,8 @@ if (useTls) {
   try {
     tls = loadOrCreateTls(dataDir);
   } catch (err) {
-    console.error('Hata: TLS sertifikası hazırlanamadı, sunucu başlatılmıyor: ' + err.message);
-    process.exit(1);
+    console.error('Hata: sunucunun sertifika dosyaları (tls.key, tls.crt) hazırlanamadı, sunucu başlatılmıyor. Veri klasörüne yazılabildiğinden ve diskin dolu olmadığından emin ol: ' + err.message);
+    process.exit(TLS_EXIT_CODE);
   }
 }
 

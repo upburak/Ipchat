@@ -10,8 +10,9 @@ import {
   hostFailureMessage,
   shouldShowIdentityNotice,
   IDENTITY_FAILURE_LINE,
+  TLS_FAILURE_LINE,
 } from '../src/connect-policy.js';
-import { IDENTITY_EXIT_CODE } from '../src/identity.js';
+import { IDENTITY_EXIT_CODE, TLS_EXIT_CODE } from '../src/identity.js';
 import { shortFingerprint } from '../src/identity.js';
 
 const ID_A = { publicKey: 'QUJD', fingerprint: 'a1b2c3d4e5f6' + '0'.repeat(52) };
@@ -242,4 +243,13 @@ test('shouldShowIdentityNotice: a user click always gets an explanation', () => 
 test('shouldShowIdentityNotice: missing state is treated safely', () => {
   assert.equal(shouldShowIdentityNotice(undefined), false);
   assert.equal(shouldShowIdentityNotice({ error: identityError() }), true);
+});
+
+test('hostFailureMessage: sertifika dosyaları hazırlanamadıysa açıklayıcı satır, port mesajı DEĞİL', () => {
+  const line = hostFailureMessage(Object.assign(new Error('x'), { exitCode: TLS_EXIT_CODE }), 3000);
+  assert.equal(line, TLS_FAILURE_LINE);
+  assert.match(line, /sertifika/i);
+  assert.doesNotMatch(line, /port/);
+  // kimlik hatası ayrı kalır
+  assert.equal(hostFailureMessage(Object.assign(new Error('x'), { exitCode: IDENTITY_EXIT_CODE }), 3000), IDENTITY_FAILURE_LINE);
 });

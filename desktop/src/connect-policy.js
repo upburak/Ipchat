@@ -1,6 +1,6 @@
 // Bağlanma kararı (saf mantık): verifyServer sonucuna göre ne yapılacağını söyler.
 // Arayüz/ana süreç bu kararları olduğu gibi uygular; kendi başına karar vermez.
-import { shortFingerprint, IDENTITY_EXIT_CODE } from './identity.js';
+import { shortFingerprint, IDENTITY_EXIT_CODE, TLS_EXIT_CODE } from './identity.js';
 
 const MSG_INVALID = 'Bu sunucunun kimliği doğrulanamadı';
 const MSG_UNREACHABLE = 'Bu adreste Ipchat sunucusu bulunamadı';
@@ -92,10 +92,14 @@ export function isIdentityFailure(err) {
 // Bağlantı sayfasındaki kısa satır; ayrıntı ayrı pencerede (identityFailureNotice) gösterilir.
 export const IDENTITY_FAILURE_LINE = 'Sunucu kimlik dosyası okunamadı; ayrıntı için açılan pencereye bak';
 
+export const TLS_FAILURE_LINE =
+  'Sunucunun sertifika dosyaları hazırlanamadı (disk dolu ya da veri klasörüne yazılamıyor olabilir)';
+
 // "Bu bilgisayar sunucu olsun" başarısız olunca sayfada gösterilecek satır. Port mesajı yalnızca
 // kimlik hatası OLMAYAN durumlar içindir.
 export function hostFailureMessage(err, port) {
   if (isIdentityFailure(err)) return IDENTITY_FAILURE_LINE;
+  if (err?.exitCode === TLS_EXIT_CODE) return TLS_FAILURE_LINE;
   return `Sunucu başlatılamadı (${port} portu başka bir programda kullanılıyor olabilir)`;
 }
 

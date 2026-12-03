@@ -15,6 +15,8 @@ export function identityMessage(nonce, fingerprint, tlsFingerprint) {
 // Sunucu süreci kimlik dosyasını okuyamayınca bu kodla çıkar; server/src/identity.js ile aynı olmalı
 // (test denetler). Masaüstü sunucu kodunu çalışırken içe aktarmaz, sayıyı kendisi tutar.
 export const IDENTITY_EXIT_CODE = 78;
+// Sunucu sertifika dosyalarını (tls.key/tls.crt) hazırlayamayınca bu kodla çıkar; server/src/tls.js ile aynı (test denetler).
+export const TLS_EXIT_CODE = 79;
 
 // Anahtar ve imza için üst sınır: Ed25519 SPKI ~60, imza ~88 karakterdir.
 const MAX_FIELD_LENGTH = 200;
