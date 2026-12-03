@@ -1,6 +1,6 @@
 # Profil düzenleme (ad, ünvan, resim) ve yönetici "Kullanıcıyı sil"
 
-**Durum:** onaylandı (3 Aralık 2026, kullanıcı: "onaylıyorum başla"). **Sunucu tarafı ve web arayüzü kodlandı** (dal `claude/funny-mccarthy-x885lo`; yalnızca Linux'ta otomatik testlerle, curl ve başsız Chromium'la (Playwright) denendi; gerçek Electron, Windows ve Mac'te denenmedi). Web: `web/src/lib/profile.js`, `Avatar.jsx`, `ProfileDialog.jsx`; Hesaplar'da Profil ve Sil düğmeleri.
+**Durum:** onaylandı (3 Aralık 2026, kullanıcı: "onaylıyorum başla"). **Sunucu tarafı ve web arayüzü kodlandı, bağımsız incelemeden geçti, bulgular düzeltildi (0.6.8)** (dal `claude/funny-mccarthy-x885lo`; yalnızca Linux'ta otomatik testlerle, curl ve başsız Chromium'la (Playwright) denendi; gerçek Electron, Windows ve Mac'te denenmedi). Web: `web/src/lib/profile.js`, `Avatar.jsx`, `ProfileDialog.jsx`; Hesaplar'da Profil ve Sil düğmeleri.
 
 ## 1. İstek ve kararlar
 Kullanıcı (3 Aralık, test sırasında): hem sunucu (yönetici) hem kullanıcı tarafında **profil düzenleme** (isim, resim/avatar, ünvan gibi seçenekler); sunucu tarafında ayrıca "kullanıcıyı kapat"ın yanında **"kullanıcıyı sil"**. AskUserQuestion yanıtları (hepsi önerilen seçenek):
