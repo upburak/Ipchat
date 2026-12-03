@@ -1,5 +1,6 @@
 import FileIcon from './FileIcon.jsx';
 import { CLEANED_NOTE } from '../lib/cleanup.js';
+import { downloadLinkProps } from '../lib/viewer.js';
 
 // Gonderilmis dosya mesaji: kartin tamami indirme baglantisidir. Ad baskasindan
 // gelir; yalnizca metin olarak (React kacisiyla) yazilir, uzunsa uc noktayla kesilir.
@@ -22,9 +23,7 @@ export default function FileCard({ href, name, size, kind, label, note, cleaned 
   return (
     <a
       className={`file-card${kind === 'program' ? ' file-card-program' : ''}`}
-      href={href}
-      target="_blank"
-      rel="noreferrer"
+      {...downloadLinkProps(href, name)}
       title={shownName}
     >
       <span className="file-card-row">

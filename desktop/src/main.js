@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolveServer } from './resolve-server.js';
 import { verifyServer } from './verify-server.js';
+import { classifyOpen } from './external-policy.js';
 import { getPinned, withConnection, withoutServer, readLocalIdentity, readLocalTlsFingerprint, identityFailureNotice } from './identity-store.js';
 import { createCertTrust } from './cert-policy.js';
 import { desktopUserAgent } from './user-agent.js';
@@ -590,8 +591,16 @@ function createWindow() {
   const wc = win.webContents;
   wc.session.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
 
+  // Sunucunun kendi adresleri (/uploads/ indirmeleri) sistem tarayıcısına gitmez: UA'sız olduğundan 403 alır
+  // ve sertifikayı tanımaz. Uygulamanın kendi oturumunda indirilir (external-policy.js).
+  const openOutside = (url) => {
+    const what = classifyOpen(url, serverUrl);
+    if (what === 'download') wc.downloadURL(url);
+    else if (what === 'external') shell.openExternal(url);
+  };
+
   wc.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    openOutside(url);
     return { action: 'deny' };
   });
 
@@ -599,7 +608,7 @@ function createWindow() {
     // Onay ekranı hiçbir yere gidemez (welcome.html programla yüklenir; loadFile bu olayı tetiklemez).
     if (!welcomePending && shouldAllowNavigation(url, serverUrl, connectFileUrl)) return;
     event.preventDefault();
-    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    openOutside(url);
   };
   wc.on('will-navigate', guardNavigation);
   wc.on('will-redirect', guardNavigation);

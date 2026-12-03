@@ -17,3 +17,10 @@ export function downloadUrl(serverUrl, fileUrl, name) {
 export function viewerLabel(name) {
   return typeof name === 'string' && name ? `Resmi büyüt: ${name}` : 'Resmi büyüt';
 }
+
+// Dosya kartinin ve goruntuleyicinin indirme baglantisi nitelikleri. target="_blank" KULLANILMAZ:
+// masaustunde yeni pencere istegi sistem tarayicisina gider; o UA'siz oldugu icin sunucu 403 verir
+// ve kendinden imzali sertifikayi tanimaz. `download` ise ayni oturumda (UA + sertifika karari) indirir.
+export function downloadLinkProps(href, name) {
+  return { href, download: typeof name === 'string' ? name : '' };
+}

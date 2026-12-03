@@ -28,3 +28,28 @@ test('viewerLabel: dugme etiketi', () => {
   assert.equal(viewerLabel(''), 'Resmi büyüt');
   assert.equal(viewerLabel(null), 'Resmi büyüt');
 });
+
+// Dosya indirmesi uygulamanın İÇİNDE olmalı: target="_blank" Electron'da sistem tarayıcısını açar,
+// o da UA'sız olduğundan sunucudan 403 alır ve sertifikayı tanımaz.
+import { downloadLinkProps } from '../src/lib/viewer.js';
+import fs from 'node:fs';
+
+test('downloadLinkProps: yeni sekme/pencere açmaz, download niteliği taşır', () => {
+  const p = downloadLinkProps('https://10.0.0.5:3000/uploads/ab.pdf?name=x', 'Öğrenci Listesi.pdf');
+  assert.equal(p.href, 'https://10.0.0.5:3000/uploads/ab.pdf?name=x');
+  assert.equal(p.download, 'Öğrenci Listesi.pdf');
+  assert.ok(!('target' in p));
+  assert.ok(!('rel' in p));
+});
+
+test('downloadLinkProps: ad yoksa da download niteliği vardır (boş dize)', () => {
+  for (const name of [undefined, null, '', 5]) assert.equal(downloadLinkProps('/uploads/a', name).download, '');
+});
+
+test('FileCard ve ImageViewer bağlantıları target="_blank" kullanmaz', () => {
+  for (const f of ['FileCard.jsx', 'ImageViewer.jsx']) {
+    const src = fs.readFileSync(new URL(`../src/components/${f}`, import.meta.url), 'utf8');
+    assert.ok(!/target\s*=\s*["{']_blank/.test(src), `${f} target=_blank içeriyor`);
+    assert.ok(/download/.test(src), `${f} download kullanmıyor`);
+  }
+});

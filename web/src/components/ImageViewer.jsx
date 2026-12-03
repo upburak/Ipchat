@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useDialogFocus } from './useDialogFocus.js';
 import { CLEANED_NOTE } from '../lib/cleanup.js';
+import { downloadLinkProps } from '../lib/viewer.js';
 
 // Uygulama ici resim goruntuleyici (tasarim §7.8). Esc, Kapat ya da resmin disina tiklamak
 // kapatir; acilinca odak Kapat'a gelir, Tab katmanin icinde kalir, kapaninca odak acan dugmeye doner.
@@ -39,7 +40,7 @@ export default function ImageViewer({ src, name, href, onClose, returnFocusTo, c
           {name}
         </span>
         {!cleaned && (
-          <a className="viewer-btn viewer-download" href={href} download={name || true}>
+          <a className="viewer-btn viewer-download" {...downloadLinkProps(href, name)}>
             İndir
           </a>
         )}
