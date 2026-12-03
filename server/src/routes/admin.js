@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { requireAuth } from './auth.js';
 import { listUsers, applyAction, pendingSummary, AdminError } from '../admin.js';
+import { setProfileText, clearAvatar, broadcastProfile, ProfileError } from '../profile.js';
+import { profileHandler } from './profile.js';
 
 function requireAdmin(req, res, next) {
   if (!req.user?.isAdmin) return res.status(403).json({ error: 'Yönetici yetkisi gerekli' });
@@ -13,6 +15,24 @@ export function createAdminRouter(io) {
 
   router.get('/admin/users', (req, res) => res.json(listUsers()));
   router.get('/admin/pending-count', (req, res) => res.json(pendingSummary()));
+
+  // Yönetici başkasının görünen ad ve ünvanını düzeltir, uygunsuz resmi kaldırır (resim YÜKLEMEZ).
+  const targetId = (req) => {
+    if (!/^[1-9]\d{0,15}$/.test(req.params.id)) throw new ProfileError(400, 'Geçersiz kullanıcı');
+    return Number(req.params.id);
+  };
+  router.patch('/admin/users/:id/profile', profileHandler((req) => {
+    const id = targetId(req);
+    const profile = setProfileText(id, req.body);
+    broadcastProfile(io, id);
+    return profile;
+  }));
+  router.delete('/admin/users/:id/avatar', profileHandler((req) => {
+    const id = targetId(req);
+    const profile = clearAvatar(id);
+    broadcastProfile(io, id);
+    return profile;
+  }));
 
   router.post('/admin/users/:id/:action', (req, res) => {
     try {

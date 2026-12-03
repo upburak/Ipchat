@@ -2,6 +2,9 @@ import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import { db } from './db.js';
 
+// Kendi profilin (giriş yanıtı ve /me): adı, ünvanı, resmi.
+export const ownProfile = (u) => ({ displayName: u.display_name ?? null, title: u.title ?? null, avatarUrl: u.avatar_url ?? null });
+
 const genToken = () => crypto.randomBytes(24).toString('hex');
 
 function createSession(userId) {
@@ -66,7 +69,7 @@ export function login(username, password) {
   }
   assertActive(user);
   const token = createSession(user.id);
-  return { userId: user.id, username: user.username, isAdmin: user.is_admin === 1, token };
+  return { userId: user.id, username: user.username, isAdmin: user.is_admin === 1, ...ownProfile(user), token };
 }
 
 export function setPin(userId, pin) {
@@ -95,7 +98,7 @@ export function loginWithPin(deviceToken, pin) {
   assertActive(user);
   db.prepare('UPDATE devices SET failed_attempts = 0 WHERE id = ?').run(device.id);
   const token = createSession(user.id);
-  return { userId: user.id, username: user.username, isAdmin: user.is_admin === 1, token };
+  return { userId: user.id, username: user.username, isAdmin: user.is_admin === 1, ...ownProfile(user), token };
 }
 
 export function verifySession(token) {

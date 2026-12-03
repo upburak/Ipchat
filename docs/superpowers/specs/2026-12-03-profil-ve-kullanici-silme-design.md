@@ -1,6 +1,6 @@
 # Profil düzenleme (ad, ünvan, resim) ve yönetici "Kullanıcıyı sil"
 
-**Durum:** onaylandı (3 Aralık 2026, kullanıcı: "onaylıyorum başla"). Kod yazılıyor; gerçek ortamda denenmedi.
+**Durum:** onaylandı (3 Aralık 2026, kullanıcı: "onaylıyorum başla"). **Sunucu tarafı kodlandı** (dal `claude/funny-mccarthy-x885lo`, yalnızca Linux'ta otomatik testlerle ve curl ile denendi); web arayüzü henüz yok; gerçek ortamda denenmedi.
 
 ## 1. İstek ve kararlar
 Kullanıcı (3 Aralık, test sırasında): hem sunucu (yönetici) hem kullanıcı tarafında **profil düzenleme** (isim, resim/avatar, ünvan gibi seçenekler); sunucu tarafında ayrıca "kullanıcıyı kapat"ın yanında **"kullanıcıyı sil"**. AskUserQuestion yanıtları (hepsi önerilen seçenek):
@@ -53,3 +53,15 @@ Sunucu: ad/ünvan temizleme ve sınırlar, yalnızca kendi profili, yönetici ba
 
 ## 9. Sıra
 Kullanıcı bunu test sırasında istedi; **öneri: Yanıtla/alıntıla'dan önce, sıradaki iş olarak yapılsın** (daha küçük ve yanıt bloğu gönderen adı/avatarını kullanacağı için profilden sonra gelmesi işi kolaylaştırır). Onay bekliyor.
+
+## 10. Sunucu sözleşmesi (uygulandı; web bunu kullanır)
+Tüm uçlar oturumlu (`Authorization: Bearer`). Hata gövdesi `{ error }`. **Gösterim adı = `displayName || username`** (web karar verir); `displayName`, `title`, `avatarUrl` boş olunca `null`.
+- `PATCH /api/profile` `{ displayName?, title? }` (gelmeyen alan değişmez; `''`/yalnız görünmez karakter/`null` = alanı boşalt; metin dışı değer, 40 kod noktasından uzun = 400). Yanıt: `{ id, username, displayName, title, avatarUrl }`.
+- `POST /api/profile/avatar` çok parçalı, alan **`file`**; en çok 512 KB (fazlası 413), yalnız JPEG/PNG/WebP sihirli bayt (aksi 400). Yanıt: yukarıdaki profil. Eski dosya silinir. `DELETE /api/profile/avatar` aynı yanıtı verir (resim yoksa da 200).
+- Yönetici: `PATCH /api/admin/users/:id/profile` `{ displayName?, title? }` ve `DELETE /api/admin/users/:id/avatar`; yanıt aynı profil biçimi; sıradan kullanıcı 403, bilinmeyen ya da silinmiş hesap 404, geçersiz id 400. Yönetici başkası adına resim **yükleyemez**.
+- Silme: `POST /api/admin/users/:id/delete` (mevcut eylem ucu; yanıt `{ ok: true }`). 400 nedenleri: kendini, son yöneticiyi, hâlâ yönetici olan hesabı (önce `demote`), zaten silinmiş hesabı silme. Silinmiş hesapta başka hiçbir eylem (approve, enable, ...) çalışmaz (400).
+- `GET /api/users` ve grup üyeleri (`GET /api/groups`, `group:created`, `group:updated`): her kişi `{ id, username, displayName, title, avatarUrl }` (+ `/users`'ta `online`). `GET /api/admin/users` ek olarak `status, isAdmin, createdAt, online`; silinmişler listelenmez. Giriş yanıtları ve `GET /api/me` kendi `displayName, title, avatarUrl`'ını da taşır.
+- **`GET /api/people`**: `active`, `disabled` ve `deleted` hesapların hafif listesi (bekleyen/reddedilen yok): `{ id, username, displayName, title, avatarUrl, deleted }`. Silinmişte `username/displayName/title/avatarUrl` **`null`**, `deleted: true` (mezar taşı adı `silinmis-<id>` dışarı verilmez); web "Silinmiş kullanıcı" yazar. Eski mesajlarda `sender_id` bu listeden çözülür.
+- Olay **`profile:updated`** (tüm bağlı oturumlara): `{ id, displayName, title, avatarUrl }`. Silmede `{ id, displayName: null, title: null, avatarUrl: null, deleted: true }`. Henüz onaylanmamış hesabın profil değişikliği yayınlanmaz. Silme ayrıca kalan üyelere `group:updated` (güncel üye listesi) yollar.
+- Avatar adresi `/uploads/avatars/<32hex>.(jpg|png|webp)`; yanıt başlığı `Content-Disposition: attachment` olsa da `<img>` bunu yok sayar. Avatar adresi `message:send`'de `fileUrl` olarak kabul edilmez (`isUploadUrl` alt klasör kabul etmez).
+- Veri: `users.status` CHECK'i `'deleted'` içerecek biçimde göçle yeniden kuruldu (eski veritabanları açılışta otomatik; tablo yeniden kurulur, satır ve ilişkili tablolar korunur).

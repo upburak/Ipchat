@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { db } from '../db.js';
 import { requireAuth } from './auth.js';
 import { isOnline } from '../sockets/presence.js';
+import { PROFILE_COLUMNS, listPeople } from '../profile.js';
 import { messagesAround, searchMessages, SearchError } from '../search.js';
 
 export const messagesRouter = Router();
@@ -10,10 +11,16 @@ messagesRouter.use(requireAuth);
 
 messagesRouter.get('/users', (req, res) => {
   const users = db
-    .prepare("SELECT id, username FROM users WHERE id != ? AND status = 'active' ORDER BY username")
+    .prepare(
+      `SELECT u.id, u.username, ${PROFILE_COLUMNS} FROM users u
+       WHERE u.id != ? AND u.status = 'active' ORDER BY u.username`
+    )
     .all(req.user.id);
   res.json(users.map((u) => ({ ...u, online: isOnline(u.id) })));
 });
+
+// Eski mesajlardaki gönderenin adını çözmek için: kapalı ve silinmiş hesaplar dahil (silinmişte deleted: true).
+messagesRouter.get('/people', (req, res) => res.json(listPeople()));
 
 messagesRouter.get('/groups', (req, res) => {
   const groups = db
@@ -25,7 +32,7 @@ messagesRouter.get('/groups', (req, res) => {
     .all(req.user.id);
 
   const memberStmt = db.prepare(
-    `SELECT u.id, u.username FROM group_members gm
+    `SELECT u.id, u.username, ${PROFILE_COLUMNS} FROM group_members gm
      JOIN users u ON u.id = gm.user_id WHERE gm.group_id = ? AND u.status = 'active'`
   );
   res.json(groups.map((g) => ({ ...g, members: memberStmt.all(g.id) })));

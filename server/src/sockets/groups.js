@@ -1,4 +1,5 @@
 import { db } from '../db.js';
+import { PROFILE_COLUMNS } from '../profile.js';
 import { addGroupMember } from '../unread.js';
 import { addedText, renamedText, cleanGroupName, GROUP_NAME_MAX } from '../group-text.js';
 
@@ -61,8 +62,8 @@ export function registerGroupHandlers(io, socket) {
     const group = db.prepare('SELECT * FROM groups WHERE id = ?').get(groupId);
     const members = db
       .prepare(
-        `SELECT u.id, u.username FROM group_members gm
-         JOIN users u ON u.id = gm.user_id WHERE gm.group_id = ?`
+        `SELECT u.id, u.username, ${PROFILE_COLUMNS} FROM group_members gm
+         JOIN users u ON u.id = gm.user_id WHERE gm.group_id = ? AND u.status = 'active'`
       )
       .all(groupId);
 
@@ -76,11 +77,11 @@ export function registerGroupHandlers(io, socket) {
 }
 
 // Grubun bugünkü hâli: istemcinin listesi ve "Grup ayarları" penceresi için (GET /api/groups ile aynı üyeler).
-function groupWithMembers(groupId) {
+export function groupWithMembers(groupId) {
   const group = db.prepare('SELECT * FROM groups WHERE id = ?').get(groupId);
   const members = db
     .prepare(
-      `SELECT u.id, u.username FROM group_members gm
+      `SELECT u.id, u.username, ${PROFILE_COLUMNS} FROM group_members gm
        JOIN users u ON u.id = gm.user_id WHERE gm.group_id = ? AND u.status = 'active'`
     )
     .all(groupId);

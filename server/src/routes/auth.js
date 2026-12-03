@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { register, login, setPin, loginWithPin, verifySession } from '../auth.js';
+import { register, login, setPin, loginWithPin, verifySession, ownProfile } from '../auth.js';
+import { db } from '../db.js';
 
 export const authRouter = Router();
 
@@ -48,5 +49,6 @@ authRouter.post('/pin/set', requireAuth, (req, res) => {
 });
 
 authRouter.get('/me', requireAuth, (req, res) => {
-  res.json({ userId: req.user.id, username: req.user.username, isAdmin: req.user.isAdmin });
+  const row = db.prepare('SELECT display_name, title, avatar_url FROM users WHERE id = ?').get(req.user.id);
+  res.json({ userId: req.user.id, username: req.user.username, isAdmin: req.user.isAdmin, ...ownProfile(row) });
 });
