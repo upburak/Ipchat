@@ -194,6 +194,16 @@ applyTheme.stop = () => {
   stopLive = () => {};
 };
 
+// Acilista hangi secim boyanir: TEK karar yeri (web/index.html erken betigi ayni kurali tekrar eder; test
+// ikisini karsilastirir). Masaustu eszamanli degeri (themeSync) oncelikli; bekleyen isaret (masaustu yazimi
+// basarisiz oldu) ve gecerli yerel kayit varsa yerel kazanir. from: 'sync' | 'local'.
+export function decideInitialTheme({ sync, stored, pending = false } = {}) {
+  const syncOk = Boolean(sync) && typeof sync === 'object' && isThemeChoice(sync.theme);
+  const localOk = isThemeChoice(stored);
+  if (syncOk && !(pending && localOk)) return { choice: sync.theme, custom: sync.custom ?? null, from: 'sync' };
+  return { choice: localOk ? stored : DEFAULT_THEME, custom: null, from: 'local' };
+}
+
 // Masaustunde ana surecin config.json'u kazanir (tasarim §5); yoksa bu bilgisayardaki kayit.
 export function pickInitialTheme({ bridge, stored } = {}) {
   if (isThemeChoice(bridge)) return bridge;
@@ -289,14 +299,16 @@ function setCurrent(choice, { env, storage }) {
 }
 
 // Kopruye yazar; yazamazsa bekleyen isareti koyar (sonraki acilista yerel secim kazanir)
+let pushSeq = 0; // her yazima artan numara: yalniz EN SON yazimin sonucu isareti belirler
 function pushToBridge(bridge, storage, { choice, custom }) {
+  const seq = ++pushSeq;
   const job = (async () => {
     let ok = true;
     if (custom) ok = (await saveBridgeCustom(bridge, custom)) && ok;
     if (choice) ok = (await saveBridgeTheme(bridge, choice)) && ok;
     return ok;
   })();
-  job.then((ok) => setPending(!ok, storage)).catch(() => {});
+  job.then((ok) => { if (seq === pushSeq) setPending(!ok, storage); }).catch(() => {});
   return job;
 }
 
@@ -338,14 +350,18 @@ export function endPreview({ env } = {}) {
   applyTheme(current, env, currentCustom);
 }
 
-// Acilis: once yerel kayit (index.html zaten ayni temayi boyadi; burada Otomatik dinleyicisi kurulur),
-// sonra masaustu ayari (config.json) farkliysa o kazanir. Kopru beklenirken kullanici secim yaparsa
-// kullanicinin secimi kalir. Masaustu yazimi onceki oturumda basarisiz olduysa (bekleyen isareti)
-// yerel secim kazanir ve kopruye yeniden gonderilir.
+// Acilis: erken betik (index.html) temayi ilk boyanistan once uyguladi; burada ayni karar (decideInitialTheme)
+// eszamanli olarak yinelenir (yanip sonme olmasin) ve Otomatik dinleyicisi kurulur. Sonra masaustu kopru yaniti
+// (getTheme/getCustomTheme) farkliysa o kazanir. Kopru beklenirken kullanici secim yaparsa kullanicinin secimi
+// kalir. Masaustu yazimi onceki oturumda basarisiz olduysa (bekleyen isareti) yerel secim kazanir ve kopruye
+// yeniden gonderilir. Kayitli ozel tema okunmuyorsa secim de gercekten Koyu'ya duser.
 export async function initTheme({ env, storage, bridge = defaultBridge() } = {}) {
   const stored = readStoredTheme(storage);
-  currentCustom = readStoredCustom(storage);
-  setCurrent(stored, { env, storage });
+  const raw = readRawStoredTheme(storage);
+  const decided = decideInitialTheme({ sync: readThemeSync(bridge), stored: raw, pending: isPending(storage) });
+  const storedCustom = readStoredCustom(storage);
+  currentCustom = decided.from === 'sync' ? (normalizeCustom(decided.custom) ?? (decided.choice === 'ozel' ? null : storedCustom)) : storedCustom;
+  setCurrent(settleChoice(decided.choice), { env, storage });
   const started = generation;
   const [fromBridge, customFromBridge] = await Promise.all([loadBridgeTheme(bridge), loadBridgeCustom(bridge)]);
   if (started !== generation) return current;
@@ -353,13 +369,34 @@ export async function initTheme({ env, storage, bridge = defaultBridge() } = {})
     pushToBridge(bridge, storage, { choice: stored, custom: currentCustom });
     return current;
   }
-  const picked = pickInitialTheme({ bridge: fromBridge, stored });
   const nextCustom = customFromBridge ?? currentCustom;
   const customChanged = JSON.stringify(nextCustom) !== JSON.stringify(currentCustom);
   if (customChanged) {
     currentCustom = nextCustom;
     storeCustom(nextCustom, storage);
   }
-  if (picked !== current || customChanged) setCurrent(picked, { env, storage });
+  const picked = settleChoice(pickInitialTheme({ bridge: fromBridge, stored: current }));
+  if (picked !== current || customChanged) setCurrent(settleChoice(picked), { env, storage });
   return current;
+}
+
+// Gecerli kayitli ozel tema yokken 'ozel' secimi Koyu'ya duser (menu de dogru gosterir)
+function settleChoice(choice) {
+  return choice === 'ozel' && !currentCustom ? DEFAULT_THEME : choice;
+}
+
+function readRawStoredTheme(storage = defaultStorage()) {
+  try {
+    return storage?.getItem?.(THEME_STORAGE_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function readThemeSync(bridge) {
+  try {
+    return bridge?.themeSync;
+  } catch {
+    return undefined;
+  }
 }

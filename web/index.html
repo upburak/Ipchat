@@ -36,12 +36,29 @@
           var rawCustom = null;
           // Masaustu uygulamasi: ana surecin secimi (config.json) eszamanli gelir; sunucu adresi degisse bile dogru tema
           var sync = window.ipchat && window.ipchat.themeSync;
-          if (sync && typeof sync === 'object' && (themes.indexOf(sync.theme) !== -1 || sync.theme === 'otomatik' || sync.theme === 'ozel')) {
+          var syncOk = sync && typeof sync === 'object' && (themes.indexOf(sync.theme) !== -1 || sync.theme === 'otomatik' || sync.theme === 'ozel');
+          var local = null;
+          var pending = false;
+          try {
+            local = window.localStorage.getItem('ipchat-theme');
+            pending = window.localStorage.getItem('ipchat-theme-pending') === '1';
+          } catch (e) {
+            local = null;
+          }
+          var localOk = themes.indexOf(local) !== -1 || local === 'otomatik' || local === 'ozel';
+          // src/lib/theme.js decideInitialTheme ile ayni kural (test karsilastirir)
+          if (syncOk && !(pending && localOk)) {
             choice = sync.theme;
             rawCustom = sync.custom;
           } else {
-            choice = window.localStorage.getItem('ipchat-theme');
-            if (choice === 'ozel') rawCustom = window.localStorage.getItem('ipchat-theme-custom');
+            choice = local;
+            if (choice === 'ozel') {
+              try {
+                rawCustom = window.localStorage.getItem('ipchat-theme-custom');
+              } catch (e) {
+                rawCustom = null;
+              }
+            }
           }
           if (themes.indexOf(choice) !== -1) theme = choice;
           else if (choice === 'otomatik') {

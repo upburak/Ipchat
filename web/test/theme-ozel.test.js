@@ -21,6 +21,7 @@ import {
   getCustom,
   getThemeChoice,
   initTheme,
+  decideInitialTheme,
   subscribeTheme,
   THEME_PENDING_KEY,
 } from '../src/lib/theme.js';
@@ -247,9 +248,10 @@ test('initTheme: yerel ozel kayit; kopru ozeli yerelden farkliysa kopru kazanir 
   const env2 = fakeEnv();
   assert.equal(await initTheme({ env: env2, storage: memoryStorage({ 'ipchat-theme': 'ozel', [CUSTOM_STORAGE_KEY]: JSON.stringify(local) }), bridge: { getTheme: async () => 'ozel', getCustomTheme: async () => null } }), 'ozel');
   assert.deepEqual(getCustom(), local);
-  // bozuk kayit: ozel secimi koyuya duser, atmaz
+  // bozuk kayit: ozel secimi gercekten koyuya duser (menu de Koyu gosterir), atmaz
   const env3 = fakeEnv();
-  assert.equal(await initTheme({ env: env3, storage: memoryStorage({ 'ipchat-theme': 'ozel', [CUSTOM_STORAGE_KEY]: '{bozuk' }), bridge: undefined }), 'ozel');
+  assert.equal(await initTheme({ env: env3, storage: memoryStorage({ 'ipchat-theme': 'ozel', [CUSTOM_STORAGE_KEY]: '{bozuk' }), bridge: undefined }), 'koyu');
+  assert.equal(getThemeChoice(), 'koyu');
   assert.equal(getCustom(), null);
   assert.equal(env3.root.dataset.theme, 'koyu');
   assert.deepEqual(env3.props, {});
@@ -337,4 +339,101 @@ test('index.html erken betigi: ozel tema belirtecleri ilk boyanista uygulanir; b
   assert.equal(r.theme, 'koyu');
   // turetilmis harita kullanilir: deriveTokens ile birebir
   assert.deepEqual(deriveTokens('acik', custom.colors), custom.tokens);
+});
+
+test('decideInitialTheme: masaustu eszamanli degeri onceliklidir; bekleyen isaret varken yerel kazanir', () => {
+  const sync = { theme: 'acik', custom: null };
+  assert.deepEqual(decideInitialTheme({ sync, stored: 'koyu', pending: false }).choice, 'acik');
+  assert.deepEqual(decideInitialTheme({ sync, stored: 'koyu', pending: true }).choice, 'koyu');
+  // bekleyen ama yerel kayit yok: kopru degeri
+  assert.equal(decideInitialTheme({ sync, stored: null, pending: true }).choice, 'acik');
+  // kopru yok / gecersiz: yerel; yerel de yoksa koyu
+  assert.equal(decideInitialTheme({ sync: undefined, stored: 'acik' }).choice, 'acik');
+  assert.equal(decideInitialTheme({ sync: { theme: 'mor' }, stored: 'acik' }).choice, 'acik');
+  assert.equal(decideInitialTheme({ sync: 5, stored: 'mor' }).choice, 'koyu');
+  assert.equal(decideInitialTheme({ sync, stored: 'koyu' }).from, 'sync');
+});
+
+test('initTheme: masaustu themeSync ile ilk eszamanli adim erken betigin boyadigi temayi bozmaz (yanip sonme yok)', async () => {
+  const env = fakeEnv();
+  const writes = [];
+  let theme = 'acik'; // erken betik themeSync'ten bunu boyadi
+  Object.defineProperty(env.root.dataset, 'theme', { get: () => theme, set: (v) => { theme = v; writes.push(v); }, enumerable: true });
+  const storage = memoryStorage({ 'ipchat-theme': 'koyu' }); // yeni origin degil ama yerel eski deger farkli
+  const bridge = { themeSync: { theme: 'acik', custom: null }, getTheme: async () => 'acik', getCustomTheme: async () => null };
+  const p = initTheme({ env, storage, bridge });
+  assert.equal(theme, 'acik', 'eszamanli kisimdan sonra tema ayni');
+  assert.ok(!writes.includes('koyu'), `koyuya gecici donus: ${writes}`);
+  assert.equal(await p, 'acik');
+  assert.ok(!writes.includes('koyu'), `koyuya gecici donus: ${writes}`);
+  assert.equal(storage.data['ipchat-theme'], 'acik');
+  // bekleyen isaretle erken betik de yerel secimi boyar; initTheme ayni degeri secer
+  const env2 = fakeEnv();
+  const st2 = memoryStorage({ 'ipchat-theme': 'koyu', [THEME_PENDING_KEY]: '1' });
+  const p2 = initTheme({ env: env2, storage: st2, bridge });
+  assert.equal(env2.root.dataset.theme, 'koyu');
+  await p2;
+  applyTheme.stop();
+});
+
+test('bekleyen isaret yarisi: yalniz en son yazimin sonucu isareti belirler', async () => {
+  const env = fakeEnv();
+  const storage = memoryStorage();
+  const bridge = {
+    calls: 0,
+    setTheme(c) {
+      const n = ++this.calls;
+      return n === 1 ? new Promise((r) => setTimeout(() => r({ ok: true }), 50)) : Promise.resolve({ error: 'x' });
+    },
+  };
+  chooseTheme('acik', { env, storage, bridge }); // gec ve basarili
+  chooseTheme('koyu', { env, storage, bridge }); // hemen basarisiz
+  await new Promise((r) => setTimeout(r, 90));
+  assert.equal(storage.data[THEME_PENDING_KEY], '1', 'eski basarili yazim yeni basarisizin isaretini silmemeli');
+  // tersi: eski gec basarisiz, yeni basarili -> isaret yok
+  const st2 = memoryStorage();
+  const b2 = {
+    calls: 0,
+    setTheme() {
+      const n = ++this.calls;
+      return n === 1 ? new Promise((r) => setTimeout(() => r({ error: 'x' }), 50)) : Promise.resolve({ ok: true });
+    },
+  };
+  chooseTheme('acik', { env, storage: st2, bridge: b2 });
+  chooseTheme('koyu', { env, storage: st2, bridge: b2 });
+  await new Promise((r) => setTimeout(r, 90));
+  assert.ok(!(THEME_PENDING_KEY in st2.data));
+  applyTheme.stop();
+});
+
+test('initTheme: yerel ozel kayit yok ama kopru gecerli ozel tema veriyorsa Ozel secili kalir', async () => {
+  const env = fakeEnv();
+  const storage = memoryStorage({ 'ipchat-theme': 'ozel' });
+  const bridge = { getTheme: async () => 'ozel', getCustomTheme: async () => custom };
+  assert.equal(await initTheme({ env, storage, bridge }), 'ozel');
+  assert.equal(env.root.dataset.theme, 'acik');
+  applyTheme.stop();
+});
+
+test('erken betik ile decideInitialTheme ayni degeri secer (sync x yerel x bekleyen matrisi)', () => {
+  const html = readFileSync(fileURLToPath(new URL('../index.html', import.meta.url)), 'utf8');
+  const body = /<script>([\s\S]*?)<\/script>/.exec(html)[1];
+  const paint = ({ sync, stored, pending }) => {
+    const root = { dataset: { theme: 'koyu' }, style: { setProperty() {} } };
+    const localStorage = {
+      getItem: (k) => (k === 'ipchat-theme' ? stored ?? null : k === 'ipchat-theme-pending' ? (pending ? '1' : null) : k === 'ipchat-theme-custom' ? JSON.stringify(custom) : null),
+    };
+    const window = { localStorage, matchMedia: () => ({ matches: false }), ipchat: sync === undefined ? undefined : { themeSync: sync } };
+    new Function('window', 'document', body)(window, { documentElement: root, querySelector: () => null });
+    return root.dataset.theme;
+  };
+  const syncs = [undefined, { theme: 'koyu' }, { theme: 'acik' }, { theme: 'cam-gece' }, { theme: 'otomatik' }, { theme: 'mor' }, 5];
+  const storeds = [null, 'koyu', 'acik', 'cam-buz', 'otomatik', 'mor'];
+  let n = 0;
+  for (const sync of syncs) for (const stored of storeds) for (const pending of [false, true]) {
+    const d = decideInitialTheme({ sync, stored, pending });
+    assert.equal(paint({ sync, stored, pending }), resolveTheme(d.choice, false), JSON.stringify({ sync, stored, pending }));
+    n++;
+  }
+  assert.equal(n, 84);
 });
