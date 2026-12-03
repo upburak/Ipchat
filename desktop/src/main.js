@@ -738,7 +738,7 @@ ipcMain.handle('welcome:quit', (event) => {
 });
 
 // Tema köprüsü: bağlı sunucunun sayfası (web arayüzü) ve uygulamanın kendi sayfaları okuyabilir;
-// yazma yalnızca bağlı sunucunun sayfasından (menü oradadır). Değer üç seçenekle denetlenir.
+// yazma yalnızca bağlı sunucunun sayfasından (menü oradadır). Değer yedi geçerli seçenekle (koyu, açık, otomatik ve dört cam teması) denetlenir.
 ipcMain.handle('theme:get', (event) => {
   if (!isThemeSender(event.senderFrame?.url, serverUrl, [connectFileUrl, welcomeFileUrl])) return { error: 'İzin verilmedi' };
   return themeChoice();
