@@ -1,6 +1,6 @@
 # Profil düzenleme (ad, ünvan, resim) ve yönetici "Kullanıcıyı sil"
 
-**Durum:** onay bekliyor (3 Aralık 2026). Kod yazılmadı; gerçek ortamda denenmedi.
+**Durum:** onaylandı (3 Aralık 2026, kullanıcı: "onaylıyorum başla"). Kod yazılıyor; gerçek ortamda denenmedi.
 
 ## 1. İstek ve kararlar
 Kullanıcı (3 Aralık, test sırasında): hem sunucu (yönetici) hem kullanıcı tarafında **profil düzenleme** (isim, resim/avatar, ünvan gibi seçenekler); sunucu tarafında ayrıca "kullanıcıyı kapat"ın yanında **"kullanıcıyı sil"**. AskUserQuestion yanıtları (hepsi önerilen seçenek):
