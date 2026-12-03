@@ -1,6 +1,6 @@
 # Konuşmada arama
 
-**Durum:** onay bekliyor (3 Aralık 2026). Kod yazılmadı; gerçek ortamda denenmedi.
+**Durum:** onaylandı (3 Aralık 2026, kullanıcı: "evet"). Kod yazılıyor; gerçek ortamda denenmedi.
 
 ## 1. İstek ve kapsam
 Kullanıcı (3 Aralık): "konuşmalarda arama yapma seçeneğini ekle". Kapsam sorusu yanıtsız kaldı; **varsayılan: yalnızca açık konuşmada arama** (kişi ya da grup). Tüm konuşmalarda arama kapsam dışı (istenirse ayrı iş).
