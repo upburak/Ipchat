@@ -8,9 +8,10 @@
 #   - Sunucuyu baslatir ve baglanti adresini gosterir
 #
 # ISTEMCI kurulumu (Node.js GEREKMEZ):
-#   - Sunucu adresini sorar
-#   - Masaustune, uygulamayi Messenger boyutunda ayri pencerede acan
-#     bir "Ipchat" kisayolu olusturur
+#   - Sunucu artik HTTPS'tir ve tarayicidan girisi engeller (yalnizca masaustu
+#     uygulamasi acilir). Bu betik artik tarayici kisayolu OLUSTURMAZ.
+#   - Sunucuya ulasilip ulasilmadigini (https, /api/health) denetler ve
+#     istemcinin masaustu uygulamasi (Ipchat Setup .exe) ile kurulacagini soyler
 
 param([string]$Secim = '')
 
@@ -25,7 +26,7 @@ Write-Host ""
 if (-not $Secim) {
     Write-Host "Bu bilgisayar ne olacak?"
     Write-Host "  [1] SUNUCU  (mesajlarin toplandigi ana bilgisayar - agda 1 tane olmali)"
-    Write-Host "  [2] ISTEMCI (sadece mesajlasacak bilgisayar - masaustu kisayolu kurulur)"
+    Write-Host "  [2] ISTEMCI (sadece mesajlasacak bilgisayar - masaustu uygulamasi kurulumu anlatilir)"
     $Secim = Read-Host "Seciminiz (1/2)"
 }
 
@@ -38,45 +39,30 @@ if ($Secim -eq '2') {
     $addr = Read-Host "Sunucunun adresi (ornek: 192.168.1.10 veya 192.168.1.10:3000)"
     $addr = $addr.Trim()
     if ($addr -notmatch ':\d+$') { $addr = "${addr}:$Port" }
-    $url = "http://$addr"
+    $url = "https://$addr"
 
-    # Baglanti testi
+    # Baglanti testi: sunucu kendinden imzali sertifika kullanir, bu yuzden SADECE bu denetim icin sertifika
+    # dogrulamasi kapatilir. /api/health gizli bilgi donmez ve tarayici engelinden muaftir (UA gerekmez).
+    # Gercek kimlik ve sertifika dogrulamasini masaustu uygulamasi kendisi yapar.
     try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        [Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }
         $health = Invoke-RestMethod "$url/api/health" -TimeoutSec 5
         if ($health.app -ne 'ipchat') { throw 'beklenmeyen cevap' }
         Write-Host "Sunucuya ulasildi." -ForegroundColor Green
     } catch {
         Write-Host "UYARI: Sunucuya su an ulasilamadi ($url)." -ForegroundColor Yellow
-        Write-Host "Sunucu kapali olabilir; kisayol yine de olusturulacak."
+        Write-Host "Sunucu kapali olabilir; masaustu uygulamasini yine de kurabilirsiniz."
+    } finally {
+        [Net.ServicePointManager]::ServerCertificateValidationCallback = $null
     }
-
-    # Tarayici bul (once Chrome, yoksa Edge - Edge her Windows'ta vardir)
-    $browsers = @(
-        "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
-        "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
-        "$env:LocalAppData\Google\Chrome\Application\chrome.exe",
-        "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
-        "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe"
-    )
-    $browser = $browsers | Where-Object { Test-Path $_ } | Select-Object -First 1
-    if (-not $browser) {
-        Write-Host "HATA: Chrome veya Edge bulunamadi." -ForegroundColor Red
-        exit 1
-    }
-
-    # Masaustu kisayolu: --app modu adres cubuksuz ayri pencere acar,
-    # --window-size ile Messenger boyutunda baslar
-    $ws = New-Object -ComObject WScript.Shell
-    $lnk = $ws.CreateShortcut([IO.Path]::Combine([Environment]::GetFolderPath('Desktop'), 'Ipchat.lnk'))
-    $lnk.TargetPath = $browser
-    $lnk.Arguments = "--app=$url --window-size=800,620"
-    $lnk.Description = 'Ipchat - Yerel Ag Mesajlasma'
-    $lnk.Save()
 
     Write-Host ""
-    Write-Host "=== ISTEMCI KURULUMU TAMAMLANDI ===" -ForegroundColor Green
-    Write-Host "Masaustundeki 'Ipchat' kisayoluna cift tiklayarak baslatabilirsiniz."
-    Write-Host "Uygulama kucuk, sabit boyutlu bir pencerede acilir (adres cubugu yok)."
+    Write-Host "=== ISTEMCI ICIN MASAUSTU UYGULAMASI GEREKIR ===" -ForegroundColor Yellow
+    Write-Host "Ipchat artik tarayicidan acilmaz (sunucu HTTPS kullanir ve tarayiciyi engeller)."
+    Write-Host "Bu bilgisayara masaustu uygulamasini kurun: GitHub 'Releases' sayfasindan"
+    Write-Host "'Ipchat Setup ... .exe' dosyasini indirip calistirin. Uygulama ag icindeki sunucuyu"
+    Write-Host "kendisi bulur; bulamazsa su adresi yazin: $addr"
     exit 0
 }
 
@@ -174,10 +160,11 @@ $ips = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
 Write-Host ""
 Write-Host "=== SUNUCU KURULUMU TAMAMLANDI ===" -ForegroundColor Green
 Write-Host ""
-Write-Host "Diger bilgisayarlarda istemci kurmak icin: kurulum.bat > secim [2]" -ForegroundColor Cyan
-Write-Host "veya tarayicidan su adrese girin:" -ForegroundColor Cyan
+Write-Host "Diger bilgisayarlara masaustu uygulamasini (Ipchat Setup .exe) kurun; uygulama sunucuyu" -ForegroundColor Cyan
+Write-Host "agda kendisi bulur. Bulamazsa 'Sunucu adresi' alanina su adreslerden birini yazin" -ForegroundColor Cyan
+Write-Host "(tarayicidan girilmez: sunucu tarayiciyi engeller):" -ForegroundColor Cyan
 foreach ($ip in $ips) {
-    Write-Host "    http://${ip}:$Port" -ForegroundColor White
+    Write-Host "    https://${ip}:$Port" -ForegroundColor White
 }
 Write-Host ""
 Write-Host "Sunucu simdi arka planda baslatiliyor (pencere acilmaz). Durdurmak icin: durdur.bat, tamamen kaldirmak icin: kaldir.bat"
