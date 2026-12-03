@@ -260,3 +260,31 @@ test('flattenAlpha: saydam pikseller beyaza yayilir, opaklar degismez', () => {
   assert.deepEqual([...px.slice(8, 12)], [177, 177, 177, 255]); // yarim saydam
   assert.deepEqual([...flattenAlpha([1, 2, 3])], [1, 2, 3]); // eksik uc dokunulmaz
 });
+
+test('loginNameOf: görünen ad giriş adından farklıysa giriş adı, değilse boş', async () => {
+  const { loginNameOf, loginNameTitle } = await import('../src/lib/profile.js');
+  assert.equal(loginNameOf({ username: 'ali', displayName: 'Ali Hoca' }), 'ali');
+  assert.equal(loginNameOf({ username: 'ali', displayName: 'ali' }), '');
+  assert.equal(loginNameOf({ username: 'ali', displayName: ' ALİ ' }), '');
+  assert.equal(loginNameOf({ username: 'ali', displayName: null }), '');
+  assert.equal(loginNameOf({ username: 'ali' }), '');
+  assert.equal(loginNameOf({ username: 'ali', displayName: 'X', deleted: true }), '');
+  assert.equal(loginNameOf(null), '');
+  assert.equal(loginNameOf({ displayName: 'X' }), '');
+  assert.equal(loginNameTitle({ username: 'ali', displayName: 'Ali Hoca' }), 'Ali Hoca (giriş adı: ali)');
+  assert.equal(loginNameTitle({ username: 'ali', displayName: 'ali' }), 'ali');
+  assert.equal(loginNameTitle(null), '');
+});
+
+test('cleanProfileText: boş görünen dolgu karakterlerini atar (sunucuyla aynı)', () => {
+  assert.equal(cleanProfileText('ㅤ⠀ᅟᅠﾠ'), '');
+  assert.equal(cleanProfileText('Aㅤli'), 'Ali');
+});
+
+test('canDeleteUser: kendin ve yönetici hesabı silinemez', async () => {
+  const { canDeleteUser } = await import('../src/lib/profile.js');
+  assert.equal(canDeleteUser({ id: 2, isAdmin: false }, 1), true);
+  assert.equal(canDeleteUser({ id: 2, isAdmin: true }, 1), false);
+  assert.equal(canDeleteUser({ id: 1, isAdmin: false }, 1), false);
+  assert.equal(canDeleteUser(null, 1), false);
+});

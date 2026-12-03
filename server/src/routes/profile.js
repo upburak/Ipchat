@@ -12,7 +12,16 @@ import {
 
 // Bellekte tutulur ve ilk baytlar doğrulanmadan diske hiçbir şey yazılmaz.
 // Sınır +1: tam 512 KB kabul edilir (busboy sınıra ulaşınca keser), bir bayt fazlası saveAvatar'da 413 olur.
-const avatarUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: AVATAR_MAX_BYTES + 1, files: 1 } });
+const avatarUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: AVATAR_MAX_BYTES + 1,
+    files: 1,
+    fields: 5,
+    fieldSize: 1024,
+    parts: 10,
+  },
+});
 
 function receiveAvatar(req, res, next) {
   avatarUpload.single('file')(req, res, (err) => {

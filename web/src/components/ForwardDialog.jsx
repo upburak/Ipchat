@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useDialogFocus } from './useDialogFocus.js';
 import Avatar from './Avatar.jsx';
 import { buildRecipients, moveIndex } from '../lib/forward.js';
+import { loginNameTitle } from '../lib/profile.js';
 
 const EMPTY_SEARCH = 'Eşleşen kişi veya grup yok.';
 const EMPTY_ALL = 'İletilecek kişi ya da grup yok.';
@@ -44,6 +45,7 @@ export default function ForwardDialog({ fileName, contacts, groups, selfId, curr
   }
 
   function row(r) {
+    const person = r.type === 'group' ? null : (Array.isArray(contacts) ? contacts : []).find((c) => c && c.id === r.id) || null;
     return (
       <button key={r.key} type="button" className="forward-row" onClick={() => pick(r)}>
         {r.type === 'group' ? (
@@ -51,7 +53,9 @@ export default function ForwardDialog({ fileName, contacts, groups, selfId, curr
         ) : (
           <Avatar person={(Array.isArray(contacts) ? contacts : []).find((c) => c && c.id === r.id) || { username: r.name }} size="small" />
         )}
-        <span className="forward-row-name">{r.name}</span>
+        <span className="forward-row-name" title={person ? loginNameTitle(person) : r.name}>
+          {r.name}
+        </span>
         {r.key === currentKey && <span className="forward-row-note">bu sohbet</span>}
       </button>
     );

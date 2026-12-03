@@ -3,7 +3,7 @@ import { useStore } from '../state/store.js';
 import GroupCreateModal from './GroupCreateModal.jsx';
 import Avatar from './Avatar.jsx';
 import { matchesSearch } from '../lib/format.js';
-import { displayNameOf, matchesPerson, titleOf } from '../lib/profile.js';
+import { displayNameOf, loginNameOf, loginNameTitle, matchesPerson, titleOf } from '../lib/profile.js';
 
 // onPick: kisiye/gruba tiklaninca (zaten acik olana da) cagrilir; ChatApp Hesaplar'i kapatir.
 // Tiklama ayrica yazi kutusuna odak ister (ChatWindow isler; pencere acikken ya da yukleme surerken degil).
@@ -35,6 +35,7 @@ export default function ContactList({ onPick } = {}) {
           <button
             key={c.id}
             className={`contact-item ${activeConversation?.type === 'user' && activeConversation.id === c.id ? 'active' : ''} ${unread[`user:${c.id}`] > 0 ? 'unread' : ''}`}
+            title={loginNameTitle(c)}
             onClick={() => {
               setActiveConversation({ type: 'user', id: c.id, name: displayNameOf(c) });
               requestComposerFocus(); // imlec yazi kutusuna (zaten acik olana tiklayinca da)
@@ -51,6 +52,7 @@ export default function ContactList({ onPick } = {}) {
             </Avatar>
             <span className="contact-text">
               <span className="contact-name">{displayNameOf(c)}</span>
+              {loginNameOf(c) && <span className="contact-login">giriş adı: {loginNameOf(c)}</span>}
               {titleOf(c) && <span className="contact-title">{titleOf(c)}</span>}
             </span>
             {unread[`user:${c.id}`] > 0 && <span className="unread-dot" />}

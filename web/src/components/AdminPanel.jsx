@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { POLL_MS } from '../lib/polling.js';
 import { useStore } from '../state/store.js';
-import { applyProfileUpdate, deleteConfirmText, displayNameOf, matchesPerson, titleOf } from '../lib/profile.js';
+import { applyProfileUpdate, canDeleteUser, deleteConfirmText, displayNameOf, matchesPerson, titleOf } from '../lib/profile.js';
 import { getSocket } from '../lib/socket.js';
 import { pollingPaused } from '../lib/dialog.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
@@ -156,7 +156,7 @@ export default function AdminPanel() {
                 {label}
               </button>
             ))}
-            {u.id !== myId && (
+            {canDeleteUser(u, myId) && (
               <button
                 type="button"
                 disabled={busyId === u.id}

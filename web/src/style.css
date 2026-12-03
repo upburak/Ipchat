@@ -886,6 +886,15 @@ input[type='checkbox'] {
   font-weight: 400;
 }
 
+.contact-login {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
 .unread-dot {
   flex: none;
   width: 8px;

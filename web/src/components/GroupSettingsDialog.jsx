@@ -4,7 +4,7 @@ import { useStore } from '../state/store.js';
 import { getSocket } from '../lib/socket.js';
 import { useDialogFocus } from './useDialogFocus.js';
 import Avatar from './Avatar.jsx';
-import { displayNameOf } from '../lib/profile.js';
+import { displayNameOf, loginNameTitle } from '../lib/profile.js';
 import {
   addCandidates,
   canManageGroup,
@@ -181,7 +181,9 @@ export default function GroupSettingsDialog({ groupId, fallbackName, returnFocus
               <li key={r.id} className="group-member">
                 <Avatar person={r.person} size="small" />
                 <span className="group-member-text">
-                  <span className="group-member-name">{r.name}</span>
+                  <span className="group-member-name" title={loginNameTitle(r.person)}>
+                    {r.name}
+                  </span>
                   {r.title && <span className="group-member-title">{r.title}</span>}
                 </span>
                 {r.creator && <span className="group-tag">kurucu</span>}
@@ -211,7 +213,9 @@ export default function GroupSettingsDialog({ groupId, fallbackName, returnFocus
               {candidates.map((c) => (
                 <label key={c.id} className="group-candidate">
                   <input type="checkbox" checked={selected.includes(c.id)} onChange={() => toggle(c.id)} />
-                  <span className="group-member-name">{displayNameOf(c)}</span>
+                  <span className="group-member-name" title={loginNameTitle(c)}>
+                    {displayNameOf(c)}
+                  </span>
                 </label>
               ))}
               {candidates.length === 0 && (

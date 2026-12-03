@@ -11,7 +11,9 @@ export const GROUP_NAME_MAX = 60;
 export const DISPLAY_NAME_MAX = 40;
 
 // Denetim (Cc) ve biçim (Cf: sıfır genişlik, yön değiştirme/izolasyon) karakterleri ile satır/paragraf ayırıcıları.
-const INVISIBLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+// Ayrıca "boş görünen" dolgu karakterleri (Hangul dolgu U+3164/U+115F/U+1160/U+FFA0, Braille boşluk U+2800):
+// adı görünmez yapıp başkasının adını taklit etmekte kullanılabilir. ZWJ (U+200D) Cf sınıfındadır, burada ayrıca dokunulmaz.
+const INVISIBLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u3164\u2800\u115F\u1160\uFFA0]/gu;
 
 // Önce görünmez karakterleri at, SONRA kırp (boşluk kontrolü bundan sonra yapılır).
 export function cleanGroupName(raw) {

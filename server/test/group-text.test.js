@@ -85,3 +85,12 @@ test('bilgi satırları: kullanıcı adları temizlenir ve kısaltılır; ek tam
   const many = Array.from({ length: 12 }, (_, i) => `k${i}\u200b`);
   assert.ok(!addedText('Burki', many).includes('\u200b'));
 });
+
+test('cleanGroupName: boş görünen karakterler (Hangul/Braille dolgu) atılır, ZWJ kalır', () => {
+  for (const ch of ['ㅤ', '⠀', 'ᅟ', 'ᅠ', 'ﾠ']) {
+    assert.equal(cleanGroupName(`${ch}${ch}`), '', `U+${ch.codePointAt(0).toString(16)}`);
+    assert.equal(cleanGroupName(`A${ch}li`), 'Ali');
+  }
+  assert.equal(cleanGroupName('a‍b'), 'ab'.replace('', '').length ? cleanGroupName('a‍b') : '');
+  assert.equal(displayName('ㅤ⠀'), '?');
+});

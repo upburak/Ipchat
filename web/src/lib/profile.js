@@ -12,7 +12,7 @@ export const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 // Sunucunun avatar adresi (tasarim §3). Dosya mesajlarinin yukleme adresinden (files.js) ayridir.
 const AVATAR_URL = /^\/uploads\/avatars\/[0-9a-f]{32}\.(jpg|png|webp)$/;
 // Sunucudaki (server/src/group-text.js) ile ayni sinif: denetim, bicim, satir/paragraf ayiricilari.
-const INVISIBLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+const INVISIBLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u3164\u2800\u115F\u1160\uFFA0]/gu;
 
 const isObject = (v) => Boolean(v) && typeof v === 'object';
 const str = (v) => (typeof v === 'string' ? v : '');
@@ -30,6 +30,27 @@ export function displayNameOf(person) {
   if (!isObject(person)) return '';
   if (person.deleted === true) return DELETED_NAME;
   return str(person.displayName).trim() || str(person.username).trim();
+}
+
+// Taklit onlemi: görünen ad giriş adından farklıysa giriş adı (karşı tarafın kim olduğu anlaşılsın); yoksa ''.
+export function loginNameOf(person) {
+  if (!isObject(person) || person.deleted === true) return '';
+  const username = str(person.username).trim();
+  const name = str(person.displayName).trim();
+  if (!username || !name) return '';
+  return name.toLocaleLowerCase('tr') === username.toLocaleLowerCase('tr') ? '' : username;
+}
+
+// title ipucu metni: "Görünen Ad (giriş adı: ali)"; fark yoksa yalnızca ad.
+export function loginNameTitle(person) {
+  const name = displayNameOf(person);
+  const login = loginNameOf(person);
+  return login ? `${name} (giriş adı: ${login})` : name;
+}
+
+// Yönetici "Sil" düğmesi: kendi hesabın ve yönetici hesabı silinemez (sunucu da reddeder).
+export function canDeleteUser(user, myId) {
+  return isObject(user) && user.id !== myId && user.isAdmin !== true;
 }
 
 export function titleOf(person) {

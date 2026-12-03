@@ -414,3 +414,44 @@ test('an admin edit of a not-yet-approved account is not broadcast to everyone',
   assert.deepEqual(events, []);
   assert.equal(row(pending).display_name, 'Yeni Kişi');
 });
+
+// ---- boş görünen karakterler ----
+
+test('PATCH /profile: yalnızca boş görünen karakterlerden oluşan ad alanı boşaltır', async () => {
+  await call('PATCH', '/api/profile', b.token, { displayName: 'Ali Hoca' });
+  const r = await call('PATCH', '/api/profile', b.token, { displayName: 'ㅤ⠀ᅟᅠﾠ' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.displayName, null);
+  const t = await call('PATCH', '/api/profile', b.token, { displayName: 'Aㅤli' });
+  assert.equal(t.body.displayName, 'Ali');
+});
+
+// ---- multer sınırları ----
+
+test('avatar: fazla alan (fields sınırı) düzgün Türkçe 400 döner', async () => {
+  const form = new FormData();
+  for (let i = 0; i < 8; i++) form.append(`f${i}`, 'x');
+  form.append('file', new Blob([png()], { type: 'image/png' }), 'x.png');
+  const res = await fetch(`${base}/api/profile/avatar`, { method: 'POST', headers: { Authorization: `Bearer ${b.token}` }, body: form });
+  assert.equal(res.status, 400);
+  assert.match((await res.json()).error, /[A-Za-zÇĞİÖŞÜçğıöşü]/);
+  assert.deepEqual(avatarFiles(), []);
+});
+
+test('avatar: büyük alan değeri (fieldSize sınırı) 400 döner', async () => {
+  const form = new FormData();
+  form.append('x', 'a'.repeat(2048));
+  form.append('file', new Blob([png()], { type: 'image/png' }), 'x.png');
+  const res = await fetch(`${base}/api/profile/avatar`, { method: 'POST', headers: { Authorization: `Bearer ${b.token}` }, body: form });
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).error, 'Resim okunamadı');
+});
+
+test('avatar: birden çok dosya (files sınırı) 400 döner ve hiçbir şey yazılmaz', async () => {
+  const form = new FormData();
+  form.append('file', new Blob([png()], { type: 'image/png' }), 'a.png');
+  form.append('file', new Blob([png()], { type: 'image/png' }), 'b.png');
+  const res = await fetch(`${base}/api/profile/avatar`, { method: 'POST', headers: { Authorization: `Bearer ${b.token}` }, body: form });
+  assert.equal(res.status, 400);
+  assert.deepEqual(avatarFiles(), []);
+});

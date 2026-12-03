@@ -3,7 +3,7 @@ import { useStore } from '../state/store.js';
 import { api } from '../lib/api.js';
 import { getSocket } from '../lib/socket.js';
 import Avatar from './Avatar.jsx';
-import { displayNameOf, senderLabel, titleOf } from '../lib/profile.js';
+import { displayNameOf, loginNameOf, senderLabel, titleOf } from '../lib/profile.js';
 import { messageTime, dayKey, dayLabel } from '../lib/format.js';
 import {
   checkFile,
@@ -100,6 +100,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
   const list = messages[key] || [];
   const headerPerson = activeConversation.type === 'user' ? contacts.find((c) => c.id === activeConversation.id) : null;
   const headerTitle = titleOf(headerPerson);
+  const headerLogin = loginNameOf(headerPerson);
   const [text, setText] = useState('');
   const [upload, setUpload] = useState(null); // { id, key, name, size, kind, label, pct, url, position, total, multi }
   const [notices, setNotices] = useState([]); // [{ id, type: 'error' | 'info', text }]
@@ -571,6 +572,11 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
           <span className="chat-title" title={activeConversation.name}>
             {activeConversation.name}
           </span>
+          {headerLogin && (
+            <span className="chat-subtitle chat-login" title={`giriş adı: ${headerLogin}`}>
+              giriş adı: {headerLogin}
+            </span>
+          )}
           {headerTitle && (
             <span className="chat-subtitle" title={headerTitle}>
               {headerTitle}

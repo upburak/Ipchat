@@ -416,3 +416,12 @@ test('message:send istemciden kind alamaz (bilgi satırı taklit edilemez)', asy
   const r = await emit(s, 'message:send', { recipientType: 'group', recipientId: group.id, body: 'sahte', kind: 'system' });
   assert.equal(r.message.kind, 'message');
 });
+
+test('group:rename: yalnızca boş görünen karakterlerden oluşan ad reddedilir', async () => {
+  const { group } = await makeGroup();
+  const s = await open(burki.token);
+  const r = await emit(s, 'group:rename', { groupId: group.id, name: 'ㅤ⠀ᅟᅠﾠ' });
+  assert.equal(r.error, 'Grup adı boş olamaz');
+  const c = await emit(s, 'group:create', { name: 'ㅤ', memberUserIds: [ali.userId] });
+  assert.equal(c.error, 'Grup adı boş olamaz');
+});
