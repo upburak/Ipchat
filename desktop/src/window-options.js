@@ -21,8 +21,9 @@ export function backgroundFor(theme, custom = null) {
 
 export function windowOptions(theme = 'koyu', custom = null) {
   return {
-    width: 800,
-    height: 620,
+    width: 880,
+    height: 682,
+    center: true,
     resizable: false,
     maximizable: false,
     fullscreenable: false,
