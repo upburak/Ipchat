@@ -283,6 +283,12 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [list.length, showCard ? upload.id : 0, aroundList === null]);
 
+  // Sohbet degisince (kisiye tiklama) liste uzunlugu ayni kalsa bile son mesaja atlanir
+  useEffect(() => {
+    if (aroundList) return;
+    bottomRef.current?.scrollIntoView({ behavior: 'auto' });
+  }, [key]);
+
   // Sonuca tiklaninca mesaj kaydirilir ve kisa sure vurgulanir.
   useEffect(() => {
     if (highlightId === null) return undefined;

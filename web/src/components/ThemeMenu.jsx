@@ -128,7 +128,7 @@ export default function ThemeMenu() {
                       {group.label}
                     </div>
                   )}
-                  {group.choices.map((value, k) => (
+                  {group.choices.map((value, k) => value === 'ozel' && !getCustom() ? null : (
                     <button
                       key={value}
                       type="button"
