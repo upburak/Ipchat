@@ -23,7 +23,7 @@ export const THEME_GROUPS = [
   { label: 'Düz', choices: ['koyu', 'acik'] },
   { label: 'Cam', choices: ['cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta'] },
   // action: menude Ozel'in altina "Ozellestir…" maddesi gelir
-  { label: 'Özel', choices: ['ozel'], action: 'customize' },
+  { label: 'Kendi renklerin', choices: ['ozel'], action: 'customize' },
   { label: null, choices: ['otomatik'] },
 ];
 const LIGHT_THEMES = ['acik', 'cam-buz', 'cam-lavanta'];

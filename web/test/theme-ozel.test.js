@@ -76,7 +76,7 @@ test('Ozel secimi listede: THEME_CHOICES, etiket, menu grubu; Otomatik son', () 
   assert.deepEqual(THEME_GROUPS, [
     { label: 'Düz', choices: ['koyu', 'acik'] },
     { label: 'Cam', choices: ['cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta'] },
-    { label: 'Özel', choices: ['ozel'], action: 'customize' },
+    { label: 'Kendi renklerin', choices: ['ozel'], action: 'customize' },
     { label: null, choices: ['otomatik'] },
   ]);
   assert.deepEqual(THEME_GROUPS.flatMap((g) => g.choices), THEME_CHOICES);

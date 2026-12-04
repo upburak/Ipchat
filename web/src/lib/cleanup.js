@@ -143,6 +143,6 @@ export function waitingNames(people) {
 
 export function orphanText(orphans) {
   const n = count(orphans?.count);
-  if (n === 0) return 'Sahipsiz dosya yok.';
+  if (n === 0) return 'Silinecek sahipsiz dosya yok (yalnızca 7 günden eski ve hiçbir mesajda görünmeyen dosyalar sayılır; daha yeni dosyalar bekletilir).';
   return `Hiçbir mesajın göstermediği, 7 günden eski ${n} dosya (${formatSize(count(orphans.bytes)) || '0 B'}) var.`;
 }

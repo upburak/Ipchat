@@ -139,7 +139,7 @@ test('yönetici özeti metinleri', () => {
   assert.deepEqual(summaryLines(null), []);
   assert.equal(waitingNames([{ id: 1, username: 'ali', displayName: 'Ali Hoca' }, { id: 2, username: 'veli', displayName: null }]), 'Ali Hoca, veli');
   assert.equal(waitingNames(undefined), '');
-  assert.equal(orphanText({ count: 0, bytes: 0 }), 'Sahipsiz dosya yok.');
+  assert.equal(orphanText({ count: 0, bytes: 0 }), 'Silinecek sahipsiz dosya yok (yalnızca 7 günden eski ve hiçbir mesajda görünmeyen dosyalar sayılır; daha yeni dosyalar bekletilir).');
   assert.match(orphanText({ count: 2, bytes: 1024 }), /2 dosya \(1 KB\)/);
 });
 
