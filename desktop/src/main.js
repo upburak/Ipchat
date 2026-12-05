@@ -25,6 +25,7 @@ import { windowOptions, webPreferences, backgroundFor } from './window-options.j
 import { themeFromConfig, withTheme, themeSourceFor, resolveDesktopTheme, isThemeSender, customFromConfig, withCustom, pageThemeFor } from './theme.js';
 import { isTrustedSender, isServerSender, shouldAllowNavigation } from './navigation.js';
 import { createTray } from './tray.js';
+import { createRemindersService } from './reminders-service.js';
 import { readFirewallPolicy } from './firewall-policy.js';
 import { appBundlePath, uninstallBlockedReason } from './uninstall.js';
 import { loginItemSettings, loginItemQuery, autostartStartupAction } from './autostart.js';
@@ -49,6 +50,7 @@ const certTrust = createCertTrust({ rebind: (url) => verifyServer(url, getPinned
 
 let win = null;
 let tray = null;
+let reminders = null;
 let quitting = false;
 let serverUrl = null;
 let onConnectPage = false;
@@ -718,6 +720,14 @@ function startApp() {
     const leftover = leftoverServerDataNotice(configDir(), tmpExists);
     if (leftover) dialog.showMessageBox({ type: 'warning', title: 'Ipchat', message: leftover.message, detail: leftover.detail });
   }
+  reminders = createRemindersService({
+    dir: configDir(),
+    here,
+    loadConfig,
+    saveConfig,
+    webPreferences: (preload) => webPreferences(preload),
+    getBackground: () => backgroundFor(resolvedTheme(), themeCustom()),
+  });
   tray = createTray({
     showWindow,
     changeServer,
@@ -731,10 +741,36 @@ function startApp() {
     },
     isAutoStart: () => app.getLoginItemSettings(loginItemQuery()).openAtLogin,
     setAutoStart: (value) => app.setLoginItemSettings(loginItemSettings(value)),
+    isRemindersOn: () => reminders.isOn(),
+    setRemindersOn: (value) => setRemindersFromTray(value),
+    showCalendar: () => reminders.showCalendar(),
   });
+  if (reminders.isOn()) {
+    const started = reminders.start();
+    if (started.error) dialog.showMessageBox({ type: 'warning', title: 'Ipchat', message: 'Takvim açılamadı.', detail: started.error });
+  }
   if (!alive()) createWindow(); // onay yolunda pencere zaten açık
   connectToServer();
   setInterval(retryInBackground, RETRY_INTERVAL_MS).unref();
+}
+
+// Tepsideki "Takvim ve hatırlatıcılar" kutusu. Açarken sınırlar açıkça söylenir (tasarım §11/§12).
+function setRemindersFromTray(value) {
+  const result = reminders.setOn(value);
+  if (result.error) {
+    dialog.showMessageBox({ type: 'warning', title: 'Ipchat', message: 'Takvim açılamadı.', detail: result.error });
+  } else if (value) {
+    reminders.showCalendar();
+    dialog.showMessageBox({
+      type: 'info',
+      title: 'Ipchat',
+      message: 'Takvim ve hatırlatıcılar açıldı.',
+      detail:
+        'Hatırlatıcılar yalnızca Ipchat çalışırken çalar (tepside açık olması yeterli); uygulama kapalıyken ya da bilgisayar kapalıyken çalmaz.\n\n' +
+        'Hatırlatıcılar yalnızca bu bilgisayarda durur, sunucuya gitmez. Ipchat kaldırılırsa hatırlatıcılar da silinir; saklamak için takvimde sağ tıkla: "CSV\'ye aktar…".',
+    });
+  }
+  tray?.refresh();
 }
 
 // İlk açılış onayı köprüleri: yalnızca welcome.html kullanabilir.
@@ -830,6 +866,7 @@ function start() {
   app.on('activate', showWindow);
   app.on('before-quit', () => {
     quitting = true;
+    reminders?.stop();
     serverHost?.stop();
   });
   app.on('window-all-closed', () => {

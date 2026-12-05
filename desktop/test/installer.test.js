@@ -116,3 +116,11 @@ test('istemcide silmeden sonra kalinti denetlenir; kalinti varsa "silindi" denme
   assert.match(client.slice(check, ok), /\$\{Else\}/);
   assert.match(client, /elle sil/);
 });
+
+test('kurulum sonu kutusu hatırlatıcıların silineceğini söyler ve kural metniyle aynıdır', async () => {
+  const { removalRule } = await import('../src/cleanup.js');
+  const windowsRule = removalRule('win32');
+  const [first, server] = windowsRule.split(/ (?=Bu bilgisayar sunucu olarak)/);
+  assert.ok(nsh.includes(first), 'installer.nsh kaldırma kuralının ilk bölümünü içermeli');
+  assert.ok(server.startsWith('Bu bilgisayar sunucu'));
+});

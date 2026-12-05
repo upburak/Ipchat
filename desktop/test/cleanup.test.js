@@ -167,3 +167,11 @@ test('removalRule falls back to the Windows text for unknown platforms', () => {
   assert.equal(removalRule('linux'), removalRule('win32'));
   assert.equal(removalRule(undefined), removalRule('win32'));
 });
+
+test('hatırlatıcıların kaldırmada silineceği her kaldırma metninde söylenir', () => {
+  for (const platform of ['darwin', 'win32']) {
+    assert.match(removalRule(platform), /hatırlatıcılar da silinir.*CSV/, platform);
+  }
+  assert.match(uninstallConfirm(false, '/x').detail, /hatırlatıcılar da silinir.*CSV/);
+  assert.match(uninstallConfirm(true, '/x/server-data').detail, /hatırlatıcılar da silinir.*CSV/);
+});

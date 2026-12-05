@@ -12,7 +12,10 @@ function make(stateOver = {}, over = {}) {
     version: '9.9.9',
     platform: over.platform || 'win32',
     autoStart: over.autoStart ?? false,
+    remindersOn: over.remindersOn ?? false,
     handlers: {
+      showCalendar: h('showCalendar'),
+      setRemindersOn: (v) => calls.push(`reminders:${v}`),
       showWindow: h('showWindow'),
       changeServer: h('changeServer'),
       uninstall: h('uninstall'),
@@ -29,12 +32,12 @@ function make(stateOver = {}, over = {}) {
 
 const labels = (items) => items.filter((i) => i.label).map((i) => i.label);
 
-test('üst düzeyde yalnızca durum, Aç, Ayarlar ve Çık var', () => {
+test('üst düzeyde yalnızca durum, Aç, takvim satırları, Ayarlar ve Çık var', () => {
   const { template } = make();
   const top = labels(template);
   assert.equal(top[0], 'Bağlı değil');
   assert.equal(top[1], 'Ipchat v9.9.9 (bu bilgisayardaki uygulama)');
-  assert.deepEqual(top.slice(2), ['Aç', 'Ayarlar', 'Çık']);
+  assert.deepEqual(top.slice(2), ['Aç', 'Takvim ve hatırlatıcılar', 'Takvimi göster', 'Ayarlar', 'Çık']);
 });
 
 test('sunucu, bağlantı ve kaldırma maddeleri üst düzeyde değil, Ayarlar alt menüsünde', () => {
@@ -101,4 +104,23 @@ test('Ayarlar alt menüsü tehlikeli maddeyi (kaldır) en sona koyar', () => {
   const { settings } = make();
   const last = settings.submenu[settings.submenu.length - 1];
   assert.equal(last.label, "Ipchat'i kaldır…");
+});
+
+test('takvim kutusu kapalıyken işaretsiz, "Takvimi göster" pasif', () => {
+  const { template } = make({}, { remindersOn: false });
+  const box = template.find((i) => i.label === 'Takvim ve hatırlatıcılar');
+  assert.equal(box.type, 'checkbox');
+  assert.equal(box.checked, false);
+  assert.equal(template.find((i) => i.label === 'Takvimi göster').enabled, false);
+});
+
+test('takvim açıkken kutu işaretli, "Takvimi göster" etkin ve işleyicilere gider', () => {
+  const { template, calls } = make({}, { remindersOn: true });
+  const box = template.find((i) => i.label === 'Takvim ve hatırlatıcılar');
+  const show = template.find((i) => i.label === 'Takvimi göster');
+  assert.equal(box.checked, true);
+  assert.equal(show.enabled, true);
+  box.click({ checked: false });
+  show.click();
+  assert.deepEqual(calls, ['reminders:false', 'showCalendar']);
 });

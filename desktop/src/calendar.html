@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ipchat Takvim</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0a1018; --surface: #121b27; --border: #263447; --text: #e6edf5; --muted: #9fb0c3;
+    --accent: #33c9dc; --accent-ink: #04222a; --danger: #ff9a9a; --field: #0d1520; --field-border: #5b7189;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      color-scheme: light;
+      --bg: #e8edf2; --surface: #f3f6f9; --border: #c3cdd8; --text: #15212d; --muted: #4a5b6d;
+      --accent: #0a6c78; --accent-ink: #ffffff; --danger: #b42318; --field: #ffffff; --field-border: #6b7f93;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text); font: 13px/1.35 system-ui, 'Segoe UI', sans-serif;
+    display: flex; flex-direction: column; overflow: hidden; user-select: none;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .bar {
+    display: flex; align-items: center; gap: 4px; padding: 6px 8px; background: var(--surface);
+    border-bottom: 1px solid var(--border); -webkit-app-region: drag; flex: none;
+  }
+  .bar > * { -webkit-app-region: no-drag; }
+  .bar .title { flex: 1; text-align: center; font-weight: 600; -webkit-app-region: drag; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav { min-width: 32px; min-height: 32px; border: 1px solid var(--border); background: transparent; border-radius: 8px; }
+  .nav:hover { border-color: var(--accent); }
+  .today-btn { padding: 0 10px; }
+  main { flex: 1; min-height: 0; overflow: auto; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+  .weekdays, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+  .weekdays span { text-align: center; color: var(--muted); font-size: 11px; }
+  .day {
+    position: relative; min-height: 32px; border: 1px solid transparent; border-radius: 8px; background: transparent;
+    padding: 2px 0 6px; text-align: center;
+  }
+  .day:hover { border-color: var(--border); }
+  .day.other { color: var(--muted); }
+  .day.today { border-color: var(--accent); }
+  .day.selected { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .day .dot { position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: currentColor; }
+  .panel { border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+  .panel h2 { margin: 0; font-size: 13px; font-weight: 600; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  li { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--border); user-select: text; }
+  li:last-child { border-bottom: 0; }
+  li .time { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+  li .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  li.done .text { text-decoration: line-through; color: var(--muted); }
+  li .late { color: var(--danger); font-size: 11px; flex: none; }
+  li input[type=checkbox] { width: 16px; height: 16px; flex: none; accent-color: var(--accent); }
+  li .del { border: 0; background: transparent; color: var(--muted); min-width: 32px; min-height: 32px; border-radius: 6px; }
+  li .del:hover { color: var(--danger); }
+  .empty { color: var(--muted); margin: 0; }
+  form { display: flex; gap: 4px; flex-wrap: wrap; }
+  form input[type=time] { width: 116px; }
+  form input[type=text] { flex: 1; min-width: 110px; }
+  form input { min-height: 32px; border: 1px solid var(--field-border); background: var(--field); border-radius: 8px; padding: 0 8px; user-select: text; }
+  form button { min-height: 32px; border: 0; border-radius: 8px; padding: 0 12px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  #notice { margin: 0; min-height: 0; color: var(--muted); font-size: 12px; }
+  #notice.error { color: var(--danger); }
+  .hint { color: var(--muted); font-size: 11px; margin: 0; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button class="nav" id="prev" type="button" aria-label="Önceki ay">‹</button>
+  <div class="title" id="month-title" aria-live="polite"></div>
+  <button class="nav today-btn" id="go-today" type="button">Bugün</button>
+  <button class="nav" id="next" type="button" aria-label="Sonraki ay">›</button>
+</div>
+<main>
+  <div class="weekdays" aria-hidden="true"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div>
+  <div class="grid" id="grid" role="group" aria-label="Gün seç"></div>
+  <section class="panel" aria-labelledby="day-title">
+    <h2 id="day-title"></h2>
+    <ul id="items"></ul>
+    <p class="empty" id="empty" hidden>Bu gün için iş yok.</p>
+    <form id="add" autocomplete="off">
+      <input type="time" id="add-time" aria-label="Saat (isteğe bağlı)">
+      <input type="text" id="add-title" aria-label="Yeni iş" placeholder="Yeni iş (örn. Süt al)" maxlength="200" required>
+      <button type="submit">Ekle</button>
+    </form>
+    <p class="hint">Saat boşsa iş, yapıldı işaretlenene kadar saatte bir hatırlatılır. Sağ tık: menü.</p>
+    <p id="notice" role="status"></p>
+  </section>
+</main>
+<script>
+(() => {
+  'use strict';
+  const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  const WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+  const $ = (id) => document.getElementById(id);
+  const pad = (n) => String(n).padStart(2, '0');
+  const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+
+  const state = { view: new Date(), selected: ymd(new Date()), days: {}, items: [] };
+  state.view.setDate(1);
+  let noticeTimer = null;
+  let loadSeq = 0;
+
+  function notice(text, isError) {
+    const el = $('notice');
+    el.textContent = text || '';
+    el.className = isError ? 'error' : '';
+    clearTimeout(noticeTimer);
+    if (text) noticeTimer = setTimeout(() => { el.textContent = ''; el.className = ''; }, 9000);
+  }
+
+  function isLate(item, now) {
+    if (item.done) return false;
+    if (item.time) return new Date(`${item.date}T${item.time}:00`).getTime() < now.getTime();
+    return item.date < ymd(now);
+  }
+
+  function renderGrid() {
+    const y = state.view.getFullYear();
+    const m = state.view.getMonth();
+    $('month-title').textContent = `${MONTHS[m]} ${y}`;
+    const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+    const grid = $('grid');
+    grid.textContent = '';
+    const todayKey = ymd(new Date());
+    for (let i = 0; i < 42; i += 1) {
+      const d = new Date(y, m, 1 - offset + i);
+      const key = ymd(d);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'day';
+      if (d.getMonth() !== m) btn.classList.add('other');
+      if (key === todayKey) btn.classList.add('today');
+      if (key === state.selected) btn.classList.add('selected');
+      btn.dataset.date = key;
+      btn.textContent = String(d.getDate());
+      const count = state.days[key] || 0;
+      btn.setAttribute('aria-label', `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}${count ? `, ${count} iş` : ''}`);
+      btn.setAttribute('aria-pressed', key === state.selected ? 'true' : 'false');
+      if (count) { const dot = document.createElement('span'); dot.className = 'dot'; btn.appendChild(dot); }
+      grid.appendChild(btn);
+    }
+  }
+
+  function renderDay() {
+    const d = parse(state.selected);
+    $('day-title').textContent = `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${WEEKDAYS[d.getDay()]}`;
+    const ul = $('items');
+    ul.textContent = '';
+    const now = new Date();
+    for (const item of state.items) {
+      const li = document.createElement('li');
+      if (item.done) li.classList.add('done');
+      li.dataset.id = item.id;
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = item.done;
+      box.setAttribute('aria-label', `Yapıldı: ${item.title}`);
+      li.appendChild(box);
+      if (item.time) { const t = document.createElement('span'); t.className = 'time'; t.textContent = item.time; li.appendChild(t); }
+      const text = document.createElement('span');
+      text.className = 'text';
+      text.textContent = item.title;
+      li.appendChild(text);
+      if (isLate(item, now)) { const late = document.createElement('span'); late.className = 'late'; late.textContent = 'gecikmiş'; li.appendChild(late); }
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del';
+      del.textContent = '✕';
+      del.setAttribute('aria-label', `Sil: ${item.title}`);
+      li.appendChild(del);
+      ul.appendChild(li);
+    }
+    $('empty').hidden = state.items.length > 0;
+  }
+
+  async function load() {
+    const seq = ++loadSeq;
+    const month = `${state.view.getFullYear()}-${pad(state.view.getMonth() + 1)}`;
+    const [m, d] = await Promise.all([window.calendar.getMonth(month), window.calendar.getDay(state.selected)]);
+    if (seq !== loadSeq) return; // daha yeni bir istek varsa eskisi yok sayılır
+    if (m && m.days) state.days = m.days;
+    if (d && Array.isArray(d.items)) state.items = d.items;
+    renderGrid();
+    renderDay();
+  }
+
+  function select(key) {
+    state.selected = key;
+    const d = parse(key);
+    if (d.getMonth() !== state.view.getMonth() || d.getFullYear() !== state.view.getFullYear()) {
+      state.view = new Date(d.getFullYear(), d.getMonth(), 1);
+    }
+    return load();
+  }
+
+  async function act(promise) {
+    const r = await promise;
+    if (r && r.error) { notice(r.error, true); return false; }
+    await load();
+    return true;
+  }
+
+  $('grid').addEventListener('click', (e) => {
+    const btn = e.target.closest('button.day');
+    if (btn) select(btn.dataset.date);
+  });
+  $('prev').addEventListener('click', () => { state.view = new Date(state.view.getFullYear(), state.view.getMonth() - 1, 1); load(); });
+  $('next').addEventListener('click', () => { state.view = new Date(state.view.getFullYear(), state.view.getMonth() + 1, 1); load(); });
+  $('go-today').addEventListener('click', () => select(ymd(new Date())));
+  $('items').addEventListener('change', (e) => {
+    const li = e.target.closest('li');
+    if (li && e.target.type === 'checkbox') act(window.calendar.setDone(li.dataset.id, e.target.checked));
+  });
+  $('items').addEventListener('click', (e) => {
+    const li = e.target.closest('li');
+    if (li && e.target.closest('button.del')) act(window.calendar.remove(li.dataset.id));
+  });
+  $('add').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = $('add-title').value;
+    if (!title.trim()) return;
+    const ok = await act(window.calendar.add({ date: state.selected, time: $('add-time').value || null, title }));
+    if (ok) { $('add-title').value = ''; $('add-title').focus(); }
+  });
+  document.addEventListener('contextmenu', (e) => { e.preventDefault(); window.calendar.contextMenu(state.selected); });
+  window.addEventListener('focus', load);
+
+  window.calendar.onCommand((cmd) => {
+    if (cmd === 'today') select(ymd(new Date()));
+    if (cmd === 'new') $('add-title').focus();
+  });
+  window.calendar.onChanged(() => load());
+  window.calendar.onNotice((n) => notice(n && n.text, n && n.error));
+
+  load();
+})();
+</script>
+</body>
+</html>

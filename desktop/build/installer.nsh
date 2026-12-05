@@ -6,7 +6,7 @@
 
   ; Iz birakmama kurali bilgisi (sessiz kurulumda gosterilmez)
   ${IfNot} ${Silent}
-    MessageBox MB_OK|MB_ICONINFORMATION "Ipchat kaldırıldığında bu bilgisayarda iz bırakmaz: program, ayarlar, otomatik başlatma ve güvenlik duvarı kuralları silinir.$\r$\n$\r$\nBu bilgisayar sunucu olarak kullanılırsa, kullanıcıların hesapları ve mesaj geçmişi silinmez; korunur."
+    MessageBox MB_OK|MB_ICONINFORMATION "Ipchat kaldırıldığında bu bilgisayarda iz bırakmaz: program, ayarlar, otomatik başlatma ve güvenlik duvarı kuralları silinir. Takvimdeki hatırlatıcılar da silinir; saklamak istersen önce takvimden CSV olarak dışa aktar.$\r$\n$\r$\nBu bilgisayar sunucu olarak kullanılırsa, kullanıcıların hesapları ve mesaj geçmişi silinmez; korunur."
   ${EndIf}
 !macroend
 

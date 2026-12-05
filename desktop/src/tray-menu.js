@@ -1,9 +1,9 @@
 import { connectionLine } from './tray-state.js';
 
 // Tepsi menüsü şablonu (saf: electron'a bağlı değil, testlenebilir).
-// Üst düzey: durum, sürüm, Aç, Ayarlar ▸, Çık. Sunucu, bağlantı, otomatik başlatma ve
+// Üst düzey: durum, sürüm, Aç, takvim satırları, Ayarlar ▸, Çık. Sunucu, bağlantı, otomatik başlatma ve
 // kaldırma maddeleri yanlışlıkla tıklanmasın diye "Ayarlar" alt menüsündedir.
-export function buildTrayTemplate({ state, version, platform, autoStart, handlers }) {
+export function buildTrayTemplate({ state, version, platform, autoStart, remindersOn = false, handlers }) {
   const settings = [];
   if (state.running) {
     settings.push({ label: 'Sunucu: Çalışıyor', enabled: false });
@@ -38,6 +38,14 @@ export function buildTrayTemplate({ state, version, platform, autoStart, handler
     { label: connectionLine(state), enabled: false },
     { label: `Ipchat v${version} (bu bilgisayardaki uygulama)`, enabled: false },
     { label: 'Aç', click: handlers.showWindow },
+    { type: 'separator' },
+    {
+      label: 'Takvim ve hatırlatıcılar',
+      type: 'checkbox',
+      checked: remindersOn,
+      click: (item) => handlers.setRemindersOn(item.checked),
+    },
+    { label: 'Takvimi göster', enabled: remindersOn, click: handlers.showCalendar },
     { type: 'separator' },
     { label: 'Ayarlar', submenu: settings },
     { type: 'separator' },

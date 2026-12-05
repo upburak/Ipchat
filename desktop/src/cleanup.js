@@ -12,19 +12,24 @@ export function removalRule(platform) {
   if (platform === 'darwin') {
     return (
       'Ipchat kaldırıldığında bu bilgisayarda iz bırakmaz: program, ayarlar ve otomatik başlatma kaydı silinir. ' +
+      `${REMINDERS_SENTENCE} ` +
       'Kaldırmak için tepsi menüsünden "Ipchat\'i tamamen kaldır…" seçeneğini kullan; uygulamayı yalnızca Çöp Kutusu\'na atmak veriyi geride bırakır. ' +
       SERVER_KEPT_SENTENCE
     );
   }
   return (
     'Ipchat kaldırıldığında bu bilgisayarda iz bırakmaz: program, ayarlar, otomatik başlatma ve güvenlik duvarı kuralları silinir. ' +
+    `${REMINDERS_SENTENCE} ` +
     SERVER_KEPT_SENTENCE
   );
 }
 
+// Takvimdeki hatırlatıcılar kullanıcı verisi klasöründedir; kaldırmada silinir (CSV ile yedeklenebilir).
+export const REMINDERS_SENTENCE = 'Takvimdeki hatırlatıcılar da silinir; saklamak istersen önce takvimden CSV olarak dışa aktar.';
+
 const CLIENT_CONFIRM = {
   message: 'Ipchat ve bu bilgisayardaki tüm verisi silinecek.',
-  detail: 'Bu işlem geri alınamaz.',
+  detail: `${REMINDERS_SENTENCE}\n\nBu işlem geri alınamaz.`,
 };
 
 // Onay penceresi silmeden önce açılır: gelecek zaman kullanılır.
@@ -32,7 +37,8 @@ function serverConfirm(serverDataPath) {
   return {
     message: 'Bu bilgisayar bir Ipchat sunucusu.',
     detail:
-      "Uygulama Çöp Kutusu'na taşınır, ayarlar ve otomatik başlatma silinir.\n\n" +
+      "Uygulama Çöp Kutusu'na taşınır, ayarlar ve otomatik başlatma silinir.\n" +
+      `${REMINDERS_SENTENCE}\n\n` +
       'Kullanıcıların hesapları ve mesaj geçmişi korunacak, silinmeyecek. Şurada duruyor:\n' +
       `${serverDataPath}\n\n` +
       'Bunları da silmek istersen bu klasörü elle sil.',
