@@ -1,6 +1,6 @@
 # Hatırlatıcı ve takvim (masaüstü, yerel) — tasarım
 
-**Durum: kullanıcı onayı bekliyor (5 Aralık 2026). Kodlanmadı.** Kaynak: kullanıcının 5 Aralık konuşması. Hedef sürüm: 0.8.0.
+**Durum: üç soru yanıtlandı (5 Aralık 2026); belgenin tümü için açık "onaylıyorum" sözü bekleniyor. Kodlanmadı.** Kaynak: kullanıcının 5 Aralık konuşması. Hedef sürüm: 0.8.0.
 
 ## 1. Amaç ve kapsam
 
@@ -36,7 +36,8 @@ Kod yeri: `desktop/src/tray.js` `createTray` (yeni geri çağrılar: `isReminder
 ## 5. Hatırlatma çalışması
 
 - Ana süreçte zamanlayıcı, 30 sn'de bir denetim (saat atlaması ve uyku dönüşüne dayanıklı). Saati gelmiş, `notifiedAt` boş, tamamlanmamış işler için Electron `Notification` ("Hatırlatıcı" başlığı, gövde: iş başlığı), bildirime tıklayınca takvim açılır.
-- Saatsiz işler (yalnızca gün) o gün 09:00'da bir kez bildirilir (varsayım; ayarlanabilir değil, ilk sürüm).
+- **Saatsiz işler (yalnızca gün), kullanıcı kararı (5 Aralık):** **yapıldı işaretlenene (ya da silinene) kadar saatte bir** bildirilir. Başlangıç: işin günü, 09:00 (uygulama o saatten sonra açılırsa açılış anı); sonra her 60 dakikada bir, uygulama çalıştığı sürece. İşin günü geçse de işaretlenmeyen iş bildirilmeye devam eder (uygulayıcı yorumu, kullanıcıya söylenecek). Gece sessizliği yoktur (ilk sürüm). Bildirim her seferinde en çok bir tane birleştirilir: aynı anda birden çok saatsiz iş açıksa tek bildirim "N açık iş" der, takvimi açar.
+- **Saatli işler** bir kez bildirilir (tekrar yok); saati geçmiş ve yapıldı işaretlenmemiş iş takvimde "gecikmiş" görünür.
 - **Kaçırılanlar:** uygulama açılışında, geçmişte kalmış ve bildirilmemiş işler tek bir "Kaçırılan hatırlatıcılar (N)" bildirimiyle haber verilir ve takvimde işaretlenir; teker teker bildirim yağmuru olmaz.
 - Özellik kapalıyken zamanlayıcı yoktur, takvim açılmaz; veri silinmez.
 
@@ -51,7 +52,7 @@ Kod yeri: `desktop/src/tray.js` `createTray` (yeni geri çağrılar: `isReminder
 
 - UTF-8 **BOM'lu**, ayırıcı `;` (Türkçe Excel'de doğru sütunlara açılsın), RFC 4180 tırnaklama. Sütunlar: `tarih;saat;baslik;tamamlandi`.
 - İçe aktarma `;` ya da `,` ayırıcıyı tanır, biçimi bozuk satırı atlar ve "N eklendi, M atlandı" der; aynı (tarih, saat, başlık) üçlüsü yinelenmez.
-- **CSV enjeksiyonu:** dışa aktarırken `=`, `+`, `-`, `@` ile başlayan başlıklara önüne `'` konur; içe aktarırken baştaki bu `'` işareti atılmaz (veri bozulmasın diye karar sonra: bkz. §10).
+- **CSV enjeksiyonu (karar: uygulayıcıya bırakıldı, 5 Aralık):** dışa aktarırken `=`, `+`, `-`, `@` (ve sekme/CR) ile başlayan başlığın önüne `'` konur; içe aktarırken bu durumdaki baştaki `'` geri alınır, böylece gidiş-dönüş kayıpsızdır. Kullanıcı yazarken başa kendi koyduğu `'` korunur (yalnızca sonraki karakter `=+-@` ise atılır).
 - Dosya seçimi/kaydı yerel iletişim penceresiyle (`dialog`), gönderen denetimli IPC.
 
 ## 8. Kaldırma ve ilk açılış
@@ -65,11 +66,12 @@ Kod yeri: `desktop/src/tray.js` `createTray` (yeni geri çağrılar: `isReminder
 - Takvim penceresi yerel dosyadan (`file://`, örneğin `desktop/src/calendar.html`) yüklenir, uzak içerik yok; `contextIsolation`, `nodeIntegration` kapalı, kendi `preload` köprüsü (`window.ipchat` ile karışmaz), IPC'de `senderFrame.url` denetimi (mevcut örnek: `welcome:*`, `theme:*`).
 - İş başlıkları `textContent` ile yazılır (HTML enjeksiyonu yok); testle denetlenir.
 
-## 10. Açık sorular (kullanıcıya)
+## 10. Kullanıcı yanıtları (5 Aralık) ve kalan açık nokta
 
-1. Saatsiz işlerin 09:00 varsayımı uygun mu?
-2. "Yerini sabitle": konumu ve boyutu kilitlemek mi demek (benim varsayımım), yoksa pencereyi de masaüstü katmanına yapıştırmak mı? İkincisi Windows'ta güvenilir yapılamaz.
-3. CSV içe aktarmada `=` ile başlayan başlıklar: korumalı bırakılsın mı (önerim: dışa aktarırken `'` eklenir, içe alırken geri alınır, böylece gidiş-dönüş kayıpsız)?
+1. Saatsiz işler: **yapıldı işaretlenene kadar saatte bir** (bkz. §5).
+2. "Yerini sabitle" = **konumu ve boyutu kilitlemek** (masaüstü katmanına yapıştırma yok).
+3. CSV `=` başlıkları: sorun çıkarmayacak çözüm (bkz. §7).
+- **Hâlâ açık (uygulayıcı yorumu, kullanıcı değiştirebilir):** işaretlenmeyen saatsiz iş, günü geçtikten sonra da saatte bir bildirmeye devam eder ve gece sessizliği yoktur; çok sayıda açık iş bırakılırsa bu sık bildirim demektir. İlk sürümde gece sessizliği ve "bugünlük sustur" yok; rahatsız ederse sonraki sürüme eklenir.
 
 ## 11. Test planı
 
