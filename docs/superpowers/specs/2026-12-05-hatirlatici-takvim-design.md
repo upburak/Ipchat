@@ -1,6 +1,6 @@
 # Hatırlatıcı ve takvim (masaüstü, yerel) — tasarım
 
-**Durum: üç soru yanıtlandı (5 Aralık 2026); belgenin tümü için açık "onaylıyorum" sözü bekleniyor. Kodlanmadı.** Kaynak: kullanıcının 5 Aralık konuşması. Hedef sürüm: 0.8.0.
+**Durum: onaylandı (5 Aralık 2026, "Onaylıyorum") ve 0.8.0'da kodlandı; gerçek Windows/Mac'te denenmedi.** Kaynak: kullanıcının 5 Aralık konuşması. Hedef sürüm: 0.8.0.
 
 ## 1. Amaç ve kapsam
 

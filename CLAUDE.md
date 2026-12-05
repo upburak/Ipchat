@@ -87,7 +87,11 @@ Tüm sohbetlerde ve geliştirme işlerinde **Superpowers, Truth Mode ve Caveman*
 - Dosyalar GitHub Release üzerinden verilir (yukarıdaki etiket yöntemi). Kullanıcıdan bilgisayarında klasör açmasını/Terminal kullanmasını beklememeye çalış.
 - Public işlemlerden önce (Release, `main`'e push) kısa bilgi ver; repo herkese açık, içine gizli bilgi, parola, hesap verisi koyma.
 
-## Güncel durum (2026-12-03, 0.7.0 hazırlığı)
+## Güncel durum (2026-12-05, 0.8.0)
+
+**0.8.0 (5 Aralık): takvim + hatırlatıcı, kodlandı; `main`'e alındı, gerçek Windows/Mac'te DENENMEDİ.** Spec `2026-12-05-hatirlatici-takvim-design.md`. Tepsi: "Takvim ve hatırlatıcılar" kutusu, "Takvimi göster", diğer maddeler "Ayarlar ▸" altında. Dosyalar: `desktop/src/reminders-{core,store,csv,notify,service}.js`, `calendar-{window,menu}.js`, `calendar.html`, `calendar-preload.cjs`; veri `reminders.json` (userData), ayar `config.json` `calendar`. Kaldırma metinleri hatırlatıcıların silineceğini söyler (`REMINDERS_SENTENCE`). Testler: masaüstü 400, web 315, sunucu 335 geçti; gerçek Electron'da servis/IPC/ayar kalıcılığı xvfb'de denendi. Bağımsız (opus) inceleme YAPILMADI. Bilinen sınırlar: takvim yalnızca açık/koyu temayı izler; yalnızca Ipchat çalışırken çalar; saatsiz iş günü geçse de saatte bir bildirir. Electron betiğiyle denerken üst düzey `await` ana süreci kilitler (kod değil, betik sorunu) ve `NODE_OPTIONS`'taki `--use-openssl-ca` için `env -u NODE_OPTIONS` gerekir.
+
+## Önceki durum (2026-12-03, 0.7.0 hazırlığı)
 
 **0.7.1 (4 Aralık): 0.7.0 düzeltmesi, `main`'e alındı.** Kullanıcı 0.7.0'ı Windows'ta denedi (sözü + ekran görüntüleri): hesaplar yerinde, tarayıcı engeli çalışıyor (`https://192.168.23.253:3000` → "yalnızca masaüstü uygulamasından açılır"; önceki "ulaşılamıyor" adres hatasıydı, tahmin). Bulgular ve düzeltmeler: tema menüsünde "Özel" ile "Özelleştir…" aynı pencereyi açıyordu (kayıtlı özel tema yokken "Özel" gizlendi, grup başlığı "Kendi renklerin"); devre dışı "Sahipsiz dosyaları sil" etkin görünüyordu (soluk yapıldı; sahipsiz = 7 günden eski ve hiçbir mesajda görünmeyen dosya, sayı 0'dı); kişiye tıklayınca son mesaja inme eklendi; pencere 800x620 → 880x682 (`window-options.js`, `center: true`, hâlâ yeniden boyutlandırılamaz; yeniden boyutlandırma ayrı iş olurdu: sabit 280 px kenar çubuğu ve sabit boyutlu bağlantı ekranları). **Karar (kullanıcı): istemci kendi hesabını silemez, konuşma silme yok; böyle kalacak.** Düzeltmeler gerçek ortamda denenmedi. Testler: web 315, build geçti.
 
