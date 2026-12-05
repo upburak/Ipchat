@@ -1,0 +1,46 @@
+import { connectionLine } from './tray-state.js';
+
+// Tepsi menüsü şablonu (saf: electron'a bağlı değil, testlenebilir).
+// Üst düzey: durum, sürüm, Aç, Ayarlar ▸, Çık. Sunucu, bağlantı, otomatik başlatma ve
+// kaldırma maddeleri yanlışlıkla tıklanmasın diye "Ayarlar" alt menüsündedir.
+export function buildTrayTemplate({ state, version, platform, autoStart, handlers }) {
+  const settings = [];
+  if (state.running) {
+    settings.push({ label: 'Sunucu: Çalışıyor', enabled: false });
+    for (const url of state.urls) {
+      settings.push({ label: `Adres: ${url}`, click: () => handlers.copy(url) });
+    }
+    if (state.warning) {
+      settings.push({ label: 'Uyarı: güvenlik duvarı kurum ilkesiyle yönetiliyor', enabled: false });
+    }
+    settings.push({ label: 'Sunucu modunu kapat', click: handlers.stopHosting });
+  } else {
+    settings.push(
+      state.networkServerKnown
+        ? { label: 'Ağda zaten bir sunucu var', enabled: false }
+        : { label: 'Bu bilgisayarı sunucu yap', click: handlers.hostServer }
+    );
+    settings.push({ label: 'Başka bir sunucuya bağlan…', click: handlers.changeServer });
+  }
+  settings.push(
+    { type: 'separator' },
+    {
+      label: 'Bilgisayar açılınca kendiliğinden başlat',
+      type: 'checkbox',
+      checked: autoStart,
+      click: (item) => handlers.setAutoStart(item.checked),
+    },
+    { type: 'separator' },
+    { label: platform === 'win32' ? "Ipchat'i kaldır…" : "Ipchat'i tamamen kaldır…", click: handlers.uninstall }
+  );
+
+  return [
+    { label: connectionLine(state), enabled: false },
+    { label: `Ipchat v${version} (bu bilgisayardaki uygulama)`, enabled: false },
+    { label: 'Aç', click: handlers.showWindow },
+    { type: 'separator' },
+    { label: 'Ayarlar', submenu: settings },
+    { type: 'separator' },
+    { label: 'Çık', click: handlers.quit },
+  ];
+}
