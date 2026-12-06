@@ -53,3 +53,10 @@ test('FileCard ve ImageViewer bağlantıları target="_blank" kullanmaz', () => 
     assert.ok(/download/.test(src), `${f} download kullanmıyor`);
   }
 });
+
+test('sohbet küçük resimleri sürüklenemez', () => {
+  const src = fs.readFileSync(new URL('../src/components/ChatWindow.jsx', import.meta.url), 'utf8');
+  const thumbnail = src.match(/<img\b[^>]*className="message-image"[^>]*\/>/)?.[0];
+  assert.ok(thumbnail, 'sohbet küçük resmi bulunamadı');
+  assert.match(thumbnail, /\bdraggable=\{false\}/);
+});
