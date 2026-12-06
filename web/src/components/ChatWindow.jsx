@@ -821,7 +821,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
                         })
                       }
                     >
-                      <img src={`${serverUrl}${m.file_url}`} alt="" className="message-image" />
+                      <img src={`${serverUrl}${m.file_url}`} alt="" className="message-image" draggable={false} />
                     </button>
                     <span className="file-meta" title={m.file_name || ''}>
                       <span className="file-name">{m.file_name}</span>
