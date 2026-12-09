@@ -266,7 +266,7 @@ export default function FolderAdminDialog({ returnFocusTo, onClose }) {
                   <h3 className="folder-access-title">Kim ne yapabilir</h3>
                   <p className="subtitle">
                     Erişimi olmayan klasörü görmez. Okuma: görür ve indirir. Okuma ve yazma: dosya bırakır, yalnızca
-                    kendi bıraktığını siler. Tam yetki: herkesinkini siler, aynı adlının üzerine yazar. Kişinin etkin
+                    kendi bıraktığını siler. Tam yetki: herkesinkini siler. Kişinin etkin
                     yetkisi, kendi satırı ile "Herkes" satırının büyüğüdür.
                   </p>
                   <div className="folder-access-scroll">

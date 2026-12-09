@@ -145,7 +145,7 @@ test('write: yükler, kendininkini siler, başkasınınkini silemez', async () =
   assert.deepEqual(del.map((r) => [r.result, r.file_name]), [['reddedildi', 'v.txt'], ['basarili', 'a.txt']]);
 });
 
-test('full: başkasınınkini siler; aynı adlıyı üzerine yazar; write çakışmada (2) alır', async () => {
+test('full: başkasınınkini siler; aynı adlıda hem full hem write (2) alır, üzerine yazılmaz', async () => {
   const id = await mkFolder('K', [{ userId: aliId, level: 'full' }, { userId: veliId, level: 'write' }]);
   const first = (await upload(`/api/folders/${id}/files`, veli, 'eski', 'Rapor.pdf')).body.file;
   const second = await upload(`/api/folders/${id}/files`, veli, 'baska', 'rapor.PDF');
@@ -153,15 +153,15 @@ test('full: başkasınınkini siler; aynı adlıyı üzerine yazar; write çakı
   assert.equal(second.body.overwritten, false);
 
   const ow = await upload(`/api/folders/${id}/files`, ali, 'yeni-icerik', 'RAPOR.pdf');
-  assert.equal(ow.body.overwritten, true);
-  assert.equal(ow.body.file.id, first.id);
-  assert.equal(diskFiles(id).length, 2);
+  assert.equal(ow.body.overwritten, false);
+  assert.equal(ow.body.file.name, 'RAPOR (3).pdf');
+  assert.equal(diskFiles(id).length, 3);
   const dl = await download(`/api/folders/${id}/files/${first.id}/download`, veli);
-  assert.equal(await dl.text(), 'yeni-icerik');
-  assert.ok(logOf("WHERE action = 'uzerine-yazma'").length === 1);
+  assert.equal(await dl.text(), 'eski');
+  assert.equal(logOf("WHERE action = 'uzerine-yazma'").length, 0);
 
   assert.equal((await call('DELETE', `/api/folders/${id}/files/${second.body.file.id}`, ali)).status, 200);
-  assert.equal(diskFiles(id).length, 1);
+  assert.equal(diskFiles(id).length, 2);
 });
 
 test('kötü adlı yükleme diske yansımaz; indirme başlığı temiz', async () => {

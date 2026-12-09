@@ -96,7 +96,7 @@ test('setAccess: geçersiz girdi eski erişimi bozmaz', () => {
   assert.equal(f.effectiveLevel(ali, false, id), null);
 });
 
-test('addFile çakışma: (2), (3), büyük/küçük harf; full üzerine yazar', () => {
+test('addFile çakışma: (2), (3), büyük/küçük harf; full da üzerine yazmaz, yeni ad verir', () => {
   const { id } = f.createFolder('K');
   const a = put(id, 'rapor.pdf');
   assert.equal(a.file.name, 'rapor.pdf');
@@ -108,10 +108,10 @@ test('addFile çakışma: (2), (3), büyük/küçük harf; full üzerine yazar',
   const old = f.getFile(id, a.file.id).storedPath;
   assert.ok(fs.existsSync(old));
   const o = put(id, 'RAPOR.pdf', { level: 'full', content: 'yeni' });
-  assert.equal(o.overwritten, true);
-  assert.equal(f.listFiles(id).length, 3);
-  assert.equal(fs.existsSync(old), false);
-  assert.equal(fs.readFileSync(f.getFile(id, o.file.id).storedPath, 'utf8'), 'yeni');
+  assert.equal(o.overwritten, false);
+  assert.equal(o.file.name, 'RAPOR (4).pdf');
+  assert.equal(f.listFiles(id).length, 4);
+  assert.equal(fs.existsSync(old), true);
 });
 
 test('addFile: kötü ad diske yansımaz, depolama adı biçimi doğrulanır', () => {

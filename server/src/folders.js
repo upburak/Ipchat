@@ -198,12 +198,6 @@ export function addFile(folderId, { originalName, storedPath, size, ownerId, lev
   let name = cleanFileName(originalName);
   const existing = (n) => db.prepare('SELECT id, stored_name FROM folder_files WHERE folder_id = ? AND name_key = ?').get(folderId, keyOf(n));
   const hit = existing(name);
-  if (hit && can(level, 'overwrite')) {
-    db.prepare('UPDATE folder_files SET name = ?, size = ?, owner_id = ?, stored_name = ?, created_at = datetime(\'now\') WHERE id = ?')
-      .run(name, size, ownerId, storedName, hit.id);
-    unlinkSafe(storedPathOf(folderId, hit.stored_name));
-    return { file: fileView(folderId, hit.id), overwritten: true };
-  }
   if (hit) {
     const ext = path.extname(name);
     const base = ext && ext.length <= 11 ? name.slice(0, -ext.length) : name;
