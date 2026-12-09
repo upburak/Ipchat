@@ -1,7 +1,7 @@
 # Ipchat: Ortak Klasörler (M3) Tasarımı
 
 Tarih: 2026-12-09
-Durum: onay bekliyor. Bu belge, 2026-11-13 "Hesap Onayı, Electron Uygulaması ve Dosya Paylaşımı" belgesinin M3 kısmının (bölüm 7.3 ve 7.4, ajan ve paylaşım modları) yerine geçer; o belgenin M1 ve M2 kısımları yapıldı ve geçerliliğini korur.
+Durum: ONAYLANDI (9 Aralık 2026, kullanıcı: "başla"); aşama 1 (sunucu klasörleri) kodlanıyor. Bu belge, 2026-11-13 "Hesap Onayı, Electron Uygulaması ve Dosya Paylaşımı" belgesinin M3 kısmının (bölüm 7.3 ve 7.4, ajan ve paylaşım modları) yerine geçer; o belgenin M1 ve M2 kısımları yapıldı ve geçerliliğini korur.
 
 ## 1. Amaç ve neden
 
