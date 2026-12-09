@@ -45,3 +45,11 @@ test('köprüdeki her kanal servisde gönderen denetimli işleyiciye sahip', () 
 test('sayfa en az 280 px genişlikte yatay taşmaz diye ızgara sütunları minmax(0,1fr)', () => {
   assert.match(html, /repeat\(7, minmax\(0, 1fr\)\)/);
 });
+
+test('yapıldı işareti onay ister ve durum etiketleri Türkçe yazılır', () => {
+  for (const text of ['Yapıldı olarak işaretlensin mi?', 'Evet, yapıldı', 'Vazgeç', 'Yapıldı', 'Yapılmadı', 'Bekliyor']) {
+    assert.ok(script.includes(text), `${text} metni yok`);
+  }
+  // kutu tıklanınca (işaretsizken) varsayılan engellenir; setDone(true) yalnızca onay düğmesinden gelir
+  assert.equal((script.match(/setDone\([^)]*true\)/g) || []).length, 1);
+});

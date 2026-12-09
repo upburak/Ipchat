@@ -737,7 +737,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
 
       {searchOpen && (
         <SearchBar
-          key={key}
+          key={`search:${key}`}
           conversation={activeConversation}
           conversationKey={key}
           selfId={currentUser.id}
@@ -755,7 +755,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
         </div>
       )}
 
-      <CleanupBanner key={key} conversation={activeConversation} />
+      <CleanupBanner key={`cleanup:${key}`}conversation={activeConversation} />
 
       <div className="message-list">
         {(aroundList || list).map((m, i, shown) => {
