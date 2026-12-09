@@ -113,6 +113,7 @@ function deleteUser(actorId, target, isLastAdmin, io) {
     ).run(tombstone, target.id);
     db.prepare('DELETE FROM group_members WHERE user_id = ?').run(target.id);
     db.prepare('DELETE FROM read_state WHERE user_id = ?').run(target.id);
+    db.prepare('DELETE FROM folder_access WHERE user_id = ?').run(target.id); // dosyaları kalır (ortak klasörler)
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');

@@ -21,6 +21,7 @@ import { messagesRouter } from './routes/messages.js';
 import { uploadRouter } from './routes/upload.js';
 import { uploadsStatic } from './uploads.js';
 import { unreadRouter } from './routes/unread.js';
+import { createFoldersRouter } from './routes/folders.js';
 import { startMidnightTimer } from './status.js';
 import { attachSockets } from './sockets/index.js';
 import { startCleanupScheduler } from './cleanup.js';
@@ -73,6 +74,7 @@ app.use('/api', createProfileRouter(io));
 app.use('/api', messagesRouter);
 app.use('/api', uploadRouter);
 app.use('/api', unreadRouter);
+app.use('/api', createFoldersRouter(io));
 
 const webDist = process.env.IPCHAT_WEB_DIST || path.join(__dirname, '..', '..', 'web', 'dist');
 app.use(express.static(webDist));

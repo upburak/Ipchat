@@ -253,3 +253,5 @@ export function listLog({ userId, limit } = {}) {
     .all(...args)
     .map((r) => ({ ...r }));
 }
+
+export const getFolder = (id) => folderRow(id) ?? null;
