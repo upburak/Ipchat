@@ -89,7 +89,11 @@ Tüm sohbetlerde ve geliştirme işlerinde **Superpowers, Truth Mode ve Caveman*
 - Dosyalar GitHub Release üzerinden verilir (yukarıdaki etiket yöntemi). Kullanıcıdan bilgisayarında klasör açmasını/Terminal kullanmasını beklememeye çalış.
 - Public işlemlerden önce (Release, `main`'e push) kısa bilgi ver; repo herkese açık, içine gizli bilgi, parola, hesap verisi koyma.
 
-## Güncel durum (2026-12-05, 0.8.0)
+## Güncel durum (2026-12-09, 0.8.1)
+
+**0.8.1 (9 Aralık): arama kutusu birikmesi düzeltmesi + takvim iyileştirmesi, `main`'e alındı; gerçek Windows/Mac'te DENENMEDİ.** Arama hatası (kullanıcının ekran görüntüsü): `SearchBar` ve `CleanupBanner` kardeş olup ikisi `key={key}` taşıyordu, React yinelenen anahtarda kutuyu silmeyip çoğaltıyordu; anahtarlar ayrıldı (`search:`/`cleanup:`), `web/test/chat-window-keys.test.js` kaynak okuyarak denetler. Takvim (kullanıcının isteği): yapıldı işareti satır içi onay ister, yapılanlar pasif ve sona iner, etiketler Yapıldı/Bekliyor/Yapılmadı, ızgara 4-6 hafta, iş listesi kayar, küçük pencerede ipucu gizli. Testler: sunucu 335, web 317, masaüstü 401 geçti; akış gerçek Chromium'da sahte köprüyle (koyu ve açık) denendi. Kullanıcı 0.8.0 takvimini Windows'ta denedi (iş ekleme, gecikmiş etiketi, yapıldı ve geri alma çalıştı; ekran görüntüsü). Hâlâ denenmedi: bildirimin kendisi, pencere boyutlandırma/sürükleme, tepsi alt menüsü, kaldırma uyarısı, Mac. Bağımsız (opus) inceleme YAPILMADI.
+
+## Önceki durum (2026-12-05, 0.8.0)
 
 **0.8.0 (5 Aralık): takvim + hatırlatıcı, kodlandı; `main`'e alındı, gerçek Windows/Mac'te DENENMEDİ.** Spec `2026-12-05-hatirlatici-takvim-design.md`. Tepsi: "Takvim ve hatırlatıcılar" kutusu, "Takvimi göster", diğer maddeler "Ayarlar ▸" altında. Dosyalar: `desktop/src/reminders-{core,store,csv,notify,service}.js`, `calendar-{window,menu}.js`, `calendar.html`, `calendar-preload.cjs`; veri `reminders.json` (userData), ayar `config.json` `calendar`. Kaldırma metinleri hatırlatıcıların silineceğini söyler (`REMINDERS_SENTENCE`). Testler: masaüstü 400, web 315, sunucu 335 geçti; gerçek Electron'da servis/IPC/ayar kalıcılığı xvfb'de denendi. Bağımsız (opus) inceleme YAPILMADI. Bilinen sınırlar: takvim yalnızca açık/koyu temayı izler; yalnızca Ipchat çalışırken çalar; saatsiz iş günü geçse de saatte bir bildirir. Electron betiğiyle denerken üst düzey `await` ana süreci kilitler (kod değil, betik sorunu) ve `NODE_OPTIONS`'taki `--use-openssl-ca` için `env -u NODE_OPTIONS` gerekir.
 
