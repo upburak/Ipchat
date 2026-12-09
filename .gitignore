@@ -8,7 +8,8 @@ web/dist/
 
 server/data/*
 !server/data/.gitkeep
-.claude/
+.claude/*
+!.claude/skills/
 .tmp.drive*
 .superpowers/
 desktop/dist/
