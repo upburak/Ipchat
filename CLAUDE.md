@@ -91,7 +91,11 @@ Tüm sohbetlerde ve geliştirme işlerinde **Superpowers, Truth Mode ve Caveman*
 - Dosyalar GitHub Release üzerinden verilir (yukarıdaki etiket yöntemi). Kullanıcıdan bilgisayarında klasör açmasını/Terminal kullanmasını beklememeye çalış.
 - Public işlemlerden önce (Release, `main`'e push) kısa bilgi ver; repo herkese açık, içine gizli bilgi, parola, hesap verisi koyma.
 
-## Güncel durum (2026-12-09, 0.9.2)
+## Güncel durum (2026-12-09, 0.9.3)
+
+**0.9.3 (9 Aralık): `main`'e alınacak; gerçek Electron/Windows/Mac'te DENENMEDİ.** Gruptan ayrıl (`group:leave`, `server/src/sockets/groups.js`; kurucu ayrılamaz; spec `2026-12-09-grup-cikarma-silme-design.md`), hareket cilası (Emil Kowalski kurallarıyla: `--ease-out`, `pop-in`/`fade-in`, basınca `scale(0.97)`), tipografi (yalnızca 400/600 ağırlık, 12/14/16 ölçeği, 12 px altı yazı yok), boşluk (`--space-*` belirteçleri, padding/margin/gap 4/8/12/16 ızgarasında), hata metinleri suçlamasız yeniden yazıldı (sunucu ve web; metne bağlı testler güncellendi), Yardım menüsü güncellendi, `.claude/skills/` altında Emil Kowalski ve Apple HIG skill kopyaları (MIT, `THIRD_PARTY.md`). Testler: sunucu 381, web 306, masaüstü 416 geçti, build geçti; 11 temanın sohbet ekranı ve Gruptan ayrıl akışı Chromium'da gerçek sunucuya karşı görüldü. Bağımsız (opus) inceleme YAPILMADI. Relay modu fikri belgesiz; kullanıcı "atla" dedi. CLAUDE.md'deki "ertelenen küçük bulgular"ın bir kısmı eskimiş (ör. `store.js` `localStorage` ve küçük resim `draggable` zaten düzeltilmiş).
+
+## Önceki durum (0.9.2)
 
 **0.9.2 (9 Aralık): arayüz düzeltmeleri, `main`'e alındı; gerçek Electron/Windows/Mac'te DENENMEDİ.** Klasörler simgesi, Durum etiketi, fare ipuçları, tam kullanıcı adı (iki satırlı başlık), Yardım menüsü (`web/src/lib/help.js`, `HelpDialog.jsx`), takvim penceresi 11 temayı izler (`calendar.html` tema kopyaları, `cal:theme`). Testler: sunucu 379, web 306, masaüstü 416 geçti; Chromium'da nane cam ekranları görüldü. Bağımsız inceleme yok.
 

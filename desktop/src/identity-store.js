@@ -86,7 +86,7 @@ export function identityFailureNotice(serverDataDir) {
       '1. server-data klasörünü silme.',
       '2. Bu klasörün tam bir yedeği varsa, identity.key ve identity.pub dosyalarını yedekten bu klasöre geri koy, sonra Ipchat\'i yeniden aç.',
       '3. Yedek yoksa: identity.key ve identity.pub dosyalarını bu klasörden başka bir yere taşı (silme), sonra Ipchat\'i yeniden aç. ' +
-        'Sunucu yeni bir kimlik oluşturur; bu yüzden her kullanıcı bir kez "sunucu kimliği değişti" ekranını görür ve onaylaması gerekir. ' +
+        'Sunucu yeni bir kimlik oluşturur; bu yüzden her kullanıcı bir kez "Bu sunucu daha önce bağlandığın sunucu değil" ekranını görür ve onaylaması gerekir. ' +
         'Bunu yapmadan önce kullanıcılara haber ver.',
     ].join('\n'),
   };

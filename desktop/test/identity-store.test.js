@@ -132,7 +132,7 @@ test('identityFailureNotice names the folder and both files and warns not to del
   assert.match(notice.detail, /server-data.*silme/i);
   assert.match(notice.detail, /yedek/i);
   // Yedek yoksa: anahtarları kenara almanın sonucu (herkes bir kez "sunucu değişti" ekranı görür) söylenmeli.
-  assert.match(notice.detail, /değişti/);
+  assert.match(notice.detail, /daha önce bağlandığın sunucu değil/);
 });
 
 test('identityFailureNotice does not throw on a missing folder name', () => {
