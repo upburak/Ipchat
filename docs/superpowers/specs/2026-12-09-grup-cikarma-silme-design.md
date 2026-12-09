@@ -1,6 +1,6 @@
 # Gruptan üye çıkarma ve grup silme
 
-Durum: KODLANDI (9 Aralık 2026, dalda; sunucu 379, web 306 test geçti; gerçek Windows/Mac ve gerçek arayüz DENENMEDİ; bağımsız inceleme yok). Kullanıcı isteği 9 Aralık (CLAUDE.md "Sıradaki işler" 7b); karar: **grup silinince mesajlar da silinir.**
+Durum: KODLANDI (9 Aralık 2026, 0.9.1 ile `main`'e alındı; sunucu 379, web 306 test geçti; gerçek Windows/Mac ve gerçek arayüz DENENMEDİ; bağımsız inceleme yok). Kullanıcı isteği 9 Aralık (CLAUDE.md "Sıradaki işler" 7b); karar: **grup silinince mesajlar da silinir.**
 
 ## Kurallar
 - Yetki: grubu kuran kişi ve sunucu yöneticisi (üye olmasa da). Yetki her çağrıda sunucuda denetlenir (`authorize`, `server/src/sockets/groups.js`).
