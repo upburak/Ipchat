@@ -3845,7 +3845,7 @@ button.quote:focus-visible {
   border: 1px solid var(--input-border);
   border-radius: 999px;
   background: var(--surface-raised);
-  transition: background 0.15s;
+  transition: background-color 0.15s var(--ease-out), border-color 0.15s var(--ease-out);
 }
 .switch::after {
   content: '';
@@ -3856,7 +3856,7 @@ button.quote:focus-visible {
   height: 16px;
   border-radius: 50%;
   background: var(--muted);
-  transition: transform 0.15s, background 0.15s;
+  transition: transform 0.18s var(--ease-out), background-color 0.15s var(--ease-out);
 }
 .sidebar-calendar[aria-checked='true'] .switch {
   background: var(--accent);
@@ -3912,6 +3912,14 @@ button:not(:disabled):active,
 }
 .status-menu-panel {
   transform-origin: top left;
+  animation: pop-in 0.16s var(--ease-out);
+}
+.emoji-panel {
+  transform-origin: bottom left;
+  animation: pop-in 0.16s var(--ease-out);
+}
+.viewer-overlay {
+  animation: fade-in 0.15s var(--ease-out);
 }
 .modal-overlay {
   animation: fade-in 0.15s var(--ease-out);
@@ -3934,7 +3942,10 @@ button:not(:disabled):active,
   }
   .theme-menu-list,
   .modal-overlay,
-  .modal {
+  .modal,
+  .status-menu-panel,
+  .emoji-panel,
+  .viewer-overlay {
     animation: none;
   }
 }
