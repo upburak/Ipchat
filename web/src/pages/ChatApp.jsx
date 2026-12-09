@@ -424,7 +424,8 @@ export default function ChatApp() {
           <button
             type="button"
             className="sidebar-nav sidebar-calendar"
-            aria-pressed={calendarOn}
+            role="switch"
+            aria-checked={calendarOn}
             title={calendarOn ? 'Takvimi kapat (hatırlatıcılar da durur)' : 'Takvimi aç'}
             onClick={async () => {
               const r = await window.ipchat.setCalendarOn(!calendarOn);
@@ -435,7 +436,8 @@ export default function ChatApp() {
               <rect x="2.5" y="4" width="15" height="13" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
               <path d="M2.5 8h15M6.5 2.5v3M13.5 2.5v3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
-            Takvim: {calendarOn ? 'Açık' : 'Kapalı'}
+            <span className="sidebar-calendar-label">Takvim</span>
+            <span className="switch" aria-hidden="true" />
           </button>
         )}
         <ContactList onPick={() => { setShowAdmin(false); setShowFolders(false); }} />
