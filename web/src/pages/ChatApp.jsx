@@ -51,6 +51,7 @@ export default function ChatApp() {
 
   const [showAdmin, setShowAdmin] = useState(false);
   const [helpDialog, setHelpDialog] = useState(null); // {trigger}
+  const [calendarOn, setCalendarOn] = useState(null); // null: masaüstü köprüsü yok (tarayıcı)
   const [showFolders, setShowFolders] = useState(false); // ortak klasor gezgini; Hesaplar ile birlikte acilmaz
   const [profileDialog, setProfileDialog] = useState(null); // { trigger }: Profilim penceresi
   const [dragActive, setDragActive] = useState(false);
@@ -67,6 +68,17 @@ export default function ChatApp() {
   // Dinleyiciler pencere duzeyindedir: ipucu katmani hedef olmaz (pointer-events: none),
   // cocuk ogeler arasinda gezinmek ipucunu titretmez (sayac), birakma sayfayi dosyaya
   // asla yonlendirmez (dosya tasiyan her dragover/drop'ta preventDefault).
+  // Masaüstü köprüsü varsa Takvim düğmesinin durumu okunur (tarayıcıda düğme çıkmaz)
+  useEffect(() => {
+    let alive = true;
+    Promise.resolve(window.ipchat?.getCalendarOn?.())
+      .then((v) => alive && typeof v === 'boolean' && setCalendarOn(v))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   useEffect(() => {
     let depth = 0;
     let idleTimer = null;
@@ -408,6 +420,24 @@ export default function ChatApp() {
           </svg>
           Klasörler
         </button>
+        {calendarOn !== null && (
+          <button
+            type="button"
+            className="sidebar-nav sidebar-calendar"
+            aria-pressed={calendarOn}
+            title={calendarOn ? 'Takvimi kapat (hatırlatıcılar da durur)' : 'Takvimi aç'}
+            onClick={async () => {
+              const r = await window.ipchat.setCalendarOn(!calendarOn);
+              if (typeof r === 'boolean') setCalendarOn(r);
+            }}
+          >
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+              <rect x="2.5" y="4" width="15" height="13" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M2.5 8h15M6.5 2.5v3M13.5 2.5v3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            Takvim: {calendarOn ? 'Açık' : 'Kapalı'}
+          </button>
+        )}
         <ContactList onPick={() => { setShowAdmin(false); setShowFolders(false); }} />
         {APP_VERSION_LABEL && (
           <div className="version-tag" title="Bu arayüz sunucudan gelir; sürüm sunucu bilgisayarındaki sürümdür">

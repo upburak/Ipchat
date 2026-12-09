@@ -3813,3 +3813,18 @@ button.quote:focus-visible {
 .help-dialog > button:hover { background: var(--accent-hover); }
 .sidebar-header .sidebar-actions { flex-wrap: nowrap; justify-content: space-between; }
 .sidebar-header .sidebar-actions .link { font-size: 0.85rem; }
+
+.folder-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.folder-item-head svg {
+  flex: none;
+}
+.sidebar-calendar {
+  border-left: 3px solid transparent;
+  background: none;
+}

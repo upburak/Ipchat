@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld('ipchat', {
   quitApp: () => ipcRenderer.invoke('welcome:quit'),
   // Tema seçimi (koyu | acik | otomatik), config.json'da saklanır; ana süreç göndericiyi ve değeri denetler.
   getTheme: () => ipcRenderer.invoke('theme:get'),
+  getCalendarOn: () => ipcRenderer.invoke('calendar:get'),
+  setCalendarOn: (value) => ipcRenderer.invoke('calendar:set', value),
   setTheme: (choice) => ipcRenderer.invoke('theme:set', choice),
   themeSync,
   // Masaüstü bildirim anahtarı (config.json notificationsMuted); yalnızca bağlı sunucunun sayfası.

@@ -1,3 +1,4 @@
+import { FOLDER_BACK, FOLDER_FRONT } from '../lib/folder-icon.js';
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store.js';
 import { api } from '../lib/api.js';
@@ -219,8 +220,15 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
                 select(f.id);
               }}
             >
-              <span className="folder-item-name" title={f.name}>
-                {f.name}
+              <span className="folder-item-head">
+                {/* Gerçek klasör görünümü: renkler temadan bağımsız sabittir */}
+                <svg viewBox="0 0 24 20" width="22" height="18" aria-hidden="true" focusable="false">
+                  <path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h6.2l2 2.2h10.8A1.5 1.5 0 0 1 23 5.7V17a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 1 17z" fill={FOLDER_BACK} />
+                  <path d="M1 7.2A1.5 1.5 0 0 1 2.5 5.7h19A1.5 1.5 0 0 1 23 7.2V17a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 1 17z" fill={FOLDER_FRONT} />
+                </svg>
+                <span className="folder-item-name" title={f.name}>
+                  {f.name}
+                </span>
               </span>
               <span className="folder-item-meta">
                 {LEVEL_LABELS[f.level] || ''} · {f.fileCount} dosya

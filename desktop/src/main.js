@@ -817,6 +817,19 @@ ipcMain.handle('theme:get', (event) => {
   return themeChoice();
 });
 
+// Ana ekrandaki "Takvim" düğmesi: tepsideki "Takvim ve hatırlatıcılar" kutusuyla aynı iş (yalnızca bağlı sunucunun sayfası).
+ipcMain.handle('calendar:get', (event) => {
+  if (!isThemeSender(event.senderFrame?.url, serverUrl, [])) return { error: 'İzin verilmedi' };
+  return reminders.isOn();
+});
+
+ipcMain.handle('calendar:set', (event, value) => {
+  if (!isThemeSender(event.senderFrame?.url, serverUrl, [])) return { error: 'İzin verilmedi' };
+  if (typeof value !== 'boolean') return { error: 'Geçersiz değer' };
+  setRemindersFromTray(value);
+  return reminders.isOn();
+});
+
 ipcMain.handle('theme:set', (event, choice) => {
   if (!isThemeSender(event.senderFrame?.url, serverUrl, [])) return { error: 'İzin verilmedi' };
   const next = withTheme(loadConfig(configDir()), choice);

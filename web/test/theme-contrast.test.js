@@ -447,7 +447,7 @@ test('no colour literals outside the token blocks', () => {
     const rel = relative(srcDir, f);
     const src = readFileSync(f, 'utf8');
     // avatar.js PALETTE'i ve theme-custom-base.js (Ozel tema tabani; css ile esitligi theme-custom.test.js'te) renk degerinin izinli yerleri
-    if (rel !== join('lib', 'avatar.js') && rel !== join('lib', 'preset-avatars.js')) {
+    if (rel !== join('lib', 'avatar.js') && rel !== join('lib', 'preset-avatars.js') && rel !== join('lib', 'folder-icon.js')) {
       const lits = findScriptColourLiterals(src);
       assert.deepEqual(lits, [], `${rel}: sabit renk degeri var: ${lits.join(', ')}`);
     }
