@@ -65,7 +65,7 @@ export function register(username, password) {
 export function login(username, password) {
   const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username.trim());
   if (!user || !bcrypt.compareSync(password, user.password_hash)) {
-    throw new Error('Kullanıcı adı veya şifre hatalı');
+    throw new Error('Giriş yapılamadı. Kullanıcı adını ve şifreyi kontrol edip tekrar dene.');
   }
   assertActive(user);
   const token = createSession(user.id);
@@ -93,7 +93,7 @@ export function loginWithPin(deviceToken, pin) {
     } else {
       db.prepare('UPDATE devices SET failed_attempts = failed_attempts + 1 WHERE id = ?').run(device.id);
     }
-    throw new Error('PIN hatalı');
+    throw new Error('PIN eşleşmedi, tekrar dene.');
   }
   assertActive(user);
   db.prepare('UPDATE devices SET failed_attempts = 0 WHERE id = ?').run(device.id);

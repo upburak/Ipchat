@@ -29,7 +29,7 @@ export function statusOf(userId, today = localDay()) {
 
 export function setStatus(userId, body, today = localDay()) {
   const key = body?.key;
-  if (!STATUS_KEYS.includes(key)) throw new ProfileError(400, 'Geçersiz durum');
+  if (!STATUS_KEYS.includes(key)) throw new ProfileError(400, 'Bu durum seçilemedi. Listeden başka bir durum seç.');
   let text = '';
   if (body.text !== undefined && body.text !== null) {
     if (typeof body.text !== 'string') throw new ProfileError(400, 'Yazı metin olmalı');

@@ -54,7 +54,7 @@ export default function ProfileDialog({ mode, person, returnFocusTo, onSaved, on
       onDone(res);
     } catch (err) {
       if (mounted.current && sameSession(start, identityOf(useStore.getState()))) {
-        setResult({ type: 'error', text: err?.message || 'İşlem başarısız' });
+        setResult({ type: 'error', text: err?.message || 'İşlem tamamlanamadı. Bağlantını kontrol edip tekrar dene.' });
       }
     } finally {
       busyRef.current = false;

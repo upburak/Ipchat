@@ -40,10 +40,10 @@ export function registerGroupHandlers(io, socket) {
         .map((r) => r.id);
     } catch {
       // Ör. SQLite değişken sınırını aşan dev liste: çökmek yerine reddedilir.
-      return ack?.({ error: 'Geçersiz üye listesi' });
+      return ack?.({ error: 'Üye listesi okunamadı. Sayfayı yenileyip tekrar dene.' });
     }
     if (activeIds.length !== requested.length) {
-      return ack?.({ error: 'Geçersiz veya onaylı olmayan üye var' });
+      return ack?.({ error: 'Listedeki bir kişi bulunamadı ya da henüz onaylanmadı. Listeyi gözden geçirip tekrar dene.' });
     }
     const memberIds = requested;
 
@@ -92,7 +92,7 @@ export function groupWithMembers(groupId) {
 // Yetki yalnızca burada (sunucuda) verilir; istemcideki gizleme kolaylık içindir.
 function authorize(socket, rawGroupId) {
   const groupId = toId(rawGroupId);
-  if (!Number.isInteger(groupId) || groupId <= 0) return { error: 'Geçersiz grup' };
+  if (!Number.isInteger(groupId) || groupId <= 0) return { error: 'Bu grup bulunamadı. Listeyi yenileyip tekrar dene.' };
   const group = db.prepare('SELECT id, created_by FROM groups WHERE id = ?').get(groupId);
   if (!group) return { error: 'Grup bulunamadı' };
   const actor = db.prepare("SELECT id, username, is_admin FROM users WHERE id = ? AND status = 'active'").get(socket.userId);
@@ -165,13 +165,13 @@ export function registerGroupManageHandlers(io, socket) {
       if (userIds.length > ADD_MEMBERS_MAX) return reply({ error: `Bir seferde en çok ${ADD_MEMBERS_MAX} kişi eklenebilir` });
       const requested = [...new Set(userIds.map(toId))];
       if (!requested.every((id) => Number.isInteger(id) && id > 0)) {
-        return reply({ error: 'Geçersiz veya onaylı olmayan kişi var' });
+        return reply({ error: 'Listedeki bir kişi bulunamadı ya da henüz onaylanmadı. Listeyi gözden geçirip tekrar dene.' });
       }
       const placeholders = requested.map(() => '?').join(',');
       const active = db
         .prepare(`SELECT id, username FROM users WHERE status = 'active' AND id IN (${placeholders})`)
         .all(...requested);
-      if (active.length !== requested.length) return reply({ error: 'Geçersiz veya onaylı olmayan kişi var' });
+      if (active.length !== requested.length) return reply({ error: 'Listedeki bir kişi bulunamadı ya da henüz onaylanmadı. Listeyi gözden geçirip tekrar dene.' });
       const nameById = new Map(active.map((u) => [u.id, u.username]));
       const existing = new Set(
         db.prepare('SELECT user_id FROM group_members WHERE group_id = ?').all(auth.groupId).map((r) => r.user_id)
@@ -218,7 +218,7 @@ export function registerGroupManageHandlers(io, socket) {
       const auth = authorize(socket, payload?.groupId);
       if (auth.error) return reply({ error: auth.error });
       const userId = toId(payload?.userId);
-      if (!Number.isInteger(userId) || userId <= 0) return reply({ error: 'Geçersiz kişi' });
+      if (!Number.isInteger(userId) || userId <= 0) return reply({ error: 'Bu kişi bulunamadı. Listeyi yenileyip tekrar dene.' });
       const group = db.prepare('SELECT created_by FROM groups WHERE id = ?').get(auth.groupId);
       if (group.created_by === userId) return reply({ error: 'Grubu kuran kişi çıkarılamaz' });
       const target = db

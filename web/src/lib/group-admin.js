@@ -9,7 +9,7 @@ export const NO_SOCKET = 'Bağlantı koptu, tekrar dene';
 export const NO_REPLY = 'Sunucu yanıt vermedi, tekrar dene';
 // Grup ayarlarinda zaman asimi: eski sunucu bu olaylari bilmez ve hic yanit vermez.
 export const UNEXPECTED_REPLY = 'Beklenmeyen yanıt, tekrar dene.';
-export const NO_REPLY_GROUP = 'Sunucu yanıt vermedi. Sunucu eski sürümdeyse güncellenmesi gerekir.';
+export const NO_REPLY_GROUP = 'Sunucu yanıt vermedi. Sunucu bilgisayarını güncelleyip tekrar dene.';
 export const READ_ONLY_NOTE = 'Adı yalnızca grubu oluşturan ya da yönetici değiştirebilir';
 
 // Grubu olusturan ya da sunucu yoneticisi. Tur karisikligi (ör. '1' ile 1) yetki vermez.

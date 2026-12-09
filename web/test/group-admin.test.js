@@ -161,7 +161,7 @@ test('requestAck: sunucu hatasi aynen, basari yanit', async () => {
   // Nesne olmayan yanit zaman asimi degildir: ayri, genel metin (eski sunucu notu yalnizca 10 sn icin)
   await assert.rejects(requestAck(fakeSocket({ reply: null }), 'x', {}), (e) => e.message === UNEXPECTED_REPLY);
   await assert.rejects(
-    requestAck(fakeSocket({ reply: 'tamam' }), 'x', {}, undefined, 'Sunucu yanıt vermedi. Sunucu eski sürümdeyse güncellenmesi gerekir.'),
+    requestAck(fakeSocket({ reply: 'tamam' }), 'x', {}, undefined, 'Sunucu yanıt vermedi. Sunucu bilgisayarını güncelleyip tekrar dene.'),
     (e) => e.message === UNEXPECTED_REPLY,
   );
   assert.equal(UNEXPECTED_REPLY, 'Beklenmeyen yanıt, tekrar dene.');
@@ -170,7 +170,7 @@ test('requestAck: sunucu hatasi aynen, basari yanit', async () => {
 import { remainingSelection, mergeGroups, NO_REPLY_GROUP } from '../src/lib/group-admin.js';
 
 test('requestAck: zaman asimi metni secilebilir (eski sunucu notu)', async () => {
-  assert.equal(NO_REPLY_GROUP, 'Sunucu yanıt vermedi. Sunucu eski sürümdeyse güncellenmesi gerekir.');
+  assert.equal(NO_REPLY_GROUP, 'Sunucu yanıt vermedi. Sunucu bilgisayarını güncelleyip tekrar dene.');
   const s = fakeSocket({ err: new Error('operation has timed out') });
   await assert.rejects(requestAck(s, 'group:rename', {}, undefined, NO_REPLY_GROUP), (e) => e.message === NO_REPLY_GROUP);
   // sunucu hatasi ve baglanti yok metni degismez

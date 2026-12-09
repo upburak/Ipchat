@@ -10,7 +10,7 @@ export const PAGE_SIZE = 20;
 export const EMPTY_TEXT = 'Eşleşen mesaj yok.';
 export const TRUNCATED_TEXT = 'Daha eskilere bakılmadı; “Daha eski sonuçları göster” ile devam edebilirsin.';
 export const MORE_TEXT = 'Daha eski sonuçları göster';
-export const ERROR_TEXT = 'Arama yapılamadı. Sunucu eski sürümdeyse güncellenmesi gerekir.';
+export const ERROR_TEXT = 'Arama yapılamadı. Sunucu bilgisayarını güncelleyip tekrar dene.';
 export const AROUND_ERROR_TEXT = 'Mesaj yüklenemedi; artık görünür olmayabilir.';
 
 // Sunucuyla ayni kural: kirpilmis 2..100 karakter.

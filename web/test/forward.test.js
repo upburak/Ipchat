@@ -89,7 +89,7 @@ test('forwardNotice / forwardFailedNotice: ad ve alici, uzun ad kisalir', () => 
   const long = 'a'.repeat(80) + '.pdf';
   assert.ok(forwardNotice(long, 'Ali').includes('…'));
   assert.equal(forwardFailedNotice('Ödev.pdf', 'Bağlantı koptu, tekrar dene'), 'Ödev.pdf iletilemedi: Bağlantı koptu, tekrar dene');
-  assert.equal(forwardFailedNotice(undefined, ''), 'Dosya iletilemedi: İletme başarısız');
+  assert.equal(forwardFailedNotice(undefined, ''), 'Dosya iletilemedi: İletme tamamlanamadı, tekrar dene.');
 });
 
 test('forwardLabel: aria-label', () => {

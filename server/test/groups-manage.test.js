@@ -238,7 +238,7 @@ test('addMembers: onaysız, kapatılmış ya da olmayan kullanıcı varsa hiçbi
   const { s, group } = await makeGroup();
   for (const bad of [pending, disabled, 424242]) {
     const r = await emit(s, 'group:addMembers', { groupId: group.id, userIds: [veli.userId, bad] });
-    assert.equal(r.error, 'Geçersiz veya onaylı olmayan kişi var');
+    assert.equal(r.error, 'Listedeki bir kişi bulunamadı ya da henüz onaylanmadı. Listeyi gözden geçirip tekrar dene.');
   }
   assert.deepEqual(memberIds(group.id), [burki.userId, ali.userId].sort((x, y) => x - y));
 });

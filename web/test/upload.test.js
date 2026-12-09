@@ -78,7 +78,7 @@ test('uses the server error text for other failures', async () => {
 test('falls back to a generic message and keeps the status', async () => {
   const { promise } = start();
   FakeXHR.last.respond(500, '{}');
-  await assert.rejects(promise, (e) => e.message === 'Yükleme başarısız' && e.status === 500);
+  await assert.rejects(promise, (e) => e.message === 'Yükleme tamamlanamadı, tekrar dene.' && e.status === 500);
 });
 
 test('maps a network error', async () => {
@@ -112,16 +112,16 @@ test('abort() after completion changes nothing', async () => {
 test('a non-json body is a failure not a crash', async () => {
   const { promise } = start();
   FakeXHR.last.respond(200, '<html>proxy hatasi</html>');
-  await assert.rejects(promise, { message: 'Yükleme başarısız' });
+  await assert.rejects(promise, { message: 'Yükleme tamamlanamadı, tekrar dene.' });
   const b = start();
   FakeXHR.last.respond(502, 'Bad Gateway');
-  await assert.rejects(b.promise, { message: 'Yükleme başarısız' });
+  await assert.rejects(b.promise, { message: 'Yükleme tamamlanamadı, tekrar dene.' });
 });
 
 test('a successful body that is not an object is a failure', async () => {
   const { promise } = start();
   FakeXHR.last.respond(200, 'null');
-  await assert.rejects(promise, { message: 'Yükleme başarısız' });
+  await assert.rejects(promise, { message: 'Yükleme tamamlanamadı, tekrar dene.' });
 });
 
 test('a throwing onProgress never breaks the upload', async () => {
@@ -135,20 +135,20 @@ test('a 2xx body without a string url is a failure', async () => {
   for (const govde of ['[]', 'null', '{}', '{"url":5}', '{"url":null}', '{"fileName":"a"}', '"metin"', '7']) {
     const { promise } = start();
     FakeXHR.last.respond(200, govde);
-    await assert.rejects(promise, (e) => e.message === 'Yükleme başarısız' && e.code === undefined, govde);
+    await assert.rejects(promise, (e) => e.message === 'Yükleme tamamlanamadı, tekrar dene.' && e.code === undefined, govde);
   }
 });
 
 test('a synchronous exception in send rejects with the generic message', async () => {
   class ThrowingSend extends FakeXHR { send() { throw new Error('NetworkError: ham tarayici metni'); } }
   const { promise } = uploadFile(file(), { url: 'http://s/api/upload', token: 'T', XHR: ThrowingSend });
-  await assert.rejects(promise, (e) => e instanceof Error && e.message === 'Yükleme başarısız' && e.code === undefined);
+  await assert.rejects(promise, (e) => e instanceof Error && e.message === 'Yükleme tamamlanamadı, tekrar dene.' && e.code === undefined);
 });
 
 test('a synchronous exception in open rejects with the generic message', async () => {
   class ThrowingOpen extends FakeXHR { open() { throw new Error('SyntaxError: gecersiz url'); } }
   const { promise } = uploadFile(file(), { url: 'http://s/api/upload', XHR: ThrowingOpen });
-  await assert.rejects(promise, { message: 'Yükleme başarısız' });
+  await assert.rejects(promise, { message: 'Yükleme tamamlanamadı, tekrar dene.' });
 });
 
 test('progress events after settling are ignored', async () => {

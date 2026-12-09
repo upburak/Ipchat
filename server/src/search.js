@@ -47,7 +47,7 @@ function positiveInt(value, name) {
 export function conversationScope(query, user) {
   const { withUser, withGroup } = query;
   if ((withUser === undefined) === (withGroup === undefined)) {
-    throw new SearchError(400, 'withUser veya withGroup gerekli (yalnızca biri)');
+    throw new SearchError(400, 'Sohbet belirtilmedi. Sohbeti yeniden açıp tekrar dene. (yalnızca biri)');
   }
   if (withGroup !== undefined) {
     const groupId = positiveInt(withGroup, 'withGroup');
@@ -93,7 +93,7 @@ function parseQuery(q) {
   const length = [...trimmed].length;
   if (length < MIN_Q || length > MAX_Q) throw new SearchError(400, `q ${MIN_Q}-${MAX_Q} karakter olmalı`);
   const tokens = foldText(trimmed).split(/\s+/).filter(Boolean);
-  if (tokens.length === 0) throw new SearchError(400, 'q geçersiz');
+  if (tokens.length === 0) throw new SearchError(400, 'Arama metni geçersiz. Başka bir ifadeyle tekrar dene.');
   return tokens;
 }
 

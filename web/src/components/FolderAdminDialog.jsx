@@ -96,7 +96,7 @@ export default function FolderAdminDialog({ returnFocusTo, onClose }) {
       await task();
       if (ok() && okText) setResult({ type: 'ok', text: okText });
     } catch (err) {
-      if (ok()) setResult({ type: 'error', text: err?.message || 'İşlem başarısız' });
+      if (ok()) setResult({ type: 'error', text: err?.message || 'İşlem tamamlanamadı. Bağlantını kontrol edip tekrar dene.' });
     } finally {
       busyRef.current = false;
       if (mounted.current) setBusy(false);

@@ -583,7 +583,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
       if (err?.code === 'ABORTED') return 'aborted';
       // Oturum degistiyse (cikis, baska hesap) ne gonderilir ne de yeni kisiye hata gosterilir.
       if (err?.code === SESSION_CHANGED || !shouldSendAfterUpload(startIdentity, currentIdentity())) return 'session';
-      const n = { type: 'error', text: failedNotice(file.name, err?.message || 'Yükleme başarısız'), ...startIdentity };
+      const n = { type: 'error', text: failedNotice(file.name, err?.message || 'Yükleme tamamlanamadı, tekrar dene.'), ...startIdentity };
       if (mounted.current) showNotice(n.type, n.text);
       else deliverNotice(n);
       return err?.code === SOCKET_LOST ? 'disconnected' : 'failed';
@@ -653,7 +653,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
     if (replyTarget) setReplyTo(null);
     runQueue(accepted, showQueueHint(accepted.length), replyTarget).catch(() => {
       // Beklenmeyen hata: bayraklar runQueue'nun finally'sinde temizlendi; sessiz kalmasin.
-      showNotice('error', 'Yükleme başarısız');
+      showNotice('error', 'Yükleme tamamlanamadı, tekrar dene.');
     });
   }
 

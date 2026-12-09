@@ -1,6 +1,6 @@
 // Ilerlemeli dosya yukleyici (XMLHttpRequest). fetch yukleme ilerlemesi vermez.
 const TOO_BIG = 'Dosya çok büyük (en çok 25 MB)';
-const FAILED = 'Yükleme başarısız';
+const FAILED = 'Yükleme tamamlanamadı, tekrar dene.';
 
 function fail(message, extra) {
   return Object.assign(new Error(message), extra);

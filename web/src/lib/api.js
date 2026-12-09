@@ -17,7 +17,7 @@ async function request(pathname, { method = 'GET', body, auth = false, isForm = 
     if (res.status === 401 && auth) {
       useStore.getState().logout('Oturumun sonlandırıldı. Lütfen tekrar giriş yap.');
     }
-    throw new Error(data.error || 'İstek başarısız');
+    throw new Error(data.error || 'İstek tamamlanamadı. Bağlantını kontrol edip tekrar dene.');
   }
   return data;
 }
@@ -79,7 +79,7 @@ export const api = {
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) useStore.getState().logout('Oturumun sonlandırıldı. Lütfen tekrar giriş yap.');
-      throw new Error(data.error || 'İndirme başarısız');
+      throw new Error(data.error || 'Dosya indirilemedi. Bağlantını kontrol edip tekrar dene.');
     }
     const blob = await res.blob();
     const href = URL.createObjectURL(blob);

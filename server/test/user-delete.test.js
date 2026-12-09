@@ -184,9 +184,9 @@ test('the login name can be registered again (new account, new id) and the tombs
   const again = auth.register('ali', 'baska-sifre');
   assert.equal(again.status, 'pending');
   assert.notEqual(again.userId, b.userId);
-  assert.throws(() => auth.login('ali', 'sifre123'), /hatalı/);
+  assert.throws(() => auth.login('ali', 'sifre123'), /Giriş yapılamadı/);
   for (const pw of ['sifre123', '', 'silinmis', 'x']) {
-    assert.throws(() => auth.login(`silinmis-${b.userId}`, pw), /hatalı/);
+    assert.throws(() => auth.login(`silinmis-${b.userId}`, pw), /Giriş yapılamadı/);
   }
   assert.throws(() => auth.register(`silinmis-${b.userId}`, 'sifre123'), /zaten alınmış/);
 });

@@ -113,7 +113,7 @@ messagesRouter.get('/messages', (req, res) => {
       )
       .all(req.user.id, withUser, withUser, req.user.id, before ?? null, before ?? null, limit);
   } else {
-    return res.status(400).json({ error: 'withUser veya withGroup gerekli' });
+    return res.status(400).json({ error: 'Sohbet belirtilmedi. Sohbeti yeniden açıp tekrar dene.' });
   }
 
   res.json(attachReplies(rows.reverse(), req.user.id));

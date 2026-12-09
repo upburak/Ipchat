@@ -80,7 +80,7 @@ export function applyAction(actorId, targetId, action, io) {
   }
 
   const t = TRANSITIONS[action];
-  if (!t) throw new AdminError(400, 'Geçersiz işlem');
+  if (!t) throw new AdminError(400, 'Bu işlem desteklenmiyor.');
   if (!t.from.includes(target.status)) throw new AdminError(400, 'Bu işlem hesabın şu anki durumuna uygun değil');
   if (action === 'disable') {
     if (actorId === targetId) throw new AdminError(400, 'Kendi hesabını kapatamazsın');

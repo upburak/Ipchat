@@ -91,7 +91,7 @@ export default function CleanupBanner({ conversation }) {
       settled = true;
       if (mounted.current) {
         setBusy(false);
-        setError('Sunucu yanıt vermedi. Sunucu eski sürümdeyse güncellenmesi gerekir.');
+        setError('Sunucu yanıt vermedi. Sunucu bilgisayarını güncelleyip tekrar dene.');
       }
     }, ACK_TIMEOUT_MS);
     socket.emit('cleanup:approve', { proposalId: id }, (res) => {

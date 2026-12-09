@@ -77,7 +77,7 @@ export function addGroupMember(groupId, userId) {
 }
 
 export function markRead(userId, type, id) {
-  if (!Number.isInteger(id) || id <= 0) throw new UnreadError(400, 'Geçersiz sohbet');
+  if (!Number.isInteger(id) || id <= 0) throw new UnreadError(400, 'Sohbet bulunamadı. Sohbeti yeniden açıp tekrar dene.');
   let latest;
   if (type === 'group') {
     const member = db
@@ -100,7 +100,7 @@ export function markRead(userId, type, id) {
       )
       .get(userId, id, id, userId).m;
   } else {
-    throw new UnreadError(400, 'Geçersiz sohbet türü');
+    throw new UnreadError(400, 'Sohbet bulunamadı. Sohbeti yeniden açıp tekrar dene.');
   }
 
   db.prepare(

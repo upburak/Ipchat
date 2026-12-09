@@ -22,7 +22,7 @@ export function createAdminRouter(io) {
 
   // Yönetici başkasının görünen ad ve ünvanını düzeltir, uygunsuz resmi kaldırır (resim YÜKLEMEZ).
   const targetId = (req) => {
-    if (!/^[1-9]\d{0,15}$/.test(req.params.id)) throw new ProfileError(400, 'Geçersiz kullanıcı');
+    if (!/^[1-9]\d{0,15}$/.test(req.params.id)) throw new ProfileError(400, 'Kullanıcı bulunamadı. Listeyi yenileyip tekrar dene.');
     return Number(req.params.id);
   };
   router.patch('/admin/users/:id/profile', profileHandler((req) => {

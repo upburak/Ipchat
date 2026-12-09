@@ -73,7 +73,7 @@ test('login, pin login and first register return isAdmin', () => {
 test('device is deleted after 5 wrong pins', () => {
   const first = auth.register('ilk', 'sifre123');
   const { deviceToken } = auth.setPin(first.userId, '1234');
-  for (let i = 0; i < 5; i++) assert.throws(() => auth.loginWithPin(deviceToken, '0000'), /PIN hatalı/);
+  for (let i = 0; i < 5; i++) assert.throws(() => auth.loginWithPin(deviceToken, '0000'), /PIN eşleşmedi, tekrar dene./);
   assert.throws(() => auth.loginWithPin(deviceToken, '1234'), /tanınmıyor/);
 });
 

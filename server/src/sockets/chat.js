@@ -17,7 +17,7 @@ export function registerChatHandlers(io, socket) {
     const fileName = ownFile ? text(payload?.fileName) : null;
     const fileType = ownFile ? text(payload?.fileType) : null;
     if (recipientType !== 'user' && recipientType !== 'group') {
-      return ack?.({ error: 'Geçersiz alıcı türü' });
+      return ack?.({ error: 'Mesaj alıcısı bulunamadı. Sohbeti yeniden açıp tekrar dene.' });
     }
     if (!body && !fileUrl) {
       return ack?.({ error: 'Boş mesaj gönderilemez' });
@@ -27,7 +27,7 @@ export function registerChatHandlers(io, socket) {
 
     // Number(nesne) toString'i olmayan nesnede fırlatır; yalnızca sayı ve metin sayı sayılır.
     const rid = typeof recipientId === 'number' || typeof recipientId === 'string' ? Number(recipientId) : NaN;
-    if (!Number.isInteger(rid)) return ack?.({ error: 'Geçersiz alıcı' });
+    if (!Number.isInteger(rid)) return ack?.({ error: 'Mesaj alıcısı bulunamadı. Sohbeti yeniden açıp tekrar dene.' });
     if (recipientType === 'user') {
       const target = db.prepare("SELECT 1 FROM users WHERE id = ? AND status = 'active'").get(rid);
       if (!target) return ack?.({ error: 'Alıcı bulunamadı' });

@@ -113,11 +113,11 @@ export function deleteFolder(id) {
 
 export function setAccess(folderId, entries) {
   if (!folderRow(folderId)) throw new FolderError(404, 'Klasör bulunamadı');
-  if (!Array.isArray(entries) || entries.length > 1000) throw new FolderError(400, 'Geçersiz erişim listesi');
+  if (!Array.isArray(entries) || entries.length > 1000) throw new FolderError(400, 'Erişim listesi okunamadı. Yeniden düzenleyip tekrar dene.');
   const seen = new Set();
   for (const e of entries) {
-    if (!e || typeof e !== 'object' || !Number.isInteger(e.userId) || e.userId < 0) throw new FolderError(400, 'Geçersiz kullanıcı');
-    if (!LEVELS.includes(e.level)) throw new FolderError(400, 'Geçersiz yetki seviyesi');
+    if (!e || typeof e !== 'object' || !Number.isInteger(e.userId) || e.userId < 0) throw new FolderError(400, 'Kullanıcı bulunamadı. Listeyi yenileyip tekrar dene.');
+    if (!LEVELS.includes(e.level)) throw new FolderError(400, 'Yetki seviyesi tanınmadı. Listeden bir seviye seç.');
     if (seen.has(e.userId)) throw new FolderError(400, 'Aynı kullanıcı birden çok kez verilmiş');
     seen.add(e.userId);
     if (e.userId !== EVERYONE && !db.prepare("SELECT 1 FROM users WHERE id = ? AND status != 'deleted'").get(e.userId)) {
@@ -193,7 +193,7 @@ const keyOf = (name) => name.toLowerCase();
 export function addFile(folderId, { originalName, storedPath, size, ownerId, level }) {
   const storedName = path.basename(String(storedPath));
   if (storedPathOf(folderId, storedName) !== path.resolve(String(storedPath))) {
-    throw new FolderError(400, 'Geçersiz dosya yolu');
+    throw new FolderError(400, 'Dosya bulunamadı. Klasörü yenileyip tekrar dene.');
   }
   let name = cleanFileName(originalName);
   const existing = (n) => db.prepare('SELECT id, stored_name FROM folder_files WHERE folder_id = ? AND name_key = ?').get(folderId, keyOf(n));

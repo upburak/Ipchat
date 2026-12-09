@@ -4,7 +4,7 @@ import { shortName } from './upload-queue.js';
 import { isCurrentUploadUrl } from './files.js';
 import { displayNameOf, titleOf } from './profile.js';
 
-const FALLBACK_ERROR = 'İletme başarısız';
+const FALLBACK_ERROR = 'İletme tamamlanamadı, tekrar dene.';
 
 // Arama icin: Turkce kucuk harf (İ→i, I→ı), bastaki/sondaki ve arka arkaya bosluklar sadelesir.
 export function normalizeQuery(value) {
