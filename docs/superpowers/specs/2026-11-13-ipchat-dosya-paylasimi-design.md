@@ -1,7 +1,7 @@
 # Ipchat: Hesap Onayı, Electron Uygulaması ve Dosya Paylaşımı Tasarımı
 
 Tarih: 2026-11-13
-Durum: onay bekliyor
+Durum: M1 ve M2 yapıldı. **M3 (ajan, paylaşım modları, dosya akışı) bu belgeden çıkarıldı; yerine `2026-12-09-ortak-klasorler-design.md` geçti** (onay bekliyor). Bu belgedeki bölüm 7.3 ve 7.4 artık tarihsel kayıttır.
 
 ## 1. Amaç ve neden
 
