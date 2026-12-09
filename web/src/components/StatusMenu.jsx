@@ -125,6 +125,7 @@ export default function StatusMenu() {
         onClick={() => setOpen((v) => !v)}
       >
         <StatusIcon statusKey={current.key} size={18} />
+        <span className="status-menu-label">{label}</span>
       </button>
       {open && (
         <div className="theme-menu-list status-menu-panel" role="dialog" id={panelId} aria-label="Durum" onKeyDown={onKeyDown}>

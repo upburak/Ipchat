@@ -903,7 +903,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
                 </span>
                 <span className="file-size">{formatSize(upload.size)}</span>
               </span>
-              <button type="button" className="upload-cancel" onClick={() => cancelUpload(upload.id)} disabled={Boolean(upload.url)}>
+              <button type="button" className="upload-cancel" title="Gönderimi durdur" onClick={() => cancelUpload(upload.id)} disabled={Boolean(upload.url)}>
                 İptal
               </button>
             </div>
@@ -1010,7 +1010,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
       )}
 
       <form className="composer" onSubmit={handleSubmit}>
-        <label className={`attach-btn${uploading ? ' disabled' : ''}`}>
+        <label className={`attach-btn${uploading ? ' disabled' : ''}`} title="Dosya ekle">
           📎
           <input
             ref={fileInputRef}
@@ -1054,7 +1054,7 @@ export default function ChatWindow({ dragActive = false, dropHandlerRef } = {}) 
           placeholder="Mesaj yaz…"
           disabled={uploading}
         />
-        <button type="submit" disabled={uploading}>
+        <button type="submit" disabled={uploading} title="Mesajı gönder (Enter)">
           Gönder
         </button>
       </form>

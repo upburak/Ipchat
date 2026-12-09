@@ -8,6 +8,7 @@ import AdminPanel from '../components/AdminPanel.jsx';
 import FoldersPanel from '../components/FoldersPanel.jsx';
 import ThemeMenu from '../components/ThemeMenu.jsx';
 import StatusMenu from '../components/StatusMenu.jsx';
+import HelpDialog from '../components/HelpDialog.jsx';
 import { APP_VERSION_LABEL } from '../lib/version.js';
 import Avatar from '../components/Avatar.jsx';
 import ProfileDialog from '../components/ProfileDialog.jsx';
@@ -49,6 +50,7 @@ export default function ChatApp() {
   } = useStore();
 
   const [showAdmin, setShowAdmin] = useState(false);
+  const [helpDialog, setHelpDialog] = useState(null); // {trigger}
   const [showFolders, setShowFolders] = useState(false); // ortak klasor gezgini; Hesaplar ile birlikte acilmaz
   const [profileDialog, setProfileDialog] = useState(null); // { trigger }: Profilim penceresi
   const [dragActive, setDragActive] = useState(false);
@@ -370,14 +372,23 @@ export default function ChatApp() {
           </button>
           <span className="sidebar-actions">
             {currentUser?.isAdmin && (
-              <button className="link" onClick={() => { setShowAdmin(!showAdmin); setShowFolders(false); }}>
+              <button className="link" title="Hesaplar: kayıt onayı ve yönetim" onClick={() => { setShowAdmin(!showAdmin); setShowFolders(false); }}>
                 Hesaplar
                 {pendingCount > 0 && <span className="badge">{pendingCount}</span>}
               </button>
             )}
             <StatusMenu />
             <ThemeMenu />
-            <button className="link" onClick={() => logout()}>
+            <button
+              type="button"
+              className="link help-btn"
+              aria-label="Yardım"
+              title="Yardım: kullanım bilgileri"
+              onClick={(e) => setHelpDialog({ trigger: e.currentTarget })}
+            >
+              ?
+            </button>
+            <button className="link" title="Çıkış yap" onClick={() => logout()}>
               Çıkış
             </button>
           </span>
@@ -385,12 +396,16 @@ export default function ChatApp() {
         <button
           type="button"
           className="sidebar-nav"
+          title="Ortak klasörler: sunucudaki paylaşılan dosyalar"
           aria-pressed={showFolders}
           onClick={() => {
             setShowFolders(!showFolders);
             setShowAdmin(false);
           }}
         >
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+            <path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.6l1.7 2H16a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5z" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+          </svg>
           Klasörler
         </button>
         <ContactList onPick={() => { setShowAdmin(false); setShowFolders(false); }} />
@@ -416,6 +431,7 @@ export default function ChatApp() {
           </div>
         ))}
       </main>
+      {helpDialog && <HelpDialog returnFocusTo={helpDialog.trigger} onClose={() => setHelpDialog(null)} />}
       {profileDialog && currentUser && (
         <ProfileDialog
           mode="self"

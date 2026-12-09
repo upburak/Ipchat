@@ -1,0 +1,65 @@
+// Yardım menüsü içeriği. Bir özellik eklenince ya da değişince burası da güncellenir (CLAUDE.md kuralı).
+export const HELP_SECTIONS = [
+  {
+    title: 'Mesajlaşma',
+    items: [
+      'Soldan bir kişiye ya da gruba tıkla, altta yazıp Enter ya da Gönder ile yolla.',
+      'Mesajın üstüne gelince Yanıtla çıkar; alıntılı yanıt yazarsın. Alıntıya tıklayınca asıl mesaja gidersin.',
+      'Yüz simgesi emoji panelini açar (arama, kategoriler, son kullanılanlar).',
+      'Sohbetin üstündeki büyüteç, o konuşmada arama yapar.',
+      'Soldaki kırmızı nokta okunmamış mesaj demektir; uygulama kapalıyken gelenler de görünür.',
+    ],
+  },
+  {
+    title: 'Dosya gönderme',
+    items: [
+      'Ataç simgesiyle bir ya da birden çok dosya seç; dosyalar sırayla gider. Dosyayı pencereye sürükleyip bırakmak da olur.',
+      'Sınır 25 MB. Gönderim sürerken İptal ile o dosyayı durdurabilirsin.',
+      'Resme tıklayınca büyür; İndir ile özgün adıyla kaydedersin. İlet, dosyayı başka kişiye ya da gruba tekrar yüklemeden yollar.',
+    ],
+  },
+  {
+    title: 'Gruplar',
+    items: [
+      'Yeni grup: kenar çubuğundaki grup düğmesinden ad ve üyeleri seç.',
+      'Grup ayarlarında ad değiştirme, üye ekleme ve üye çıkarma, grubu silme vardır; bunları grubu kuran kişi ve yönetici yapar. Sonradan eklenen üye eski mesajları görmez.',
+      'Grup silinince içindeki tüm mesajlar herkes için silinir; geri alınamaz.',
+    ],
+  },
+  {
+    title: 'Klasörler',
+    items: [
+      'Soldaki Klasörler, sunucudaki ortak klasörlerdir. Yönetici klasör açar ve kimin ne yapabileceğini belirler.',
+      'Yetkiler: okuma (indirir), yazma (dosya ekler), tam (herkesinkini de siler).',
+      'Aynı adlı dosya yüklenirse hiçbiri ezilmez; yenisi "ad (2).uzantı" adıyla eklenir. Sınır 200 MB.',
+    ],
+  },
+  {
+    title: 'Durum ve bildirim',
+    items: [
+      'Başlıktaki Durum düğmesinden Çevrimiçi, Meşgul gibi bir durum ve kısa bir yazı seçersin; herkes görür.',
+      'Masaüstü uygulamasında aynı panelden bildirimleri sessize alabilirsin.',
+      'Kişinin yanındaki dolu nokta çevrimiçi, boş halka çevrimdışı demektir.',
+    ],
+  },
+  {
+    title: 'Profil ve tema',
+    items: [
+      'Adına tıklayınca Profilim açılır: görünen ad, ünvan ve resim (hazır avatarlar da var).',
+      'Tema düğmesi renk temasını değiştirir (koyu, açık, cam ve daha fazlası; Otomatik sistemi izler). Takvim de aynı temayı kullanır.',
+    ],
+  },
+  {
+    title: 'Takvim ve hatırlatıcı (masaüstü)',
+    items: [
+      'Tepsi simgesinden Takvimi göster: iş ekler, saatli hatırlatıcı kurarsın. Yapıldı işareti onay ister; yapılanlar alta iner.',
+      'Hatırlatıcılar yalnızca Ipchat çalışırken çalar.',
+    ],
+  },
+  {
+    title: 'Yönetici',
+    items: [
+      'Hesaplar: yeni kayıtları onaylar ya da reddeder, hesap kapatır, kullanıcıyı siler, eski dosya temizliğini yönetir.',
+    ],
+  },
+];
