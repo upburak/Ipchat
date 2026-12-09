@@ -43,6 +43,7 @@ export default function GroupSettingsDialog({ groupId, fallbackName, returnFocus
   const [addResult, setAddResult] = useState(null);
   const [confirmRemove, setConfirmRemove] = useState(null); // çıkarılacak üyenin id'si
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
   const [manageBusy, setManageBusy] = useState(false);
   const manageBusyRef = useRef(false);
   const [manageResult, setManageResult] = useState(null);
@@ -148,6 +149,23 @@ export default function GroupSettingsDialog({ groupId, fallbackName, returnFocus
       onCloseRef.current();
     } catch (err) {
       if (mounted.current) setManageResult({ type: 'error', text: err?.message || 'Grup silinemedi' });
+    } finally {
+      manageBusyRef.current = false;
+      if (mounted.current) setManageBusy(false);
+    }
+  }
+
+  async function leaveGroup() {
+    if (manageBusyRef.current) return;
+    manageBusyRef.current = true;
+    setManageBusy(true);
+    setManageResult(null);
+    try {
+      await requestAck(getSocket(), 'group:leave', { groupId }, undefined, NO_REPLY_GROUP);
+      removeGroup(groupId);
+      onCloseRef.current();
+    } catch (err) {
+      if (mounted.current) setManageResult({ type: 'error', text: err?.message || 'Gruptan ayrılamadın. Tekrar dene.' });
     } finally {
       manageBusyRef.current = false;
       if (mounted.current) setManageBusy(false);
@@ -315,6 +333,29 @@ export default function GroupSettingsDialog({ groupId, fallbackName, returnFocus
               </button>
             )}
             {result(manageResult)}
+          </div>
+        )}
+
+        {rows.some((r) => r.self && !r.creator) && (
+          <div className="group-section group-danger">
+            {confirmLeave ? (
+              <>
+                <p className="group-note">Gruptan ayrılırsan grubu ve eski mesajları göremezsin. Yeniden eklenirsen eski mesajlar görünmez.</p>
+                <div className="group-confirm">
+                  <button type="button" className="btn-danger" disabled={manageBusy} onClick={leaveGroup}>
+                    Evet, ayrıl
+                  </button>
+                  <button type="button" className="btn-secondary" disabled={manageBusy} onClick={() => setConfirmLeave(false)}>
+                    Vazgeç
+                  </button>
+                </div>
+              </>
+            ) : (
+              <button type="button" className="btn-danger" onClick={() => { setConfirmLeave(true); setManageResult(null); }}>
+                Gruptan ayrıl
+              </button>
+            )}
+            {!manage && result(manageResult)}
           </div>
         )}
 

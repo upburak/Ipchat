@@ -97,3 +97,7 @@ export function removedText(actorName, memberName) {
   const full = cleanGroupName(memberName) || '?';
   return `${displayName(actorName)}, ${displayName(memberName)}'${suffixFor(full)} gruptan çıkardı`;
 }
+
+export function leftText(memberName) {
+  return `${displayName(memberName)} gruptan ayrıldı`;
+}

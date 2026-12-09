@@ -509,3 +509,36 @@ test('delete: yalnızca o grubun mesajları ve temizlik önerileri silinir; yön
   assert.equal(db.prepare("SELECT COUNT(*) c FROM cleanup_proposals WHERE conv_key = ?").get(`group:${group.id}`).c, 0);
   assert.equal(db.prepare('SELECT COUNT(*) c FROM groups WHERE id = ?').get(other.id).c, 1);
 });
+
+// ---- Gruptan kendi isteğiyle ayrılma (tasarım: 2026-12-09-grup-cikarma-silme-design.md, "Ayrılma") ----
+
+test('group:leave: sıradan üye ayrılır, bilgi satırı yazılır, grubu artık görmez; kalanlara olay gider', async () => {
+  const { s, group } = await makeGroup('G', [ali.userId, veli.userId]);
+  const sVeli = await open(veli.token);
+  const gone = collect(sVeli, 'group:removed');
+  const sAli = await open(ali.token);
+  const upd = collect(sAli, 'group:updated');
+  const msgs = collect(sAli, 'message:new');
+  const r = await emit(sVeli, 'group:leave', { groupId: group.id });
+  await settle();
+  assert.equal(r.ok, true);
+  assert.deepEqual(memberIds(group.id), [burki.userId, ali.userId].sort((a, b) => a - b));
+  assert.equal(gone.length, 1);
+  assert.equal(upd.length, 1);
+  assert.equal(msgs.at(-1).kind, 'system');
+  assert.ok(msgs.at(-1).body.includes('ayrıldı'));
+  assert.equal((await get('/api/groups', veli.token)).body.length, 0);
+  assert.equal((await get(`/api/messages?withGroup=${group.id}`, veli.token)).status, 403);
+  await emit(s, 'message:send', { recipientType: 'group', recipientId: group.id, body: 'sonra' });
+  await settle();
+});
+
+test('group:leave: kurucu ayrılamaz, üye olmayan ayrılamaz, geçersiz grup hata verir', async () => {
+  const { s, group } = await makeGroup('G', [ali.userId]);
+  assert.equal((await emit(s, 'group:leave', { groupId: group.id })).error, 'Grubu kuran kişi ayrılamaz; grubu silebilirsin.');
+  const sVeli = await open(veli.token);
+  assert.equal((await emit(sVeli, 'group:leave', { groupId: group.id })).error, 'Bu grubun üyesi değilsin');
+  assert.ok((await emit(sVeli, 'group:leave', { groupId: 'x' })).error);
+  assert.ok((await emit(sVeli, 'group:leave', {})).error);
+  assert.deepEqual(memberIds(group.id), [burki.userId, ali.userId].sort((a, b) => a - b));
+});

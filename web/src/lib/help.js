@@ -24,12 +24,13 @@ export const HELP_SECTIONS = [
       'Yeni grup: kenar çubuğundaki grup düğmesinden ad ve üyeleri seç.',
       'Grup ayarlarında ad değiştirme, üye ekleme ve üye çıkarma, grubu silme vardır; bunları grubu kuran kişi ve yönetici yapar. Sonradan eklenen üye eski mesajları görmez.',
       'Grup silinince içindeki tüm mesajlar herkes için silinir; geri alınamaz.',
+      'Kurucu olmayan herkes Grup ayarlarından Gruptan ayrıl diyebilir; ayrılınca grubu ve eski mesajları göremez.',
     ],
   },
   {
     title: 'Klasörler',
     items: [
-      'Soldaki Klasörler, sunucudaki ortak klasörlerdir. Yönetici klasör açar ve kimin ne yapabileceğini belirler.',
+      'Soldaki Klasörler (sarı klasör simgeli), sunucudaki ortak klasörlerdir. Yönetici klasör açar ve kimin ne yapabileceğini belirler.',
       'Yetkiler: okuma (indirir), yazma (dosya ekler), tam (herkesinkini de siler).',
       'Aynı adlı dosya yüklenirse hiçbiri ezilmez; yenisi "ad (2).uzantı" adıyla eklenir. Sınır 200 MB.',
     ],
@@ -52,6 +53,7 @@ export const HELP_SECTIONS = [
   {
     title: 'Takvim ve hatırlatıcı (masaüstü)',
     items: [
+      'Kenar çubuğundaki Takvim anahtarı takvimi ve hatırlatıcıları açar ya da kapatır; kapalıyken hatırlatıcı çalmaz.',
       'Tepsi simgesinden Takvimi göster: iş ekler, saatli hatırlatıcı kurarsın. Yapıldı işareti onay ister; yapılanlar alta iner.',
       'Hatırlatıcılar yalnızca Ipchat çalışırken çalar.',
     ],

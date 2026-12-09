@@ -1,7 +1,7 @@
 import { db } from '../db.js';
 import { PROFILE_COLUMNS } from '../profile.js';
 import { addGroupMember } from '../unread.js';
-import { addedText, renamedText, removedText, cleanGroupName, GROUP_NAME_MAX } from '../group-text.js';
+import { addedText, renamedText, removedText, leftText, cleanGroupName, GROUP_NAME_MAX } from '../group-text.js';
 
 export { GROUP_NAME_MAX };
 export const ADD_MEMBERS_MAX = 100;
@@ -248,6 +248,45 @@ export function registerGroupManageHandlers(io, socket) {
       reply({ ok: true, ...state, message });
     } catch {
       reply({ error: 'Kişi gruptan çıkarılamadı' });
+    }
+  });
+
+  // Kendi isteğiyle ayrılma: yetki gerekmez, yalnızca üyelik (kurucu ayrılamaz).
+  socket.on('group:leave', (payload, ack) => {
+    const reply = typeof ack === 'function' ? ack : () => {};
+    try {
+      const groupId = toId(payload?.groupId);
+      if (!Number.isInteger(groupId) || groupId <= 0) return reply({ error: 'Bu grup bulunamadı. Listeyi yenileyip tekrar dene.' });
+      const group = db.prepare('SELECT created_by FROM groups WHERE id = ?').get(groupId);
+      if (!group) return reply({ error: 'Grup bulunamadı' });
+      const me = db.prepare("SELECT id, username FROM users WHERE id = ? AND status = 'active'").get(socket.userId);
+      if (!me) return reply({ error: 'Bunun için yetkin yok' });
+      if (!db.prepare('SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?').get(groupId, me.id)) {
+        return reply({ error: 'Bu grubun üyesi değilsin' });
+      }
+      if (group.created_by === me.id) return reply({ error: 'Grubu kuran kişi ayrılamaz; grubu silebilirsin.' });
+
+      let messageId;
+      db.exec('BEGIN');
+      try {
+        db.prepare('DELETE FROM group_members WHERE group_id = ? AND user_id = ?').run(groupId, me.id);
+        messageId = insertSystemMessage(me.id, groupId, leftText(me.username));
+        db.exec('COMMIT');
+      } catch {
+        db.exec('ROLLBACK');
+        return reply({ error: 'Gruptan ayrılamadın. Tekrar dene.' });
+      }
+
+      const state = groupWithMembers(groupId);
+      const message = db.prepare('SELECT * FROM messages WHERE id = ?').get(messageId);
+      const room = `group:${groupId}`;
+      io.in(`user:${me.id}`).socketsLeave(room);
+      io.to(`user:${me.id}`).emit('group:removed', { groupId });
+      io.to(room).emit('group:updated', state);
+      io.to(room).emit('message:new', message);
+      reply({ ok: true });
+    } catch {
+      reply({ error: 'Gruptan ayrılamadın. Tekrar dene.' });
     }
   });
 
