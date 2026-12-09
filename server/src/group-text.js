@@ -92,3 +92,8 @@ export function addedText(actorName, rawNames) {
 export function renamedText(actor, name) {
   return `${displayName(actor)} grubun adını "${name}" yaptı`;
 }
+
+export function removedText(actorName, memberName) {
+  const full = cleanGroupName(memberName) || '?';
+  return `${displayName(actorName)}, ${displayName(memberName)}'${suffixFor(full)} gruptan çıkardı`;
+}

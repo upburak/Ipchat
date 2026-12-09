@@ -184,6 +184,14 @@ export const useStore = create((set, get) => ({
       return g && g.name !== active.name ? { groups, activeConversation: { ...active, name: g.name } } : { groups };
     }),
 
+  // Gruptan cikarildin ya da grup silindi (group:removed): listeden duser, acik sohbet bu grupsa kapanir.
+  removeGroup: (groupId) =>
+    set((state) => {
+      const active = state.activeConversation;
+      const closes = active && active.type === 'group' && active.id === groupId;
+      return { groups: state.groups.filter((g) => g.id !== groupId), ...(closes ? { activeConversation: null } : {}) };
+    }),
+
   // Grup eklenir ya da guncellenir (group:created, group:updated, ayarlar penceresi yaniti; ayni
   // durum iki kez gelse de sonuc ayni). Acik sohbet bu grupsa basliktaki ad da guncellenir.
   upsertGroup: (group) =>

@@ -41,6 +41,12 @@ export default function GroupSettingsDialog({ groupId, fallbackName, returnFocus
   const [addBusy, setAddBusy] = useState(false);
   const addBusyRef = useRef(false);
   const [addResult, setAddResult] = useState(null);
+  const [confirmRemove, setConfirmRemove] = useState(null); // çıkarılacak üyenin id'si
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [manageBusy, setManageBusy] = useState(false);
+  const manageBusyRef = useRef(false);
+  const [manageResult, setManageResult] = useState(null);
+  const { removeGroup } = useStore();
   const onCloseRef = useDialogFocus({ dialogRef, initialRef: manage ? nameRef : closeRef, returnFocusTo, onClose });
 
   useEffect(() => () => {
@@ -111,6 +117,40 @@ export default function GroupSettingsDialog({ groupId, fallbackName, returnFocus
     } finally {
       addBusyRef.current = false;
       if (mounted.current) setAddBusy(false);
+    }
+  }
+
+  async function removeMember(userId) {
+    if (manageBusyRef.current) return;
+    manageBusyRef.current = true;
+    setManageBusy(true);
+    setManageResult(null);
+    try {
+      const res = await requestAck(getSocket(), 'group:removeMember', { groupId, userId }, undefined, NO_REPLY_GROUP);
+      applyReply(res);
+      if (mounted.current) setConfirmRemove(null);
+    } catch (err) {
+      if (mounted.current) setManageResult({ type: 'error', text: err?.message || 'Kişi gruptan çıkarılamadı' });
+    } finally {
+      manageBusyRef.current = false;
+      if (mounted.current) setManageBusy(false);
+    }
+  }
+
+  async function deleteGroup() {
+    if (manageBusyRef.current) return;
+    manageBusyRef.current = true;
+    setManageBusy(true);
+    setManageResult(null);
+    try {
+      await requestAck(getSocket(), 'group:delete', { groupId }, undefined, NO_REPLY_GROUP);
+      removeGroup(groupId);
+      onCloseRef.current();
+    } catch (err) {
+      if (mounted.current) setManageResult({ type: 'error', text: err?.message || 'Grup silinemedi' });
+    } finally {
+      manageBusyRef.current = false;
+      if (mounted.current) setManageBusy(false);
     }
   }
 
@@ -188,6 +228,29 @@ export default function GroupSettingsDialog({ groupId, fallbackName, returnFocus
                 </span>
                 {r.creator && <span className="group-tag">kurucu</span>}
                 {r.self && <span className="group-tag">sen</span>}
+                {manage && !r.creator && !r.self &&
+                  (confirmRemove === r.id ? (
+                    <span className="group-confirm">
+                      <button type="button" className="btn-danger" disabled={manageBusy} onClick={() => removeMember(r.id)}>
+                        Çıkar
+                      </button>
+                      <button type="button" className="btn-secondary" disabled={manageBusy} onClick={() => setConfirmRemove(null)}>
+                        Vazgeç
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn-secondary group-remove"
+                      aria-label={`${r.name} kişisini gruptan çıkar`}
+                      onClick={() => {
+                        setConfirmRemove(r.id);
+                        setManageResult(null);
+                      }}
+                    >
+                      Çıkar
+                    </button>
+                  ))}
               </li>
             ))}
           </ul>
@@ -230,6 +293,29 @@ export default function GroupSettingsDialog({ groupId, fallbackName, returnFocus
             </div>
             {result(addResult)}
           </form>
+        )}
+
+        {manage && (
+          <div className="group-section group-danger">
+            {confirmDelete ? (
+              <>
+                <p className="group-note">Grup ve içindeki tüm mesajlar herkes için silinecek. Bu geri alınamaz.</p>
+                <div className="group-confirm">
+                  <button type="button" className="btn-danger" disabled={manageBusy} onClick={deleteGroup}>
+                    Evet, grubu sil
+                  </button>
+                  <button type="button" className="btn-secondary" disabled={manageBusy} onClick={() => setConfirmDelete(false)}>
+                    Vazgeç
+                  </button>
+                </div>
+              </>
+            ) : (
+              <button type="button" className="btn-danger" onClick={() => { setConfirmDelete(true); setManageResult(null); }}>
+                Grubu sil
+              </button>
+            )}
+            {result(manageResult)}
+          </div>
         )}
 
         <div className="modal-actions">

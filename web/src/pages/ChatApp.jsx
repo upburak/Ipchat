@@ -265,6 +265,9 @@ export default function ChatApp() {
     });
     socket.on('group:created', (group) => upsertGroup(group));
     // Ad degisti ya da uye eklendi: kenar cubugu ve acik sohbet basligi hemen guncellenir.
+    socket.on('group:removed', (payload) => {
+      if (live() && payload && Number.isInteger(payload.groupId)) useStore.getState().removeGroup(payload.groupId);
+    });
     socket.on('group:updated', (payload) => {
       const group = groupFromUpdate(payload);
       if (group) upsertGroup(group);

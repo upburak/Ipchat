@@ -1,7 +1,7 @@
 import { db } from '../db.js';
 import { PROFILE_COLUMNS } from '../profile.js';
 import { addGroupMember } from '../unread.js';
-import { addedText, renamedText, cleanGroupName, GROUP_NAME_MAX } from '../group-text.js';
+import { addedText, renamedText, removedText, cleanGroupName, GROUP_NAME_MAX } from '../group-text.js';
 
 export { GROUP_NAME_MAX };
 export const ADD_MEMBERS_MAX = 100;
@@ -210,6 +210,71 @@ export function registerGroupManageHandlers(io, socket) {
       reply({ ok: true, ...state, added, message });
     } catch {
       reply({ error: 'Kişiler gruba eklenemedi' });
+    }
+  });
+  socket.on('group:removeMember', (payload, ack) => {
+    const reply = typeof ack === 'function' ? ack : () => {};
+    try {
+      const auth = authorize(socket, payload?.groupId);
+      if (auth.error) return reply({ error: auth.error });
+      const userId = toId(payload?.userId);
+      if (!Number.isInteger(userId) || userId <= 0) return reply({ error: 'Geçersiz kişi' });
+      const group = db.prepare('SELECT created_by FROM groups WHERE id = ?').get(auth.groupId);
+      if (group.created_by === userId) return reply({ error: 'Grubu kuran kişi çıkarılamaz' });
+      const target = db
+        .prepare('SELECT u.username FROM group_members gm JOIN users u ON u.id = gm.user_id WHERE gm.group_id = ? AND gm.user_id = ?')
+        .get(auth.groupId, userId);
+      if (!target) return reply({ error: 'Bu kişi grubun üyesi değil' });
+
+      let messageId;
+      db.exec('BEGIN');
+      try {
+        db.prepare('DELETE FROM group_members WHERE group_id = ? AND user_id = ?').run(auth.groupId, userId);
+        // Çıkarılan bilgi satırını görmez (üye değil); kalanlar görür.
+        messageId = insertSystemMessage(auth.actor.id, auth.groupId, removedText(auth.actor.username, target.username));
+        db.exec('COMMIT');
+      } catch {
+        db.exec('ROLLBACK');
+        return reply({ error: 'Kişi gruptan çıkarılamadı' });
+      }
+
+      const state = groupWithMembers(auth.groupId);
+      const message = db.prepare('SELECT * FROM messages WHERE id = ?').get(messageId);
+      const room = `group:${auth.groupId}`;
+      io.in(`user:${userId}`).socketsLeave(room);
+      io.to(`user:${userId}`).emit('group:removed', { groupId: auth.groupId });
+      io.to(room).emit('group:updated', state);
+      io.to(room).emit('message:new', message);
+      reply({ ok: true, ...state, message });
+    } catch {
+      reply({ error: 'Kişi gruptan çıkarılamadı' });
+    }
+  });
+
+  socket.on('group:delete', (payload, ack) => {
+    const reply = typeof ack === 'function' ? ack : () => {};
+    try {
+      const auth = authorize(socket, payload?.groupId);
+      if (auth.error) return reply({ error: auth.error });
+      const memberIds = db.prepare('SELECT user_id FROM group_members WHERE group_id = ?').all(auth.groupId).map((r) => r.user_id);
+      db.exec('BEGIN');
+      try {
+        db.prepare("DELETE FROM messages WHERE recipient_type = 'group' AND recipient_id = ?").run(auth.groupId);
+        // cleanup_approvals proposal silinince CASCADE ile gider.
+        db.prepare('DELETE FROM cleanup_proposals WHERE conv_key = ?').run(`group:${auth.groupId}`);
+        db.prepare('DELETE FROM group_members WHERE group_id = ?').run(auth.groupId);
+        db.prepare('DELETE FROM groups WHERE id = ?').run(auth.groupId);
+        db.exec('COMMIT');
+      } catch {
+        db.exec('ROLLBACK');
+        return reply({ error: 'Grup silinemedi' });
+      }
+      const room = `group:${auth.groupId}`;
+      for (const id of memberIds) io.to(`user:${id}`).emit('group:removed', { groupId: auth.groupId });
+      io.in(room).socketsLeave(room);
+      reply({ ok: true });
+    } catch {
+      reply({ error: 'Grup silinemedi' });
     }
   });
 }

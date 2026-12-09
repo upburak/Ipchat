@@ -425,3 +425,87 @@ test('group:rename: yalnızca boş görünen karakterlerden oluşan ad reddedili
   const c = await emit(s, 'group:create', { name: 'ㅤ', memberUserIds: [ali.userId] });
   assert.equal(c.error, 'Grup adı boş olamaz');
 });
+
+// ---- Üye çıkarma ve grup silme (tasarım: 2026-12-09-grup-cikarma-silme-design.md) ----
+
+test('removeMember: oluşturan ve yönetici çıkarır; sıradan üye, üye olmayan hata alır; oluşturan çıkarılamaz', async () => {
+  const { s, group } = await makeGroup('G', [ali.userId, veli.userId]);
+  const r1 = await emit(s, 'group:removeMember', { groupId: group.id, userId: veli.userId });
+  assert.equal(r1.ok, true);
+  assert.deepEqual(memberIds(group.id), [burki.userId, ali.userId].sort((a, b) => a - b));
+  assert.ok(r1.message.body.includes('Veli'));
+  assert.equal(r1.message.kind, 'system');
+
+  const sAli = await open(ali.token);
+  assert.equal((await emit(sAli, 'group:removeMember', { groupId: group.id, userId: burki.userId })).error, 'Bunun için yetkin yok');
+  const sVeli = await open(veli.token);
+  assert.equal((await emit(sVeli, 'group:removeMember', { groupId: group.id, userId: ali.userId })).error, 'Bu grubun üyesi değilsin');
+  assert.equal((await emit(s, 'group:removeMember', { groupId: group.id, userId: burki.userId })).error, 'Grubu kuran kişi çıkarılamaz');
+  assert.equal((await emit(s, 'group:removeMember', { groupId: group.id, userId: veli.userId })).error, 'Bu kişi grubun üyesi değil');
+
+  const sa = await open(admin.token);
+  assert.equal((await emit(sa, 'group:removeMember', { groupId: group.id, userId: ali.userId })).ok, true);
+  assert.deepEqual(memberIds(group.id), [burki.userId]);
+});
+
+test('removeMember: çıkarılan kişi grubu, geçmişi ve okunmamışı görmez; odadan düşer; kalanlara olay gider', async () => {
+  const { s, group } = await makeGroup('G', [ali.userId, veli.userId]);
+  await emit(s, 'message:send', { recipientType: 'group', recipientId: group.id, body: 'merhaba' });
+  const sVeli = await open(veli.token);
+  const gone = collect(sVeli, 'group:removed');
+  const sAli = await open(ali.token);
+  const upd = collect(sAli, 'group:updated');
+  const newMsg = collect(sVeli, 'message:new');
+  await emit(s, 'group:removeMember', { groupId: group.id, userId: veli.userId });
+  await settle();
+  assert.equal(gone.length, 1);
+  assert.equal(gone[0].groupId, group.id);
+  assert.equal(upd.length, 1);
+  assert.equal(upd[0].members.length, 2);
+  // Çıkarılan artık oda mesajı almaz.
+  await emit(s, 'message:send', { recipientType: 'group', recipientId: group.id, body: 'sonra' });
+  await settle();
+  assert.equal(newMsg.filter((m) => m.body === 'sonra').length, 0);
+  assert.equal((await get('/api/groups', veli.token)).body.length, 0);
+  assert.equal((await get(`/api/messages?withGroup=${group.id}`, veli.token)).status, 403);
+});
+
+test('removeMember: geçersiz kimlikler hata verir, çökmez', async () => {
+  const { s, group } = await makeGroup();
+  for (const bad of [null, {}, 'x', -1, 0, { toString: 1 }]) {
+    const r = await emit(s, 'group:removeMember', { groupId: group.id, userId: bad });
+    assert.ok(r.error);
+  }
+  assert.ok((await emit(s, 'group:removeMember', { groupId: 'x', userId: ali.userId })).error);
+  assert.ok((await emit(s, 'group:removeMember', undefined)).error);
+});
+
+test('delete: oluşturan ve yönetici siler; sıradan üye silemez; mesajlar ve üyelikler gider', async () => {
+  const { s, group } = await makeGroup('G', [ali.userId]);
+  await emit(s, 'message:send', { recipientType: 'group', recipientId: group.id, body: 'bir' });
+  const sAli = await open(ali.token);
+  const removed = collect(sAli, 'group:removed');
+  assert.equal((await emit(sAli, 'group:delete', { groupId: group.id })).error, 'Bunun için yetkin yok');
+  const r = await emit(s, 'group:delete', { groupId: group.id });
+  assert.equal(r.ok, true);
+  await settle();
+  assert.equal(removed.length, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM groups WHERE id = ?').get(group.id).c, 0);
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM group_members WHERE group_id = ?').get(group.id).c, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) c FROM messages WHERE recipient_type = 'group' AND recipient_id = ?").get(group.id).c, 0);
+  assert.equal((await emit(s, 'group:delete', { groupId: group.id })).error, 'Grup bulunamadı');
+});
+
+test('delete: yalnızca o grubun mesajları ve temizlik önerileri silinir; yönetici üye olmasa da siler', async () => {
+  const { s, group } = await makeGroup('G', [ali.userId]);
+  const { group: other } = await makeGroup('Diger', [ali.userId]);
+  await emit(s, 'message:send', { recipientType: 'group', recipientId: group.id, body: 'a' });
+  await emit(s, 'message:send', { recipientType: 'group', recipientId: other.id, body: 'b' });
+  await emit(s, 'message:send', { recipientType: 'user', recipientId: ali.userId, body: 'dm' });
+  db.prepare("INSERT INTO cleanup_proposals (conv_key, created_at, message_ids_json, file_count, total_bytes, oldest_at) VALUES (?, 'x', '[1]', 1, 1, 'x')").run(`group:${group.id}`);
+  const sa = await open(admin.token);
+  assert.equal((await emit(sa, 'group:delete', { groupId: group.id })).ok, true);
+  assert.equal(db.prepare("SELECT COUNT(*) c FROM messages WHERE body IN ('b','dm')").get().c, 2);
+  assert.equal(db.prepare("SELECT COUNT(*) c FROM cleanup_proposals WHERE conv_key = ?").get(`group:${group.id}`).c, 0);
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM groups WHERE id = ?').get(other.id).c, 1);
+});
