@@ -361,7 +361,7 @@ test('GET /people lists active and disabled users (for old messages); needs a se
   const people = (await call('GET', '/api/people', b.token)).body;
   assert.deepEqual(people.map((p) => p.username).sort(), ['ali', 'veli', 'yonetici']);
   const ali = people.find((p) => p.id === b.userId);
-  assert.deepEqual(ali, { id: b.userId, username: 'ali', displayName: 'Ali Hoca', title: null, avatarUrl: null, deleted: false });
+  assert.deepEqual(ali, { id: b.userId, username: 'ali', displayName: 'Ali Hoca', title: null, avatarUrl: null, deleted: false, statusKey: 'cevrimici', statusText: '' });
 });
 
 // ---- profile:updated olayı ----

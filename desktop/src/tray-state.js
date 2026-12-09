@@ -16,8 +16,9 @@ export function alertCount(state) {
   return state.badge + state.unread;
 }
 
-export function tooltipLines(state) {
+export function tooltipLines(state, muted = false) {
   const lines = [];
+  if (muted) lines.push('Bildirimler kapalı');
   if (state.badge > 0) lines.push(`${state.badge} bekleyen hesap`);
   if (state.unread > 0) lines.push(`${state.unread} okunmamış mesaj`);
   if (state.running) lines.push('Ipchat sunucusu çalışıyor', ...state.urls);

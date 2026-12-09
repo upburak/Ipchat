@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import { db } from './db.js';
 import { uploadsDir } from './uploads.js';
 import { cleanGroupName } from './group-text.js';
+import { effectiveStatus } from './status.js';
 
 export const DISPLAY_NAME_MAX = 40;
 export const TITLE_MAX = 40;
@@ -119,13 +120,13 @@ export function broadcastDeleted(io, userId) {
 export function listPeople() {
   return db
     .prepare(
-      `SELECT u.id, u.username, u.status, ${PROFILE_COLUMNS} FROM users u
+      `SELECT u.id, u.username, u.status, ${PROFILE_COLUMNS}, u.status_key, u.status_text, u.status_day FROM users u
        WHERE u.status IN ('active', 'disabled', 'deleted') ORDER BY u.id`
     )
     .all()
     .map((u) =>
       u.status === 'deleted'
         ? { id: u.id, username: null, displayName: null, title: null, avatarUrl: null, deleted: true }
-        : { id: u.id, username: u.username, displayName: u.displayName, title: u.title, avatarUrl: u.avatarUrl, deleted: false }
+        : { id: u.id, username: u.username, displayName: u.displayName, title: u.title, avatarUrl: u.avatarUrl, deleted: false, ...effectiveStatus(u) }
     );
 }

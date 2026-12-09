@@ -45,6 +45,9 @@ export const CONTRAST_PAIRS = [
   // sol cizgi 3:1. 'a@b' = a rengi b'nin ustune bindirilmis
   ['quote-text', 'quote-bg@surface', 4.5], ['quote-text', 'quote-bg@own-bubble', 4.5],
   ['quote-bar', 'quote-bg@surface', 3], ['quote-bar', 'quote-bg@own-bubble', 3],
+  // Kullanici durumu simgeleri (tasarim 2026-12-09): kisi satirinin her zemininde ve acilir panelde 3:1
+  ...['okulda', 'derste', 'toplantida', 'disarida', 'mesgul'].flatMap((n) =>
+    ['surface', 'hover', 'accent-soft', 'surface-raised'].map((bg) => [`status-${n}`, bg, 3])),
   // Cam temalari: sayfa zemini degrade; kenar cubugu/baslik/yazi alani yarisaydam yuzeyde (surface),
   // pencere ve paneller surface-raised'da. Soluk yazi ve vurgu ciftleri yukarida zaten var;
   // buradakiler yalnizca cam yuzeyin kendi balon/zemin ciftleri.

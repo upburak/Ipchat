@@ -1,7 +1,7 @@
 # Ipchat: Kullanıcı durumu ve bildirim anahtarı (küçük tasarım)
 
 Tarih: 2026-12-09
-Durum: kullanıcı istedi ve kararları verdi (9 Aralık 2026); kodlanıyor; gerçek bilgisayarda DENENMEDİ.
+Durum: kodlandı (9 Aralık 2026), dalda; testler geçti (sunucu 346, web 293, masaüstü 407); gerçek Windows/Mac'te ve gerçek sunucuya karşı arayüz DENENMEDİ; bağımsız inceleme yapılmadı.
 
 ## Amaç
 Çevrimiçi/çevrimdışı göstergesinin yanına kullanıcının kendi seçtiği durum (okulda, derste, toplantıda…) ve isteğe bağlı kısa özel yazı eklenir. Masaüstünde bildirimler tek anahtarla kapatılıp açılır.
@@ -26,6 +26,7 @@ Durum: kullanıcı istedi ve kararları verdi (9 Aralık 2026); kodlanıyor; ger
 - `users` tablosuna göçle `status_key TEXT`, `status_text TEXT`, `status_day TEXT` (YYYY-MM-DD, yerel gün). Mevcut veri korunur.
 - `PUT /api/profile/status` (giriş gerekir), gövde `{ key, text }`; geçersiz anahtar 400. Yanıt `{ statusKey, statusText }` (`statusKey` `'cevrimici'` ya da diğerleri; `statusText` string, boş olabilir). `cevrimici` seçmek durumu temizler.
 - **Etkin durum:** saklanan `status_day` bugüne eşit değilse varsayılandır (okumada hesaplanır).
+- `GET /api/me` de kendi etkin `statusKey`/`statusText` değerini döner (yeniden açınca kendi durumum görünsün).
 - Kişi listesi uçları (`/api/people` ve istemcinin kullanıcıları çektiği uç/olay hangisiyse) her kullanıcı için `statusKey` ve `statusText` (etkin) döner.
 - Değişince `io.emit('user:status', { userId, statusKey, statusText })` (yalnızca etkin sonuç).
 - Gece yarısı zamanlayıcısı: saklı durumları temizler ve değişen herkes için `user:status` yayar. Silinmiş (`status='deleted'`) kullanıcı durum taşımaz.

@@ -9,7 +9,7 @@ const image = (name) =>
 import { applyState, alertCount, tooltipLines } from './tray-state.js';
 import { buildTrayTemplate } from './tray-menu.js';
 
-export function createTray({ showWindow, changeServer, uninstall, hostServer, stopHosting, quit, isAutoStart, setAutoStart, isRemindersOn, setRemindersOn, showCalendar }) {
+export function createTray({ showWindow, changeServer, uninstall, hostServer, stopHosting, quit, isAutoStart, setAutoStart, isRemindersOn, setRemindersOn, showCalendar, isNotificationsMuted, setNotificationsMuted }) {
   const normalIcon = image('icon.png');
   const serverIcon = image('icon-server.png');
   const alertIcon = image('icon-alert.png');
@@ -20,14 +20,20 @@ export function createTray({ showWindow, changeServer, uninstall, hostServer, st
   const state = { running: false, urls: [], badge: 0, unread: 0, warning: false, networkServerKnown: false, connected: false, serverLabel: '' };
 
   const rebuild = () => {
+    const muted = isNotificationsMuted();
     const items = buildTrayTemplate({
       state,
       version: app.getVersion(),
       platform: process.platform,
       autoStart: isAutoStart(),
       remindersOn: isRemindersOn(),
+      notificationsMuted: muted,
       handlers: {
         showWindow,
+        setNotificationsMuted: (value) => {
+          setNotificationsMuted(value);
+          rebuild();
+        },
         changeServer,
         uninstall,
         hostServer,
@@ -49,7 +55,7 @@ export function createTray({ showWindow, changeServer, uninstall, hostServer, st
     const alert = alertCount(state) > 0;
     tray.setImage(state.running ? (alert ? serverAlertIcon : serverIcon) : alert ? alertIcon : normalIcon);
     if (process.platform === 'darwin') tray.setTitle(alert ? String(alertCount(state)) : '');
-    const lines = tooltipLines(state);
+    const lines = tooltipLines(state, muted);
     tray.setToolTip(lines.length ? lines.join('\n') : 'Ipchat');
   };
 

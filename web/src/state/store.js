@@ -3,6 +3,7 @@ import { bumpUnread as bumpCount, clearUnread as clearCount } from '../lib/unrea
 import { appendUnique, mergeHistory, emptySessionState } from '../lib/messages.js';
 import { mergeGroups } from '../lib/group-admin.js';
 import { applyProfileUpdate } from '../lib/profile.js';
+import { applyUserStatus, normalizeStatus } from '../lib/status.js';
 import { upsertProposal, markCleaned, mergeSnapshot, noticeForUpdate } from '../lib/cleanup.js';
 
 const LS_SERVER_URL = 'ipchat.serverUrl';
@@ -41,6 +42,7 @@ export const useStore = create((set, get) => ({
   notice: '',
   pendingCount: 0,
   currentUser: null, // { id, username, isAdmin, displayName, title, avatarUrl }
+  myStatus: null, // kendi durumum { key, text }; null = varsayilan (Cevrimici)
   uploadInFlight: null, // { id, token, userId }: sohbet penceresi kapansa da suren dosya yuklemesi
 
   contacts: [], // [{id, username, online}]
@@ -130,6 +132,15 @@ export const useStore = create((set, get) => ({
       const messages = markCleaned(state.messages, ids, at);
       return messages === state.messages ? {} : { messages };
     }),
+
+  // 'user:status' olayi / kendi PUT yanitim: kisi satiri ve (kendimse) myStatus guncellenir.
+  setUserStatus: (payload) =>
+    set((state) => {
+      const contacts = applyUserStatus(state.contacts, payload);
+      const mine = payload && payload.userId === state.currentUser?.id;
+      return { ...(contacts !== state.contacts ? { contacts } : {}), ...(mine ? { myStatus: normalizeStatus(payload) } : {}) };
+    }),
+  setMyStatus: (payload) => set({ myStatus: normalizeStatus(payload) }),
 
   setPresence: (userId, online) =>
     set((state) => ({

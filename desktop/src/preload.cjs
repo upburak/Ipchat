@@ -24,6 +24,9 @@ contextBridge.exposeInMainWorld('ipchat', {
   getTheme: () => ipcRenderer.invoke('theme:get'),
   setTheme: (choice) => ipcRenderer.invoke('theme:set', choice),
   themeSync,
+  // Masaüstü bildirim anahtarı (config.json notificationsMuted); yalnızca bağlı sunucunun sayfası.
+  getNotificationsMuted: () => ipcRenderer.invoke('notifications:getMuted'),
+  setNotificationsMuted: (value) => ipcRenderer.invoke('notifications:setMuted', value),
   notify: (payload) => ipcRenderer.invoke('app:notify', payload),
   setBadge: (count) => ipcRenderer.invoke('app:badge', count),
   setUnread: (count) => ipcRenderer.invoke('app:unread', count),

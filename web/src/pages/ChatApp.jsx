@@ -6,6 +6,7 @@ import ContactList from '../components/ContactList.jsx';
 import ChatWindow from '../components/ChatWindow.jsx';
 import AdminPanel from '../components/AdminPanel.jsx';
 import ThemeMenu from '../components/ThemeMenu.jsx';
+import StatusMenu from '../components/StatusMenu.jsx';
 import { APP_VERSION_LABEL } from '../lib/version.js';
 import Avatar from '../components/Avatar.jsx';
 import ProfileDialog from '../components/ProfileDialog.jsx';
@@ -203,6 +204,19 @@ export default function ChatApp() {
           if (stillSame()) useStore.getState().setPeople(fetched);
         })
         .catch(() => {});
+      // Arada kacirilan durum degisiklikleri (gece yarisi sifirlamasi dahil) listeden tazelenir.
+      api
+        .listUsers()
+        .then((users) => {
+          if (stillSame()) useStore.getState().setContacts(mergeContacts(users, useStore.getState().presence));
+        })
+        .catch(() => {});
+      api
+        .me()
+        .then((me) => {
+          if (stillSame() && me && 'statusKey' in me) useStore.getState().setMyStatus(me);
+        })
+        .catch(() => {});
       const active = useStore.getState().activeConversation;
       if (active) {
         const key = useStore.getState().conversationKey(active);
@@ -219,6 +233,10 @@ export default function ChatApp() {
     });
     // Profil degisti (ad, unvan, resim) ya da hesap silindi: listeler, grup uyeleri, kendi profilim
     // ve acik sohbet yerinde guncellenir (eski sunucu bu olayi yollamaz; kisi listesi yine de 3 sn'de tazelenir).
+    // Kullanici durumu degisti (ya da gece yarisi sifirlandi): yalnizca bu oturum hala aciksa uygulanir.
+    socket.on('user:status', (payload) => {
+      if (live()) useStore.getState().setUserStatus(payload);
+    });
     socket.on('profile:updated', (payload) => useStore.getState().applyProfile(payload));
     // Dosya temizligi (tasarim 2026-12-03): teklifler ve temizlenen mesajlar. Mesaj OLMADIKLARI icin bildirim,
     // okunmamis sayisi, rozet ve sayfa basligi degismez. Yanit/olay, istegi baslatan oturum hala aciksa uygulanir.
@@ -248,6 +266,13 @@ export default function ChatApp() {
       .listUsers()
       .then((users) => {
         if (live()) setContacts(users);
+      })
+      .catch(() => {});
+    // Kendi durumum (sunucu /api/me yanitinda statusKey varsa; eski sunucuda yok, varsayilan kalir).
+    api
+      .me()
+      .then((me) => {
+        if (live() && me && 'statusKey' in me) useStore.getState().setMyStatus(me);
       })
       .catch(() => {});
     api
@@ -335,6 +360,7 @@ export default function ChatApp() {
                 {pendingCount > 0 && <span className="badge">{pendingCount}</span>}
               </button>
             )}
+            <StatusMenu />
             <ThemeMenu />
             <button className="link" onClick={() => logout()}>
               Çıkış

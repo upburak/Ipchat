@@ -25,6 +25,7 @@ import { windowOptions, webPreferences, backgroundFor } from './window-options.j
 import { themeFromConfig, withTheme, themeSourceFor, resolveDesktopTheme, isThemeSender } from './theme.js';
 import { isTrustedSender, isServerSender, shouldAllowNavigation } from './navigation.js';
 import { createTray } from './tray.js';
+import { mutedFromConfig, withMuted } from './notifications.js';
 import { createRemindersService } from './reminders-service.js';
 import { readFirewallPolicy } from './firewall-policy.js';
 import { appBundlePath, uninstallBlockedReason } from './uninstall.js';
@@ -149,6 +150,8 @@ const clip = (value, max = 120) => String(value ?? '').slice(0, max);
 
 ipcMain.handle('app:notify', (event, payload) => {
   if (!isServerSender(event.senderFrame?.url, serverUrl)) return;
+  // Bildirim anahtarı kapalıysa yalnızca masaüstü bildirimi susar; rozet/sayaç ayrı kanallardan sürer.
+  if (mutedFromConfig(loadConfig(configDir()))) return;
   const notification = new Notification({ title: clip(payload?.title), body: clip(payload?.body) });
   const open = validOpenTarget(payload?.open);
   activeNotifications.add(notification);
@@ -742,6 +745,10 @@ function startApp() {
     isRemindersOn: () => reminders.isOn(),
     setRemindersOn: (value) => setRemindersFromTray(value),
     showCalendar: () => reminders.showCalendar(),
+    isNotificationsMuted: () => mutedFromConfig(loadConfig(configDir())),
+    setNotificationsMuted: (value) => {
+      setNotificationsMuted(value);
+    },
   });
   if (reminders.isOn()) {
     const started = reminders.start();
@@ -819,6 +826,28 @@ ipcMain.handle('theme:set', (event, choice) => {
   }
   applyNativeTheme();
   return { ok: true, theme: choice };
+});
+
+// Bildirim anahtarı köprüsü: yalnızca bağlı sunucunun sayfası; tepsi kutusuyla aynı config.json alanı.
+function setNotificationsMuted(value) {
+  const next = withMuted(loadConfig(configDir()), value);
+  if (!next) return { error: 'Geçersiz değer' };
+  try {
+    saveConfig(configDir(), next);
+  } catch {
+    return { error: 'Bildirim ayarı kaydedilemedi' };
+  }
+  return { ok: true, muted: value };
+}
+
+ipcMain.handle('notifications:getMuted', (event) => {
+  if (!isThemeSender(event.senderFrame?.url, serverUrl, [])) return { error: 'İzin verilmedi' };
+  return mutedFromConfig(loadConfig(configDir()));
+});
+
+ipcMain.handle('notifications:setMuted', (event, value) => {
+  if (!isThemeSender(event.senderFrame?.url, serverUrl, [])) return { error: 'İzin verilmedi' };
+  return setNotificationsMuted(value);
 });
 
 // preload.cjs sayfa boyanmadan önce eşzamanlı sorar (yanıp sönme olmasın); yetkisiz gönderene null.

@@ -105,6 +105,13 @@ export function migrate(db) {
   }
   allowDeletedStatus(db);
 
+  // Kullanıcı durumu (tasarım 2026-12-09): allowDeletedStatus tabloyu yeniden kurabildiği için ondan SONRA.
+  for (const col of ['status_key', 'status_text', 'status_day']) {
+    if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === col)) {
+      db.exec(`ALTER TABLE users ADD COLUMN ${col} TEXT`);
+    }
+  }
+
   const deviceColumns = db.prepare('PRAGMA table_info(devices)').all().map((c) => c.name);
   if (deviceColumns.length > 0 && !deviceColumns.includes('failed_attempts')) {
     db.exec('ALTER TABLE devices ADD COLUMN failed_attempts INTEGER NOT NULL DEFAULT 0');

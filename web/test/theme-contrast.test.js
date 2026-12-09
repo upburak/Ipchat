@@ -29,6 +29,8 @@ const REQUIRED = [
   'viewer-scrim',
   // Yanitla/alintila icin hazirlik (cam temalari tasarimi §6): her temada tanimli
   'quote-bg', 'quote-bar', 'quote-text',
+  // Kullanici durumu simgeleri (tasarim 2026-12-09)
+  'status-okulda', 'status-derste', 'status-toplantida', 'status-disarida', 'status-mesgul',
 ];
 
 // Renk olmayan, ama HER temada bulunmasi gereken belirtecler (cam temalari tasarimi §3)

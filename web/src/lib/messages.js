@@ -56,6 +56,7 @@ export function emptySessionState() {
     cleanupLast: {}, // teklif no -> o teklifi son guncelleyen sayac degeri
     cleanupNotice: null, // 'skipped' teklif bilgisi { id, peerType, peerId, text }
     presence: {},
+    myStatus: null, // kendi durumum { key, text } (kisi listesinde yoktur)
     messages: {},
     unread: {},
     activeConversation: null,

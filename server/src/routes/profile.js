@@ -9,6 +9,7 @@ import {
   clearAvatar,
   broadcastProfile,
 } from '../profile.js';
+import { setStatus, broadcastStatus } from '../status.js';
 
 // Bellekte tutulur ve ilk baytlar doğrulanmadan diske hiçbir şey yazılmaz.
 // Sınır +1: tam 512 KB kabul edilir (busboy sınıra ulaşınca keser), bir bayt fazlası saveAvatar'da 413 olur.
@@ -50,6 +51,12 @@ export function createProfileRouter(io) {
     const profile = setProfileText(req.user.id, req.body);
     broadcastProfile(io, req.user.id);
     return profile;
+  }));
+
+  router.put('/profile/status', requireAuth, profileHandler((req) => {
+    const status = setStatus(req.user.id, req.body);
+    broadcastStatus(io, req.user.id);
+    return status;
   }));
 
   router.post('/profile/avatar', requireAuth, receiveAvatar, profileHandler((req) => {

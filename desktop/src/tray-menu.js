@@ -3,7 +3,7 @@ import { connectionLine } from './tray-state.js';
 // Tepsi menüsü şablonu (saf: electron'a bağlı değil, testlenebilir).
 // Üst düzey: durum, sürüm, Aç, takvim satırları, Ayarlar ▸, Çık. Sunucu, bağlantı, otomatik başlatma ve
 // kaldırma maddeleri yanlışlıkla tıklanmasın diye "Ayarlar" alt menüsündedir.
-export function buildTrayTemplate({ state, version, platform, autoStart, remindersOn = false, handlers }) {
+export function buildTrayTemplate({ state, version, platform, autoStart, remindersOn = false, notificationsMuted = false, handlers }) {
   const settings = [];
   if (state.running) {
     settings.push({ label: 'Sunucu: Çalışıyor', enabled: false });
@@ -46,6 +46,13 @@ export function buildTrayTemplate({ state, version, platform, autoStart, reminde
       click: (item) => handlers.setRemindersOn(item.checked),
     },
     { label: 'Takvimi göster', enabled: remindersOn, click: handlers.showCalendar },
+    { type: 'separator' },
+    {
+      label: 'Bildirimleri kapat',
+      type: 'checkbox',
+      checked: notificationsMuted,
+      click: (item) => handlers.setNotificationsMuted(item.checked),
+    },
     { type: 'separator' },
     { label: 'Ayarlar', submenu: settings },
     { type: 'separator' },

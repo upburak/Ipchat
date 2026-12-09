@@ -43,6 +43,11 @@
   --online: #34d399;
   --offline: #3a4a5b;
   --offline-ring: #7f93a6;
+  --status-okulda: #6cb2ff;
+  --status-derste: #c4a1ff;
+  --status-toplantida: #ffb454;
+  --status-disarida: #4dd6d0;
+  --status-mesgul: #ff8a8a;
   --unread: #f87171;
   --badge-bg: #f87171;
   --badge-fg: #2a0b0b;
@@ -107,6 +112,11 @@
   --online: #127555;
   --offline: #a7b4c1;
   --offline-ring: #5f7080;
+  --status-okulda: #1b5fbf;
+  --status-derste: #7236b8;
+  --status-toplantida: #9a5200;
+  --status-disarida: #0a756f;
+  --status-mesgul: #b42318;
   --unread: #d0342c;
   --badge-bg: #c0322a;
   --badge-fg: #fff8f7;
@@ -175,6 +185,11 @@
   --online: #4fd1a1;
   --offline: #3f5668;
   --offline-ring: #94abbd;
+  --status-okulda: #6cb2ff;
+  --status-derste: #c4a1ff;
+  --status-toplantida: #ffb454;
+  --status-disarida: #4dd6d0;
+  --status-mesgul: #ff8a8a;
   --unread: #f58f90;
   --badge-bg: #f58f90;
   --badge-fg: #2a0b0b;
@@ -240,6 +255,11 @@
   --online: #5fd6a8;
   --offline: #444768;
   --offline-ring: #9a9dc0;
+  --status-okulda: #6cb2ff;
+  --status-derste: #c4a1ff;
+  --status-toplantida: #ffb454;
+  --status-disarida: #4dd6d0;
+  --status-mesgul: #ff8a8a;
   --unread: #f59a9d;
   --badge-bg: #f59a9d;
   --badge-fg: #2a0b12;
@@ -305,6 +325,11 @@
   --online: #127555;
   --offline: #a3b3c1;
   --offline-ring: #5a6e7f;
+  --status-okulda: #1b5fbf;
+  --status-derste: #7236b8;
+  --status-toplantida: #9a5200;
+  --status-disarida: #0a756f;
+  --status-mesgul: #b42318;
   --unread: #d0342c;
   --badge-bg: #c0322a;
   --badge-fg: #fff8f7;
@@ -370,6 +395,11 @@
   --online: #127555;
   --offline: #b0a9c4;
   --offline-ring: #6a5f84;
+  --status-okulda: #1b5fbf;
+  --status-derste: #7236b8;
+  --status-toplantida: #9a5200;
+  --status-disarida: #0a756f;
+  --status-mesgul: #b42318;
   --unread: #d0342c;
   --badge-bg: #c0322a;
   --badge-fg: #fff8f7;
@@ -433,6 +463,11 @@
   --online: #34d399;
   --offline: #494a4c;
   --offline-ring: #909395;
+  --status-okulda: #6cb2ff;
+  --status-derste: #c4a1ff;
+  --status-toplantida: #ffb454;
+  --status-disarida: #4dd6d0;
+  --status-mesgul: #ff8a8a;
   --unread: #f87171;
   --badge-bg: #f87171;
   --badge-fg: #2a0b0b;
@@ -495,6 +530,11 @@
   --online: #127555;
   --offline: #bfbfa9;
   --offline-ring: #7e7d61;
+  --status-okulda: #1b5fbf;
+  --status-derste: #7236b8;
+  --status-toplantida: #9a5200;
+  --status-disarida: #0a756f;
+  --status-mesgul: #b42318;
   --unread: #d0342c;
   --badge-bg: #c0322a;
   --badge-fg: #fff8f7;
@@ -561,6 +601,11 @@
   --online: #4fd1a1;
   --offline: #3f6851;
   --offline-ring: #94bda6;
+  --status-okulda: #6cb2ff;
+  --status-derste: #c4a1ff;
+  --status-toplantida: #ffb454;
+  --status-disarida: #4dd6d0;
+  --status-mesgul: #ff8a8a;
   --unread: #f58f90;
   --badge-bg: #f58f90;
   --badge-fg: #2a0b0b;
@@ -624,6 +669,11 @@
   --online: #5fd6a8;
   --offline: #684744;
   --offline-ring: #c09d9a;
+  --status-okulda: #6cb2ff;
+  --status-derste: #c4a1ff;
+  --status-toplantida: #ffb454;
+  --status-disarida: #4dd6d0;
+  --status-mesgul: #ff8a8a;
   --unread: #f59a9d;
   --badge-bg: #f59a9d;
   --badge-fg: #2a0b12;
@@ -687,6 +737,11 @@
   --online: #127555;
   --offline: #a3c1b6;
   --offline-ring: #5a7f71;
+  --status-okulda: #1b5fbf;
+  --status-derste: #7236b8;
+  --status-toplantida: #9a5200;
+  --status-disarida: #0a756f;
+  --status-mesgul: #b42318;
   --unread: #d0342c;
   --badge-bg: #c0322a;
   --badge-fg: #fff8f7;
@@ -3138,3 +3193,137 @@ button.quote:focus-visible {
 .preset-avatar img { width: 100%; height: 100%; display: block; }
 .preset-avatar:hover:not(:disabled) { border-color: var(--accent); }
 .preset-avatar:disabled { opacity: 0.5; cursor: default; }
+
+/* Kullanici durumu (tasarim 2026-12-09): simge rengi + sekil; yazi --muted */
+.status-icon {
+  flex: none;
+  color: var(--accent);
+}
+.status-icon.status-okulda { color: var(--status-okulda); }
+.status-icon.status-derste { color: var(--status-derste); }
+.status-icon.status-toplantida { color: var(--status-toplantida); }
+.status-icon.status-disarida { color: var(--status-disarida); }
+.status-icon.status-mesgul { color: var(--status-mesgul); }
+.status-icon.status-cevrimici { color: var(--online); }
+
+.contact-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+.contact-status-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-header {
+  position: relative; /* Durum paneli kenar cubugu basligina gore konumlanir (dar 280 px'te soldan kesilmesin) */
+}
+.status-menu {
+  display: inline-flex;
+}
+.status-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+}
+.status-menu-btn:hover,
+.status-menu-btn[aria-expanded='true'] {
+  background: var(--accent-soft);
+}
+/* Konum, zemin ve cam gorunumu .theme-menu-list'ten gelir (ayni sinif); burada yalniz olcu */
+.status-menu-panel {
+  gap: 4px;
+  width: 228px;
+  left: 16px;
+  right: auto;
+  top: calc(100% - 4px);
+}
+.status-options {
+  display: flex;
+  flex-direction: column;
+}
+.status-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.9rem;
+  text-align: left;
+}
+.status-option:hover {
+  background: var(--hover);
+}
+.status-option[aria-checked='true'] {
+  font-weight: 600;
+}
+.status-option:focus-visible,
+.status-mute:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.status-text-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 6px 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.status-text {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--input-border);
+  border-radius: 6px;
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+.status-text:disabled {
+  opacity: 0.6;
+}
+.status-hint {
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.status-error {
+  padding: 0 6px;
+  color: var(--danger);
+  font-size: 0.8rem;
+}
+.status-save {
+  margin: 2px 6px 0;
+  min-height: 34px;
+}
+.status-mute {
+  min-height: 34px;
+  padding: 6px 10px;
+  border: none;
+  border-top: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.85rem;
+  text-align: left;
+}
+.status-mute:hover {
+  background: var(--hover);
+}

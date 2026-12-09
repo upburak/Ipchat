@@ -21,6 +21,7 @@ import { messagesRouter } from './routes/messages.js';
 import { uploadRouter } from './routes/upload.js';
 import { uploadsStatic } from './uploads.js';
 import { unreadRouter } from './routes/unread.js';
+import { startMidnightTimer } from './status.js';
 import { attachSockets } from './sockets/index.js';
 import { startCleanupScheduler } from './cleanup.js';
 
@@ -63,6 +64,7 @@ app.use('/uploads', uploadsStatic);
 const server = tls ? https.createServer({ key: tls.key, cert: tls.cert }, app) : http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' }, allowRequest: engineAllowRequest({ allowBrowser }) });
 attachSockets(io);
+startMidnightTimer(io);
 
 app.use('/api', createIdentityRouter(identity, { tlsFingerprint: tls?.fingerprint ?? '' }));
 app.use('/api', authRouter);

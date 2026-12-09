@@ -3,6 +3,7 @@ import { db } from '../db.js';
 import { requireAuth } from './auth.js';
 import { isOnline } from '../sockets/presence.js';
 import { PROFILE_COLUMNS, listPeople } from '../profile.js';
+import { effectiveStatus, localDay } from '../status.js';
 import { attachReplies } from '../reply.js';
 import { messagesAround, searchMessages, SearchError } from '../search.js';
 
@@ -13,11 +14,18 @@ messagesRouter.use(requireAuth);
 messagesRouter.get('/users', (req, res) => {
   const users = db
     .prepare(
-      `SELECT u.id, u.username, ${PROFILE_COLUMNS} FROM users u
+      `SELECT u.id, u.username, ${PROFILE_COLUMNS}, u.status_key, u.status_text, u.status_day FROM users u
        WHERE u.id != ? AND u.status = 'active' ORDER BY u.username`
     )
     .all(req.user.id);
-  res.json(users.map((u) => ({ ...u, online: isOnline(u.id) })));
+  const today = localDay();
+  res.json(
+    users.map(({ status_key, status_text, status_day, ...u }) => ({
+      ...u,
+      online: isOnline(u.id),
+      ...effectiveStatus({ status_key, status_text, status_day }, today),
+    }))
+  );
 });
 
 // Eski mesajlardaki gönderenin adını çözmek için: kapalı ve silinmiş hesaplar dahil (silinmişte deleted: true).

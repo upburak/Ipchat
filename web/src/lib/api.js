@@ -49,6 +49,8 @@ export const api = {
     return request('/api/profile/avatar', { method: 'POST', body: form, auth: true, isForm: true });
   },
   removeAvatar: () => request('/api/profile/avatar', { method: 'DELETE', auth: true }),
+  // Kullanici durumu (sunucu 0.9+): yanit { statusKey, statusText }; 'cevrimici' secmek durumu temizler.
+  setStatus: ({ key, text }) => request('/api/profile/status', { method: 'PUT', body: { key, text }, auth: true }),
   adminUpdateProfile: (id, body) => request(`/api/admin/users/${id}/profile`, { method: 'PATCH', body, auth: true }),
   adminRemoveAvatar: (id) => request(`/api/admin/users/${id}/avatar`, { method: 'DELETE', auth: true }),
   listGroups: () => request('/api/groups', { auth: true }),

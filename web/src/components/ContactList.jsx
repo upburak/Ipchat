@@ -4,6 +4,8 @@ import GroupCreateModal from './GroupCreateModal.jsx';
 import Avatar from './Avatar.jsx';
 import { matchesSearch } from '../lib/format.js';
 import { hasPendingTag } from '../lib/cleanup.js';
+import StatusIcon from './StatusIcon.jsx';
+import { visibleStatus } from '../lib/status.js';
 import { displayNameOf, loginNameOf, loginNameTitle, matchesPerson, titleOf } from '../lib/profile.js';
 
 // onPick: kisiye/gruba tiklaninca (zaten acik olana da) cagrilir; ChatApp Hesaplar'i kapatir.
@@ -32,7 +34,9 @@ export default function ContactList({ onPick } = {}) {
         <div className="section-header">
           <span>Kişiler</span>
         </div>
-        {shownContacts.map((c) => (
+        {shownContacts.map((c) => {
+          const st = visibleStatus(c);
+          return (
           <button
             key={c.id}
             className={`contact-item ${activeConversation?.type === 'user' && activeConversation.id === c.id ? 'active' : ''} ${unread[`user:${c.id}`] > 0 ? 'unread' : ''}`}
@@ -55,11 +59,18 @@ export default function ContactList({ onPick } = {}) {
               <span className="contact-name">{displayNameOf(c)}</span>
               {loginNameOf(c) && <span className="contact-login">giriş adı: {loginNameOf(c)}</span>}
               {titleOf(c) && <span className="contact-title">{titleOf(c)}</span>}
+              {st && (
+                <span className="contact-status" title={st.title} aria-label={`Durum: ${st.title}`}>
+                  <StatusIcon statusKey={st.key} size={12} />
+                  <span className="contact-status-text">{st.shown}</span>
+                </span>
+              )}
               {hasPendingTag(cleanupProposals, 'user', c.id) && <span className="chip chip-wait cleanup-tag">Temizlik onayı</span>}
             </span>
             {unread[`user:${c.id}`] > 0 && <span className="unread-dot" />}
           </button>
-        ))}
+          );
+        })}
       </div>
 
       <div className="section">

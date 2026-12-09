@@ -1,3 +1,4 @@
+import { statusOf } from '../status.js';
 import { Router } from 'express';
 import { register, login, setPin, loginWithPin, verifySession, ownProfile } from '../auth.js';
 import { db } from '../db.js';
@@ -50,5 +51,5 @@ authRouter.post('/pin/set', requireAuth, (req, res) => {
 
 authRouter.get('/me', requireAuth, (req, res) => {
   const row = db.prepare('SELECT display_name, title, avatar_url FROM users WHERE id = ?').get(req.user.id);
-  res.json({ userId: req.user.id, username: req.user.username, isAdmin: req.user.isAdmin, ...ownProfile(row) });
+  res.json({ userId: req.user.id, username: req.user.username, isAdmin: req.user.isAdmin, ...ownProfile(row), ...statusOf(req.user.id) });
 });

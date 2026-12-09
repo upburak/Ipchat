@@ -13,7 +13,9 @@ function make(stateOver = {}, over = {}) {
     platform: over.platform || 'win32',
     autoStart: over.autoStart ?? false,
     remindersOn: over.remindersOn ?? false,
+    notificationsMuted: over.notificationsMuted ?? false,
     handlers: {
+      setNotificationsMuted: (v) => calls.push(`muted:${v}`),
       showCalendar: h('showCalendar'),
       setRemindersOn: (v) => calls.push(`reminders:${v}`),
       showWindow: h('showWindow'),
@@ -37,7 +39,7 @@ test('üst düzeyde yalnızca durum, Aç, takvim satırları, Ayarlar ve Çık v
   const top = labels(template);
   assert.equal(top[0], 'Bağlı değil');
   assert.equal(top[1], 'Ipchat v9.9.9 (bu bilgisayardaki uygulama)');
-  assert.deepEqual(top.slice(2), ['Aç', 'Takvim ve hatırlatıcılar', 'Takvimi göster', 'Ayarlar', 'Çık']);
+  assert.deepEqual(top.slice(2), ['Aç', 'Takvim ve hatırlatıcılar', 'Takvimi göster', 'Bildirimleri kapat', 'Ayarlar', 'Çık']);
 });
 
 test('sunucu, bağlantı ve kaldırma maddeleri üst düzeyde değil, Ayarlar alt menüsünde', () => {
@@ -104,6 +106,18 @@ test('Ayarlar alt menüsü tehlikeli maddeyi (kaldır) en sona koyar', () => {
   const { settings } = make();
   const last = settings.submenu[settings.submenu.length - 1];
   assert.equal(last.label, "Ipchat'i kaldır…");
+});
+
+test('"Bildirimleri kapat" kutusu ayara göre işaretli gelir ve değişikliği bildirir', () => {
+  const off = make({}, { notificationsMuted: false });
+  const boxOff = off.template.find((i) => i.label === 'Bildirimleri kapat');
+  assert.equal(boxOff.type, 'checkbox');
+  assert.equal(boxOff.checked, false);
+  const on = make({}, { notificationsMuted: true });
+  const boxOn = on.template.find((i) => i.label === 'Bildirimleri kapat');
+  assert.equal(boxOn.checked, true);
+  boxOn.click({ checked: false });
+  assert.deepEqual(on.calls, ['muted:false']);
 });
 
 test('takvim kutusu kapalıyken işaretsiz, "Takvimi göster" pasif', () => {
