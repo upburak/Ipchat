@@ -69,22 +69,30 @@ function fakeEnv(prefersDark) {
 }
 
 test('secenekler, etiketler ve varsayilan', () => {
-  assert.deepEqual(THEME_CHOICES, ['koyu', 'acik', 'cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta', 'ozel', 'otomatik']);
+  assert.deepEqual(THEME_CHOICES, [
+    'koyu', 'acik', 'grafit', 'kum',
+    'cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta', 'cam-orman', 'cam-gunbatimi', 'cam-nane',
+    'otomatik',
+  ]);
   assert.deepEqual(THEME_LABELS, {
     koyu: 'Koyu',
     acik: 'Açık',
+    grafit: 'Grafit',
+    kum: 'Kum',
     'cam-okyanus': 'Okyanus camı',
     'cam-gece': 'Gece camı',
     'cam-buz': 'Buz camı',
     'cam-lavanta': 'Lavanta camı',
-    ozel: 'Özel',
+    'cam-orman': 'Orman camı',
+    'cam-gunbatimi': 'Gün batımı camı',
+    'cam-nane': 'Nane camı',
     otomatik: 'Otomatik',
   });
   assert.equal(DEFAULT_THEME, 'koyu');
   assert.equal(THEME_STORAGE_KEY, 'ipchat-theme');
 });
 
-test('isThemeChoice / normalizeTheme: yalnizca sekiz deger', () => {
+test('isThemeChoice / normalizeTheme: yalnizca on iki deger', () => {
   for (const c of THEME_CHOICES) {
     assert.equal(isThemeChoice(c), true);
     assert.equal(normalizeTheme(c), c);
@@ -103,7 +111,7 @@ test('resolveTheme: Otomatik isletim sistemini izler, gecersiz deger koyu', () =
   assert.equal(resolveTheme('otomatik', true), 'koyu');
   assert.equal(resolveTheme('otomatik', false), 'acik');
   // Cam temalar oldugu gibi kalir; Otomatik yalnizca Koyu/Acik arasinda cozulur
-  for (const cam of ['cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta']) {
+  for (const cam of ['cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta', 'cam-orman', 'cam-gunbatimi', 'cam-nane']) {
     assert.equal(resolveTheme(cam, true), cam);
     assert.equal(resolveTheme(cam, false), cam);
   }
@@ -112,19 +120,19 @@ test('resolveTheme: Otomatik isletim sistemini izler, gecersiz deger koyu', () =
   assert.equal(resolveTheme(undefined, false), 'koyu');
 });
 
-test('THEME_GROUPS: Duz (Koyu, Acik), Cam (dort cam tema), Ozel, sonra Otomatik; her secenek tam bir kez', () => {
+test('THEME_GROUPS: Duz (dort), Cam (yedi), sonra Otomatik; her secenek tam bir kez; Ozel tema yok', () => {
   assert.deepEqual(THEME_GROUPS, [
-    { label: 'Düz', choices: ['koyu', 'acik'] },
-    { label: 'Cam', choices: ['cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta'] },
-    { label: 'Kendi renklerin', choices: ['ozel'], action: 'customize' },
+    { label: 'Düz', choices: ['koyu', 'acik', 'grafit', 'kum'] },
+    { label: 'Cam', choices: ['cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta', 'cam-orman', 'cam-gunbatimi', 'cam-nane'] },
     { label: null, choices: ['otomatik'] },
   ]);
+  assert.equal(isThemeChoice('ozel'), false); // eski kayit Koyu'ya duser
   assert.deepEqual(THEME_GROUPS.flatMap((g) => g.choices), THEME_CHOICES);
 });
 
-test('isLightTheme: acik, Buz ve Lavanta acik ailedir; Koyu, Okyanus, Gece ve bozuk deger koyu', () => {
-  for (const light of ['acik', 'cam-buz', 'cam-lavanta']) assert.equal(isLightTheme(light), true, light);
-  for (const dark of ['koyu', 'cam-okyanus', 'cam-gece', 'otomatik', 'bozuk', undefined]) assert.equal(isLightTheme(dark), false, String(dark));
+test('isLightTheme: acik, Kum, Buz, Lavanta ve Nane acik ailedir; digerleri ve bozuk deger koyu', () => {
+  for (const light of ['acik', 'kum', 'cam-buz', 'cam-lavanta', 'cam-nane']) assert.equal(isLightTheme(light), true, light);
+  for (const dark of ['koyu', 'grafit', 'cam-okyanus', 'cam-gece', 'cam-orman', 'cam-gunbatimi', 'otomatik', 'bozuk', 'ozel', undefined]) assert.equal(isLightTheme(dark), false, String(dark));
 });
 
 test('applyTheme: cam temalarda data-theme, color-scheme ailesine gore ve meta uyar', () => {
@@ -274,7 +282,7 @@ test('index.html erken betigi ayni anahtari ve degerleri kullanir (yanip sonme y
   assert.match(body, /ipchat-theme/);
   assert.match(body, /prefers-color-scheme: dark/);
   assert.match(body, /try\s*\{/);
-  for (const c of ['koyu', 'acik', 'otomatik', 'ozel', 'cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta']) assert.ok(body.includes(`'${c}'`), c);
+  for (const c of ['koyu', 'acik', 'otomatik', 'grafit', 'kum', 'cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta', 'cam-orman', 'cam-gunbatimi', 'cam-nane']) assert.ok(body.includes(`'${c}'`), c);
 });
 
 // Erken betik gercekten calistirilir: sahte belgeyle her secim dogru data-theme verir, atmaz.

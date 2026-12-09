@@ -7,8 +7,8 @@
   /* Tema ilk boyanistan once: ana surec secimi ?theme= ile verir (koyu | acik | cam-* | otomatik); gecersizse koyu. */
   (function () {
     var root = document.documentElement;
-    var THEMES = ['koyu', 'acik', 'cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta'];
-    var LIGHT = ['acik', 'cam-buz', 'cam-lavanta'];
+    var THEMES = ['koyu', 'acik', 'grafit', 'kum', 'cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta', 'cam-orman', 'cam-gunbatimi', 'cam-nane'];
+    var LIGHT = ['acik', 'kum', 'cam-buz', 'cam-lavanta', 'cam-nane'];
     function set(theme) {
       root.dataset.theme = theme;
       root.style.colorScheme = LIGHT.indexOf(theme) !== -1 ? 'light' : 'dark';
@@ -127,6 +127,91 @@
   --input-border: #7a6d94;
   --danger: #b3261e;
   --chip-wait-bg: #f3e9cf;
+  --chip-wait-fg: #7a4d00;
+  }
+  :root[data-theme='grafit'] {
+  color-scheme: dark;
+  --bg: #101112;
+  --surface: #191a1c;
+  --border: #292a2c;
+  --text: #edeeee;
+  --muted: #a2a4a6;
+  --placeholder: #8b8d8f;
+  --accent: #e0a93f;
+  --accent-soft: #3a2c10;
+  --on-accent: #2a1d04;
+  --input-bg: #151618;
+  --input-border: #6d6f72;
+  --danger: #f87171;
+  --chip-wait-bg: #33280e;
+  --chip-wait-fg: #fbbf24;
+  }
+  :root[data-theme='kum'] {
+  color-scheme: light;
+  --bg: #f1f1e9;
+  --surface: #f9f9f3;
+  --border: #deddcc;
+  --text: #2b2b17;
+  --muted: #6b6a4e;
+  --placeholder: #6f6f53;
+  --accent: #704b12;
+  --accent-soft: #efe7d8;
+  --on-accent: #fbf9f6;
+  --input-bg: #fdfdfb;
+  --input-border: #80816a;
+  --danger: #b3261e;
+  --chip-wait-bg: #f7ecd2;
+  --chip-wait-fg: #7a4d00;
+  }
+  :root[data-theme='cam-orman'] {
+  color-scheme: dark;
+  --bg: #0b2015;
+  --surface: rgba(18, 50, 32, 0.62);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #e4f4ea;
+  --muted: #9dc2ac;
+  --placeholder: #8eb59e;
+  --accent: #5cd66b;
+  --accent-soft: #175325;
+  --on-accent: #06290d;
+  --input-bg: #0f311c;
+  --input-border: #6fa586;
+  --danger: #f58f90;
+  --chip-wait-bg: #3b2f12;
+  --chip-wait-fg: #fbc34a;
+  }
+  :root[data-theme='cam-gunbatimi'] {
+  color-scheme: dark;
+  --bg: #261412;
+  --surface: rgba(56, 32, 28, 0.6);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #f4e9e8;
+  --muted: #c4aaa7;
+  --placeholder: #b39693;
+  --accent: #f09d9a;
+  --accent-soft: #63322c;
+  --on-accent: #3a1814;
+  --input-bg: #3a1e1a;
+  --input-border: #a87e7a;
+  --danger: #f59a9d;
+  --chip-wait-bg: #3b3014;
+  --chip-wait-fg: #fbc34a;
+  }
+  :root[data-theme='cam-nane'] {
+  color-scheme: light;
+  --bg: #e3f5ee;
+  --surface: rgba(255, 255, 255, 0.55);
+  --border: rgba(22, 46, 38, 0.14);
+  --text: #162e26;
+  --muted: #4a6c60;
+  --placeholder: #56786c;
+  --accent: #09742f;
+  --accent-soft: #d3f0e0;
+  --on-accent: #f4fdf8;
+  --input-bg: #f7fcfa;
+  --input-border: #5f8576;
+  --danger: #b3261e;
+  --chip-wait-bg: #f7ecd2;
   --chip-wait-fg: #7a4d00;
   }
   body { font-family: -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 16px 0; box-sizing: border-box; }

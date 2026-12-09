@@ -7,8 +7,8 @@
   /* Tema ilk boyanistan once: ana surec secimi ?theme= ile verir (koyu | acik | cam-* | otomatik); gecersizse koyu. */
   (function () {
     var root = document.documentElement;
-    var THEMES = ['koyu', 'acik', 'cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta'];
-    var LIGHT = ['acik', 'cam-buz', 'cam-lavanta'];
+    var THEMES = ['koyu', 'acik', 'grafit', 'kum', 'cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta', 'cam-orman', 'cam-gunbatimi', 'cam-nane'];
+    var LIGHT = ['acik', 'kum', 'cam-buz', 'cam-lavanta', 'cam-nane'];
     function set(theme) {
       root.dataset.theme = theme;
       root.style.colorScheme = LIGHT.indexOf(theme) !== -1 ? 'light' : 'dark';
@@ -98,6 +98,66 @@
   --accent: #5b43a8;
   --accent-soft: #e0d8f2;
   --on-accent: #f8f6fd;
+  --danger: #b3261e;
+  }
+  :root[data-theme='grafit'] {
+  color-scheme: dark;
+  --bg: #101112;
+  --surface: #191a1c;
+  --border: #292a2c;
+  --text: #edeeee;
+  --muted: #a2a4a6;
+  --accent: #e0a93f;
+  --accent-soft: #3a2c10;
+  --on-accent: #2a1d04;
+  --danger: #f87171;
+  }
+  :root[data-theme='kum'] {
+  color-scheme: light;
+  --bg: #f1f1e9;
+  --surface: #f9f9f3;
+  --border: #deddcc;
+  --text: #2b2b17;
+  --muted: #6b6a4e;
+  --accent: #704b12;
+  --accent-soft: #efe7d8;
+  --on-accent: #fbf9f6;
+  --danger: #b3261e;
+  }
+  :root[data-theme='cam-orman'] {
+  color-scheme: dark;
+  --bg: #0b2015;
+  --surface: rgba(18, 50, 32, 0.62);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #e4f4ea;
+  --muted: #9dc2ac;
+  --accent: #5cd66b;
+  --accent-soft: #175325;
+  --on-accent: #06290d;
+  --danger: #f58f90;
+  }
+  :root[data-theme='cam-gunbatimi'] {
+  color-scheme: dark;
+  --bg: #261412;
+  --surface: rgba(56, 32, 28, 0.6);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #f4e9e8;
+  --muted: #c4aaa7;
+  --accent: #f09d9a;
+  --accent-soft: #63322c;
+  --on-accent: #3a1814;
+  --danger: #f59a9d;
+  }
+  :root[data-theme='cam-nane'] {
+  color-scheme: light;
+  --bg: #e3f5ee;
+  --surface: rgba(255, 255, 255, 0.55);
+  --border: rgba(22, 46, 38, 0.14);
+  --text: #162e26;
+  --muted: #4a6c60;
+  --accent: #09742f;
+  --accent-soft: #d3f0e0;
+  --on-accent: #f4fdf8;
   --danger: #b3261e;
   }
   html, body { height: 100%; }

@@ -76,7 +76,7 @@ test('calendarWindowOptions: çerçevesiz, sabitken boyutlandırma/taşıma kapa
   assert.equal(free.movable, true);
   assert.equal(free.alwaysOnTop, false);
   assert.equal(free.show, false);
-  assert.equal(free.skipTaskbar, false);
+  assert.equal(free.skipTaskbar, true);
   assert.equal(free.minWidth, MIN_SIZE.width);
   assert.equal(free.backgroundColor, '#000');
   const pinned = calendarWindowOptions({ ...DEFAULT_CALENDAR, pinned: true, alwaysOnTop: true, x: 10, y: 10 }, { areas: [area(0, 0, 1920, 1040)], backgroundColor: '#000' });

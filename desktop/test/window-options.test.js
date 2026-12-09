@@ -58,7 +58,7 @@ test('windowOptions(theme) uses backgroundFor(theme); default stays dark', () =>
 });
 
 // Cam temalar: pencere ilk boyanis rengi, web --bg (= --page-bg degradesinin ust rengi) ile ayni
-for (const cam of ['cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta']) {
+for (const cam of ['cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta', 'cam-orman', 'cam-gunbatimi', 'cam-nane']) {
   test(`backgroundFor(${cam}) is the top gradient colour (web --bg) of that theme`, () => {
     const css = readFileSync(fileURLToPath(new URL('../../web/src/style.css', import.meta.url)), 'utf8');
     const block = new RegExp(`:root\\[data-theme=['"]${cam}['"]\\]\\s*\\{[^}]*\\}`).exec(css);
@@ -72,17 +72,8 @@ for (const cam of ['cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta']) {
   });
 }
 
-// Ozel tema: pencere ilk boyanis rengi secilen Zemin rengi
-import * as webCustom from '../../web/src/lib/theme-custom.js';
-
-test('backgroundFor(ozel, custom) secilen Zemin rengidir; kayit yoksa/bozuksa koyu', () => {
-  const custom = webCustom.makeCustom('acik', { ...webCustom.defaultColors('acik'), bg: '#dde6ee' });
-  assert.ok(custom);
-  assert.equal(backgroundFor('ozel', custom), '#dde6ee');
-  assert.equal(windowOptions('ozel', custom).backgroundColor, '#dde6ee');
-  for (const bad of [undefined, null, {}, { colors: {} }, { colors: { bg: 'red' } }, { colors: { bg: 'javascript:1' } }]) {
-    assert.equal(backgroundFor('ozel', bad), '#0a1018');
-  }
-  // ozel disindaki secimler kayittan etkilenmez
-  assert.equal(backgroundFor('acik', custom), webBg('acik'));
-});
+for (const plain of ['grafit', 'kum']) {
+  test(`backgroundFor(${plain}) web --bg ile ayni`, () => {
+    assert.equal(backgroundFor(plain), webBg(plain));
+  });
+}

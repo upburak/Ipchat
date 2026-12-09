@@ -1,5 +1,5 @@
 // Tema belirteclerinin yazi/zemin cifti kurallari: [on, zemin, en az oran]. TEK KAYNAK: hem
-// web/test/theme-contrast.test.js (CSS temalari) hem de theme-custom.js (Ozel tema korumasi) bunu kullanir.
+// web/test/theme-contrast.test.js (CSS temalari) bunu kullanir.
 // 'a@b' = a rengi b'nin ustune bindirilmis.
 export const CONTRAST_PAIRS = [
   ...['bg', 'surface', 'surface-raised'].flatMap((bg) => [['text', bg, 4.5], ['muted', bg, 4.5]]),

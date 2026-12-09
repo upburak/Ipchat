@@ -73,7 +73,7 @@ export function calendarWindowOptions(calendar, { areas, backgroundColor }) {
     maximizable: false,
     fullscreenable: false,
     alwaysOnTop: calendar.alwaysOnTop,
-    skipTaskbar: false,
+    skipTaskbar: true,
     title: 'Ipchat Takvim',
     backgroundColor,
   };

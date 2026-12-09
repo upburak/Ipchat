@@ -87,7 +87,7 @@ const PAGES = ['connect.html', 'welcome.html'].map((file) => {
   return { file, html, themes, rest, inline, tokens: Object.fromEntries(themes.map((t) => [t.name, parseTokens(t.body)])) };
 });
 
-const SCHEME = { koyu: 'dark', acik: 'light', 'cam-okyanus': 'dark', 'cam-gece': 'dark', 'cam-buz': 'light', 'cam-lavanta': 'light' };
+const SCHEME = { koyu: 'dark', acik: 'light', grafit: 'dark', kum: 'light', 'cam-okyanus': 'dark', 'cam-gece': 'dark', 'cam-buz': 'light', 'cam-lavanta': 'light', 'cam-orman': 'dark', 'cam-gunbatimi': 'dark', 'cam-nane': 'light' };
 const LIGHT = Object.keys(SCHEME).filter((n) => SCHEME[n] === 'light');
 
 const REQUIRED = ['bg', 'surface', 'border', 'text', 'muted', 'accent', 'on-accent', 'accent-soft', 'danger'];
@@ -117,7 +117,7 @@ for (const page of PAGES) {
     }
   });
 
-  test(`${page.file}: carries a copy of all six themes (koyu, acik, four cam themes) with the same token names`, () => {
+  test(`${page.file}: carries a copy of all eleven themes with the same token names`, () => {
     assert.deepEqual(page.themes.map((t) => t.name).sort(), Object.keys(SCHEME).sort());
     for (const name of Object.keys(SCHEME)) {
       assert.deepEqual(Object.keys(page.tokens[name]).sort(), Object.keys(page.tokens.koyu).sort(), `${name} belirtec adlari koyu ile ayni degil`);

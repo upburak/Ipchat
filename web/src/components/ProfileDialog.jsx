@@ -4,7 +4,8 @@ import { useStore } from '../state/store.js';
 import { api } from '../lib/api.js';
 import { identityOf } from '../lib/upload-guard.js';
 import { sameSession } from '../lib/messages.js';
-import { resizeAvatar } from '../lib/avatar-image.js';
+import { renderPresetAvatar, resizeAvatar } from '../lib/avatar-image.js';
+import { PRESET_AVATARS, presetAvatarDataUrl } from '../lib/preset-avatars.js';
 import { AVATAR_TYPES, checkAvatarFile, displayNameOf, validateProfile } from '../lib/profile.js';
 import { useDialogFocus } from './useDialogFocus.js';
 import Avatar from './Avatar.jsx';
@@ -98,6 +99,14 @@ export default function ProfileDialog({ mode, person, returnFocusTo, onSaved, on
     );
   }
 
+  function pickPreset(index) {
+    if (busyRef.current) return;
+    run(
+      async () => api.uploadAvatar(await renderPresetAvatar(presetAvatarDataUrl(index))),
+      () => setResult({ type: 'ok', text: 'Avatar güncellendi' }),
+    );
+  }
+
   const heading = admin ? `Profil: ${displayNameOf(profile)}` : 'Profilim';
 
   return createPortal(
@@ -132,6 +141,16 @@ export default function ProfileDialog({ mode, person, returnFocusTo, onSaved, on
             </p>
           </div>
         </div>
+
+        {!admin && (
+          <div className="preset-avatars" role="group" aria-label="Hazır avatarlar">
+            {PRESET_AVATARS.map((a) => (
+              <button key={a.index} type="button" className="preset-avatar" disabled={busy} title={a.name} aria-label={`Hazır avatar: ${a.name}`} onClick={() => pickPreset(a.index)}>
+                <img src={presetAvatarDataUrl(a.index)} alt="" width="44" height="44" draggable={false} />
+              </button>
+            ))}
+          </div>
+        )}
 
         <form className="profile-form" onSubmit={save} noValidate>
           <div className="field">

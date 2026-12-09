@@ -7,19 +7,19 @@ const BACKGROUNDS = {
   'cam-okyanus': '#0b1620',
   'cam-gece': '#121326',
   'cam-buz': '#e3edf5',
+  grafit: '#101112',
+  kum: '#f1f1e9',
   'cam-lavanta': '#ebe6f4',
+  'cam-orman': '#0b2015',
+  'cam-gunbatimi': '#261412',
+  'cam-nane': '#e3f5ee',
 };
 
-// Ozel temada ilk boyanis rengi kullanicinin sectigi Zemin'dir (#rrggbb degilse koyu)
-export function backgroundFor(theme, custom = null) {
-  if (theme === 'ozel') {
-    const bg = custom?.colors?.bg;
-    return typeof bg === 'string' && /^#[0-9a-f]{6}$/i.test(bg) ? bg.toLowerCase() : BACKGROUNDS.koyu;
-  }
+export function backgroundFor(theme) {
   return Object.hasOwn(BACKGROUNDS, theme) ? BACKGROUNDS[theme] : BACKGROUNDS.koyu;
 }
 
-export function windowOptions(theme = 'koyu', custom = null) {
+export function windowOptions(theme = 'koyu') {
   return {
     width: 880,
     height: 682,
@@ -30,7 +30,7 @@ export function windowOptions(theme = 'koyu', custom = null) {
     autoHideMenuBar: true,
     title: 'Ipchat',
     show: false,
-    backgroundColor: backgroundFor(theme, custom),
+    backgroundColor: backgroundFor(theme),
   };
 }
 

@@ -30,3 +30,21 @@ export async function resizeAvatar(file) {
     if (typeof bitmap.close === 'function') bitmap.close();
   }
 }
+
+// Hazir avatar (SVG) -> 256x256 JPEG; sonrasi normal yukleme yolu.
+export async function renderPresetAvatar(dataUrl) {
+  const img = new Image();
+  img.src = dataUrl;
+  try {
+    await img.decode();
+  } catch {
+    throw new Error('Avatar hazırlanamadı');
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  canvas.getContext('2d').drawImage(img, 0, 0, 256, 256);
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
+  if (!blob) throw new Error('Avatar hazırlanamadı');
+  return blob;
+}

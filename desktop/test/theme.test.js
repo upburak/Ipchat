@@ -10,18 +10,10 @@ import {
   themeSourceFor,
   resolveDesktopTheme,
   isThemeSender,
-  CUSTOM_TOKEN_NAMES,
-  COLOR_KEYS,
-  CUSTOM_BASES,
-  sanitizeCustomConfig,
-  customFromConfig,
-  withCustom,
-  pageThemeFor,
 } from '../src/theme.js';
-import * as webCustom from '../../web/src/lib/theme-custom.js';
 
-test('masaustu secenekleri web ile ayni (koyu, acik, dort cam tema, ozel, otomatik)', async () => {
-  assert.deepEqual(THEME_CHOICES, ['koyu', 'acik', 'cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta', 'ozel', 'otomatik']);
+test('masaustu secenekleri web ile ayni (dort duz, yedi cam tema, otomatik)', async () => {
+  assert.equal(THEME_CHOICES.includes('ozel'), false);
   const web = await import('../../web/src/lib/theme.js');
   assert.deepEqual(THEME_CHOICES, web.THEME_CHOICES);
 });
@@ -55,6 +47,12 @@ test('themeSourceFor: Electron nativeTheme.themeSource degeri', () => {
   assert.equal(themeSourceFor('cam-gece'), 'dark');
   assert.equal(themeSourceFor('cam-buz'), 'light');
   assert.equal(themeSourceFor('cam-lavanta'), 'light');
+  assert.equal(themeSourceFor('grafit'), 'dark');
+  assert.equal(themeSourceFor('kum'), 'light');
+  assert.equal(themeSourceFor('cam-orman'), 'dark');
+  assert.equal(themeSourceFor('cam-gunbatimi'), 'dark');
+  assert.equal(themeSourceFor('cam-nane'), 'light');
+  assert.equal(themeSourceFor('ozel'), 'dark');
   assert.equal(themeSourceFor('bozuk'), 'dark');
 });
 
@@ -98,93 +96,15 @@ test('main.js: tema koprusu gondericiyi denetler, secimi config.json\'a yazar ve
   assert.match(preload, /setTheme:\s*\(choice\)\s*=>\s*ipcRenderer\.invoke\('theme:set',\s*choice\)/);
 });
 
-
-// ---- Ozel tema (tasarim 2026-12-03-tema-ozellestirme-design.md)
-const goodCustom = webCustom.makeCustom('acik', { ...webCustom.defaultColors('acik'), accent: '#7a2fa0' });
-
-test('ozel tema sabitleri web ile birebir ayni (belirtec adlari, alti renk, tabanlar)', () => {
-  assert.deepEqual(CUSTOM_TOKEN_NAMES, webCustom.CUSTOM_TOKEN_NAMES);
-  assert.deepEqual(COLOR_KEYS, webCustom.COLOR_KEYS);
-  assert.deepEqual(CUSTOM_BASES, webCustom.CUSTOM_BASES);
-});
-
-test('sanitizeCustomConfig: web sanitizeCustom ile ayni karari verir (gecerli, bozuk, tehlikeli, fazla anahtar)', () => {
-  const inputs = [
-    goodCustom,
-    JSON.stringify(goodCustom),
-    { ...goodCustom, evil: 1, colors: { ...goodCustom.colors, extra: '#000000' }, tokens: { ...goodCustom.tokens, extra: '#000000' } },
-    null, undefined, 5, 'x', '{', [], {},
-    { ...goodCustom, base: 'mor' },
-    { ...goodCustom, colors: { ...goodCustom.colors, bg: '#12' } },
-    { ...goodCustom, colors: { ...goodCustom.colors, bg: 'javascript:alert(1)' } },
-    { ...goodCustom, colors: { ...goodCustom.colors, text: 'a'.repeat(5000) } },
-    { ...goodCustom, tokens: { ...goodCustom.tokens, bg: 'url(http://evil)' } },
-    { ...goodCustom, tokens: { ...goodCustom.tokens, border: undefined } },
-    { ...goodCustom, colors: { ...goodCustom.colors, bg: goodCustom.colors.bg.toUpperCase() } },
-    'a'.repeat(100000),
-    JSON.parse('{"__proto__": {"x": 1}, "base": "koyu"}'),
-  ];
-  for (const input of inputs) {
-    assert.deepEqual(sanitizeCustomConfig(input), webCustom.sanitizeCustom(input), JSON.stringify(input)?.slice(0, 80));
-  }
-});
-
-test('customFromConfig / withCustom: yalniz gecerli kayit, diger ayarlar korunur, girdi degismez', () => {
-  const config = { theme: 'ozel', serverIdentity: { fingerprint: 'ab' } };
-  assert.equal(customFromConfig(config), null);
-  assert.equal(customFromConfig(null), null);
-  assert.equal(customFromConfig({ themeCustom: { ...goodCustom, base: 'mor' } }), null);
-  const next = withCustom(config, goodCustom);
-  assert.deepEqual(next, { ...config, themeCustom: goodCustom });
-  assert.deepEqual(config, { theme: 'ozel', serverIdentity: { fingerprint: 'ab' } });
-  assert.deepEqual(customFromConfig(next), goodCustom);
-  assert.equal(withCustom(config, { ...goodCustom, base: 'mor' }), null);
-  assert.equal(withCustom(config, null), null);
-  assert.equal(withCustom(config, 'x'), null);
-  // fazladan anahtar temizlenerek yazilir
-  assert.deepEqual(withCustom({}, { ...goodCustom, evil: 1 }).themeCustom, goodCustom);
-});
-
-test('themeSourceFor(ozel, custom): tabana gore; kayit yoksa koyu', () => {
-  assert.equal(themeSourceFor('ozel', goodCustom), 'light');
-  assert.equal(themeSourceFor('ozel', webCustom.makeCustom('koyu', webCustom.defaultColors('koyu'))), 'dark');
-  assert.equal(themeSourceFor('ozel', null), 'dark');
-  assert.equal(themeSourceFor('ozel'), 'dark');
-  assert.equal(themeSourceFor('acik', goodCustom), 'light', 'ozel disindaki secim kayittan etkilenmez');
-});
-
-test('resolveDesktopTheme: ozel oldugu gibi kalir (Otomatik ozeli secmez)', () => {
-  assert.equal(resolveDesktopTheme('ozel', true), 'ozel');
-  assert.equal(resolveDesktopTheme('ozel', false), 'ozel');
-});
-
-test('pageThemeFor: masaustu sayfalarina (?theme=) ozel tema yerine TABAN gider; digerleri oldugu gibi', () => {
-  assert.equal(pageThemeFor('ozel', goodCustom), 'acik');
-  assert.equal(pageThemeFor('ozel', webCustom.makeCustom('koyu', webCustom.defaultColors('koyu'))), 'koyu');
-  assert.equal(pageThemeFor('ozel', null), 'koyu');
-  assert.equal(pageThemeFor('cam-buz', goodCustom), 'cam-buz');
-  assert.equal(pageThemeFor('otomatik', goodCustom), 'otomatik');
-  assert.equal(pageThemeFor('bozuk', goodCustom), 'koyu');
-});
-
-test('main.js ve preload: ozel tema IPC kanallari gondericiyi denetler; esz zamanli kopru yalniz yetkili sayfaya', () => {
+test('main.js ve preload: theme:getSync gondericiyi denetler; ozel tema kanallari yok', () => {
   const main = readFileSync(fileURLToPath(new URL('../src/main.js', import.meta.url)), 'utf8');
-  for (const [kind, channel] of [['handle', 'theme:getCustom'], ['handle', 'theme:setCustom'], ['on', 'theme:getSync']]) {
-    const at = main.indexOf(`ipcMain.${kind}('${channel}'`);
-    assert.ok(at !== -1, `${channel} isleyicisi yok`);
-    assert.match(main.slice(at, at + 350), /isThemeSender\(event\.senderFrame\?\.url/, `${channel} gondericiyi denetlemiyor`);
-  }
-  // yazma yalnizca bagli sunucunun sayfasindan (ownPageUrls bos)
-  const setAt = main.indexOf("ipcMain.handle('theme:setCustom'");
-  assert.match(main.slice(setAt, setAt + 350), /isThemeSender\(event\.senderFrame\?\.url, serverUrl, \[\]\)/);
+  const at = main.indexOf("ipcMain.on('theme:getSync'");
+  assert.ok(at !== -1, 'theme:getSync isleyicisi yok');
+  assert.match(main.slice(at, at + 350), /isThemeSender\(event\.senderFrame\?\.url/);
   assert.match(main, /event\.returnValue/);
-  assert.match(main, /themeSourceFor\(themeChoice\(\), themeCustom\(\)\)/);
-  assert.match(main, /backgroundFor\(resolvedTheme\(\), themeCustom\(\)\)/);
-  assert.match(main, /windowOptions\(resolvedTheme\(\), themeCustom\(\)\)/);
-  assert.match(main, /theme: pageThemeFor\(themeChoice\(\), themeCustom\(\)\)/);
+  assert.doesNotMatch(main, /theme:(get|set)Custom/);
   const preload = readFileSync(fileURLToPath(new URL('../src/preload.cjs', import.meta.url)), 'utf8');
-  assert.match(preload, /getCustomTheme:\s*\(\)\s*=>\s*ipcRenderer\.invoke\('theme:getCustom'\)/);
-  assert.match(preload, /setCustomTheme:\s*\(custom\)\s*=>\s*ipcRenderer\.invoke\('theme:setCustom',\s*custom\)/);
+  assert.doesNotMatch(preload, /CustomTheme/);
   assert.match(preload, /themeSync/);
   assert.match(preload, /ipcRenderer\.sendSync\('theme:getSync'\)/);
 });

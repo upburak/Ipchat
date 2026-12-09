@@ -34,8 +34,8 @@ const REQUIRED = [
 // Renk olmayan, ama HER temada bulunmasi gereken belirtecler (cam temalari tasarimi §3)
 const REQUIRED_OTHER = ['glass-blur', 'page-bg'];
 
-const PLAIN_THEMES = ['koyu', 'acik'];
-const CAM_FAMILY = { 'cam-okyanus': 'dark', 'cam-gece': 'dark', 'cam-buz': 'light', 'cam-lavanta': 'light' };
+const PLAIN_THEMES = ['koyu', 'acik', 'grafit', 'kum'];
+const CAM_FAMILY = { 'cam-okyanus': 'dark', 'cam-gece': 'dark', 'cam-buz': 'light', 'cam-lavanta': 'light', 'cam-orman': 'dark', 'cam-gunbatimi': 'dark', 'cam-nane': 'light' };
 const ALL_THEMES = [...PLAIN_THEMES, ...Object.keys(CAM_FAMILY)];
 // Cam temalarinda yalnizca bunlar yarisaydamdir; opak geri donusun karsiliklari "-solid" adiyla ayni blokta durur
 const SOLID_PAIRS = { surface: 'surface-solid', 'surface-raised': 'surface-raised-solid', hover: 'hover-solid', 'own-bubble': 'own-bubble-solid' };
@@ -301,7 +301,7 @@ test('at least one theme block exists and each defines every required token', ()
   }
 });
 
-test('exactly the six themes exist: koyu, acik and four cam themes', () => {
+test('exactly the eleven themes exist: four plain and seven cam themes', () => {
   assert.deepEqual(themeTokens.map((t) => t.name).sort(), [...ALL_THEMES].sort());
 });
 
@@ -445,7 +445,7 @@ test('no colour literals outside the token blocks', () => {
     const rel = relative(srcDir, f);
     const src = readFileSync(f, 'utf8');
     // avatar.js PALETTE'i ve theme-custom-base.js (Ozel tema tabani; css ile esitligi theme-custom.test.js'te) renk degerinin izinli yerleri
-    if (rel !== join('lib', 'avatar.js') && rel !== join('lib', 'theme-custom-base.js')) {
+    if (rel !== join('lib', 'avatar.js') && rel !== join('lib', 'preset-avatars.js')) {
       const lits = findScriptColourLiterals(src);
       assert.deepEqual(lits, [], `${rel}: sabit renk degeri var: ${lits.join(', ')}`);
     }
