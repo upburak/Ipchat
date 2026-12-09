@@ -169,6 +169,47 @@ export function migrate(db) {
     db.exec('ALTER TABLE group_members ADD COLUMN joined_message_id INTEGER NOT NULL DEFAULT 0');
   }
 
+  // Ortak klasörler (tasarım 2026-12-09). folder_access.user_id 0 = herkes, bu yüzden yabancı anahtar YOK;
+  // silinen kullanıcının satırları kodda temizlenir (admin.js). folder_log'da kullanıcı adı kopyalanır.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS shared_folders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_shared_folders_name ON shared_folders (lower(name));
+    CREATE TABLE IF NOT EXISTS folder_access (
+      folder_id INTEGER NOT NULL REFERENCES shared_folders(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL,
+      level TEXT NOT NULL CHECK (level IN ('read', 'write', 'full')),
+      PRIMARY KEY (folder_id, user_id)
+    );
+    CREATE TABLE IF NOT EXISTS folder_files (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      folder_id INTEGER NOT NULL REFERENCES shared_folders(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      name_key TEXT NOT NULL,
+      size INTEGER NOT NULL,
+      owner_id INTEGER NOT NULL,
+      stored_name TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_folder_files_name ON folder_files (folder_id, name_key);
+    CREATE TABLE IF NOT EXISTS folder_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      at TEXT NOT NULL DEFAULT (datetime('now')),
+      user_id INTEGER,
+      username TEXT,
+      folder_id INTEGER,
+      folder_name TEXT,
+      file_name TEXT,
+      size INTEGER,
+      action TEXT NOT NULL,
+      result TEXT NOT NULL CHECK (result IN ('basarili', 'reddedildi', 'basarisiz')),
+      reason TEXT
+    );
+  `);
+
   const hasAdmin = db.prepare('SELECT 1 FROM users WHERE is_admin = 1 LIMIT 1').get();
   if (!hasAdmin) {
     db.exec('UPDATE users SET is_admin = 1 WHERE id = (SELECT MIN(id) FROM users)');
