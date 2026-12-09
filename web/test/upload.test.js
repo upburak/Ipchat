@@ -177,3 +177,15 @@ test('a response arriving after abort() does not settle a second time', async ()
   FakeXHR.last.onerror();
   await assert.rejects(promise, { code: 'ABORTED' });
 });
+
+test('accept ve tooBigText: ortak klasör yüklemesi { file } yanıtını kabul eder, 413 metni özelleşir', async () => {
+  const ok = start({ accept: (d) => Boolean(d.file) });
+  FakeXHR.last.respond(200, JSON.stringify({ file: { id: 1 }, overwritten: false }));
+  assert.deepEqual(await ok.promise, { file: { id: 1 }, overwritten: false });
+  const big = start({ tooBigText: 'Dosya çok büyük (en çok 200 MB)' });
+  FakeXHR.last.respond(413, '{}');
+  await assert.rejects(big.promise, { message: 'Dosya çok büyük (en çok 200 MB)', status: 413 });
+  const bad = start({ accept: (d) => Boolean(d.file) });
+  FakeXHR.last.respond(200, JSON.stringify({ url: '/x' }));
+  await assert.rejects(bad.promise, { status: 200 });
+});

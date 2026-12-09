@@ -5,6 +5,7 @@ import { connectSocket, disconnectSocket } from '../lib/socket.js';
 import ContactList from '../components/ContactList.jsx';
 import ChatWindow from '../components/ChatWindow.jsx';
 import AdminPanel from '../components/AdminPanel.jsx';
+import FoldersPanel from '../components/FoldersPanel.jsx';
 import ThemeMenu from '../components/ThemeMenu.jsx';
 import StatusMenu from '../components/StatusMenu.jsx';
 import { APP_VERSION_LABEL } from '../lib/version.js';
@@ -48,12 +49,15 @@ export default function ChatApp() {
   } = useStore();
 
   const [showAdmin, setShowAdmin] = useState(false);
+  const [showFolders, setShowFolders] = useState(false); // ortak klasor gezgini; Hesaplar ile birlikte acilmaz
   const [profileDialog, setProfileDialog] = useState(null); // { trigger }: Profilim penceresi
   const [dragActive, setDragActive] = useState(false);
   const [appNotices, setAppNotices] = useState([]); // sohbet penceresi yokken bilgi satiri
   const lastNotifiedAt = useRef({});
   const showAdminRef = useRef(showAdmin);
   showAdminRef.current = showAdmin;
+  const showFoldersRef = useRef(showFolders);
+  showFoldersRef.current = showFolders;
   // Acik ChatWindow kendi handleFiles'ini buraya koyar; birakilan dosyalar ayni siradan gider.
   const dropHandlerRef = useRef(null);
 
@@ -96,8 +100,12 @@ export default function ChatApp() {
       hide();
       const state = useStore.getState();
       const files = e.dataTransfer.files;
-      const target = dropTarget({ activeConversation: state.activeConversation, showAdmin: showAdminRef.current });
-      if (target === 'chat' && dropHandlerRef.current) {
+      const target = dropTarget({
+        activeConversation: state.activeConversation,
+        showAdmin: showAdminRef.current || showFoldersRef.current,
+      });
+      // Klasorler gorunumundeyken birakilan dosya acik klasore gider (FoldersPanel yerlestirir).
+      if ((target === 'chat' || showFoldersRef.current) && dropHandlerRef.current) {
         dropHandlerRef.current(files);
         return;
       }
@@ -307,6 +315,7 @@ export default function ChatApp() {
       useStore.getState().setActiveConversation({ type, id, name });
       useStore.getState().requestComposerFocus(); // imlec yazi kutusuna (kullanici istegi, 2 Aralik)
       setShowAdmin(false); // bildirime tiklamak Hesaplar'i kapatir (tasarim §7.9)
+      setShowFolders(false);
     });
 
     let stopPending = null;
@@ -323,7 +332,10 @@ export default function ChatApp() {
         if (result.fresh.length > 0) window.ipchat?.notify?.(notificationText(result.fresh));
         window.ipchat?.setBadge?.(count);
       });
-      window.ipchat?.onOpenAdmin?.(() => setShowAdmin(true));
+      window.ipchat?.onOpenAdmin?.(() => {
+        setShowAdmin(true);
+        setShowFolders(false);
+      });
     }
 
     return () => {
@@ -355,7 +367,7 @@ export default function ChatApp() {
           </button>
           <span className="sidebar-actions">
             {currentUser?.isAdmin && (
-              <button className="link" onClick={() => setShowAdmin(!showAdmin)}>
+              <button className="link" onClick={() => { setShowAdmin(!showAdmin); setShowFolders(false); }}>
                 Hesaplar
                 {pendingCount > 0 && <span className="badge">{pendingCount}</span>}
               </button>
@@ -367,7 +379,18 @@ export default function ChatApp() {
             </button>
           </span>
         </div>
-        <ContactList onPick={() => setShowAdmin(false)} />
+        <button
+          type="button"
+          className="sidebar-nav"
+          aria-pressed={showFolders}
+          onClick={() => {
+            setShowFolders(!showFolders);
+            setShowAdmin(false);
+          }}
+        >
+          Klasörler
+        </button>
+        <ContactList onPick={() => { setShowAdmin(false); setShowFolders(false); }} />
         {APP_VERSION_LABEL && (
           <div className="version-tag" title="Bu arayüz sunucudan gelir; sürüm sunucu bilgisayarındaki sürümdür">
             {APP_VERSION_LABEL}
@@ -377,6 +400,8 @@ export default function ChatApp() {
       <main className="main">
         {showAdmin ? (
           <AdminPanel />
+        ) : showFolders ? (
+          <FoldersPanel dragActive={dragActive} dropHandlerRef={dropHandlerRef} />
         ) : activeConversation ? (
           <ChatWindow dragActive={dragActive} dropHandlerRef={dropHandlerRef} />
         ) : (

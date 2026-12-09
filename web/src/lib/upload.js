@@ -6,7 +6,11 @@ function fail(message, extra) {
   return Object.assign(new Error(message), extra);
 }
 
-export function uploadFile(file, { url, token, onProgress, XHR = XMLHttpRequest } = {}) {
+// accept: yanit gecerli mi (varsayilan: mesaj dosyasi yaniti { url }); tooBigText: 413 metni.
+// Ortak klasor yuklemesi { file, overwritten } doner ve sinir 200 MB'tir, ikisini buradan ayarlar.
+const hasUrl = (data) => typeof data.url === 'string';
+
+export function uploadFile(file, { url, token, onProgress, XHR = XMLHttpRequest, accept = hasUrl, tooBigText = TOO_BIG } = {}) {
   const xhr = new XHR();
   let settled = false;
   let rejectOuter;
@@ -38,10 +42,10 @@ export function uploadFile(file, { url, token, onProgress, XHR = XMLHttpRequest 
       const isObject = data && typeof data === 'object';
       if (status >= 200 && status < 300) {
         // Sunucu her basarili yuklemede { url, ... } doner; yoksa bu bizim sunucumuz degildir.
-        if (isObject && !Array.isArray(data) && typeof data.url === 'string') return done(resolve, data);
+        if (isObject && !Array.isArray(data) && accept(data)) return done(resolve, data);
         return done(reject, fail(FAILED, { status }));
       }
-      if (status === 413) return done(reject, fail(TOO_BIG, { status }));
+      if (status === 413) return done(reject, fail(tooBigText, { status }));
       const text = isObject && typeof data.error === 'string' && data.error ? data.error : FAILED;
       return done(reject, fail(text, { status }));
     };

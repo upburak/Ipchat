@@ -65,6 +65,57 @@ export const api = {
   searchMessages: (params) => request(`/api/messages/search?${new URLSearchParams(params).toString()}`, { auth: true }),
   messagesAround: (params) => request(`/api/messages/around?${new URLSearchParams(params).toString()}`, { auth: true }),
 
+  // Ortak klasorler (sunucu 0.10+; yalnizca sunucuda duran klasorler): seviye 'read'|'write'|'full'.
+  listFolders: () => request('/api/folders', { auth: true }),
+  folderFiles: (id) => request(`/api/folders/${id}/files`, { auth: true }),
+  deleteFolderFile: (id, fileId) => request(`/api/folders/${id}/files/${fileId}`, { method: 'DELETE', auth: true }),
+  folderLog: () => request('/api/folders/log?limit=200', { auth: true }),
+  // Indirme kimlik ister: fetch + Bearer -> blob -> a[download] (ozgun ad). 401'de oturum kapanir.
+  downloadFolderFile: async (id, file) => {
+    const { serverUrl, token } = useStore.getState();
+    const res = await fetch(`${serverUrl}/api/folders/${id}/files/${file.id}/download`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) useStore.getState().logout('Oturumun sonlandırıldı. Lütfen tekrar giriş yap.');
+      throw new Error(data.error || 'İndirme başarısız');
+    }
+    const blob = await res.blob();
+    const href = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 10000);
+  },
+  startFolderUpload: (id, file, onProgress) => {
+    const { serverUrl, token } = useStore.getState();
+    const handle = uploadFile(file, {
+      url: `${serverUrl}/api/folders/${id}/files`,
+      token,
+      onProgress,
+      accept: (d) => Boolean(d.file),
+      tooBigText: 'Dosya çok büyük (en çok 200 MB)',
+    });
+    const promise = handle.promise.catch((err) => {
+      if (err && err.status === 401) useStore.getState().logout('Oturumun sonlandırıldı. Lütfen tekrar giriş yap.');
+      throw err;
+    });
+    return { promise, abort: handle.abort };
+  },
+
+  // Klasor yonetimi (yalnizca yonetici). entries: [{ userId, level }], userId 0 = herkes.
+  adminFolders: () => request('/api/admin/folders', { auth: true }),
+  adminCreateFolder: (name) => request('/api/admin/folders', { method: 'POST', body: { name }, auth: true }),
+  adminRenameFolder: (id, name) => request(`/api/admin/folders/${id}`, { method: 'PATCH', body: { name }, auth: true }),
+  adminDeleteFolder: (id) => request(`/api/admin/folders/${id}`, { method: 'DELETE', auth: true }),
+  adminSetFolderAccess: (id, entries) =>
+    request(`/api/admin/folders/${id}/access`, { method: 'PUT', body: { entries }, auth: true }),
+  adminFolderLog: () => request('/api/admin/folders/log?limit=200', { auth: true }),
+
   // Iptal edilebilir yukleme: { promise, abort() }. 401'de oturum diger istekler gibi kapanir.
   startUpload: (file, onProgress) => {
     const { serverUrl, token } = useStore.getState();

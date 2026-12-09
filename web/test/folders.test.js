@@ -1,0 +1,101 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  LEVEL_LABELS,
+  canUpload,
+  canDeleteFile,
+  describeLog,
+  whenText,
+  accessRows,
+  entriesFromRows,
+} from '../src/lib/folders.js';
+
+test('LEVEL_LABELS: üç seviye Türkçe etiketli', () => {
+  assert.deepEqual(LEVEL_LABELS, { read: 'Okuma', write: 'Okuma ve yazma', full: 'Tam yetki' });
+});
+
+test('canUpload: yalnızca write ve full', () => {
+  assert.equal(canUpload('read'), false);
+  assert.equal(canUpload('write'), true);
+  assert.equal(canUpload('full'), true);
+  assert.equal(canUpload(null), false);
+  assert.equal(canUpload(undefined), false);
+});
+
+test('canDeleteFile: read hayır; write yalnızca kendi dosyası; full hepsi; seviyesiz hayır', () => {
+  const mine = { ownerId: 5 };
+  const theirs = { ownerId: 6 };
+  assert.equal(canDeleteFile('read', mine, 5), false);
+  assert.equal(canDeleteFile('write', mine, 5), true);
+  assert.equal(canDeleteFile('write', theirs, 5), false);
+  assert.equal(canDeleteFile('full', theirs, 5), true);
+  assert.equal(canDeleteFile(null, mine, 5), false);
+  assert.equal(canDeleteFile('write', null, 5), false);
+  assert.equal(canDeleteFile('write', { ownerId: null }, null), false);
+});
+
+test('describeLog: başarılı işlemler Türkçe cümle', () => {
+  const base = { username: 'Ali', folderName: 'Taramalar', fileName: 'rapor.pdf', result: 'basarili' };
+  assert.equal(describeLog({ ...base, action: 'birakma' }), 'Ali, "Taramalar" klasörüne rapor.pdf dosyasını bıraktı');
+  assert.equal(describeLog({ ...base, action: 'indirme' }), 'Ali, "Taramalar" klasöründen rapor.pdf dosyasını indirdi');
+  assert.equal(describeLog({ ...base, action: 'silme' }), 'Ali, "Taramalar" klasöründen rapor.pdf dosyasını sildi');
+  assert.equal(describeLog({ ...base, action: 'uzerine-yazma' }), 'Ali, "Taramalar" klasöründeki rapor.pdf dosyasının üzerine yazdı');
+  assert.equal(describeLog({ ...base, action: 'listeleme', fileName: null }), 'Ali, "Taramalar" klasörünün dosya listesine baktı');
+});
+
+test('describeLog: reddedilen ve başarısız denemelerde neden yazılır', () => {
+  const e = { username: 'Ali', folderName: 'Taramalar', fileName: 'x.pdf', action: 'silme', result: 'reddedildi', reason: 'Yetkin yok' };
+  assert.equal(describeLog(e), 'Ali, "Taramalar" / x.pdf: silme reddedildi: Yetkin yok');
+  assert.equal(describeLog({ ...e, result: 'basarisiz', reason: '' }), 'Ali, "Taramalar" / x.pdf: silme başarısız');
+  assert.equal(describeLog({ username: 'Ali', folderName: 'T', action: 'listeleme', result: 'reddedildi' }), 'Ali, "T": listeleme reddedildi');
+});
+
+test('describeLog: bozuk girdide boş ya da güvenli metin', () => {
+  assert.equal(describeLog(null), '');
+  assert.equal(describeLog(undefined), '');
+  assert.match(describeLog({ action: 'birakma', result: 'basarili' }), /^Bir kullanıcı, /);
+});
+
+test('whenText: SQLite UTC dizesi ve ISO okunur, bozuk girdi boş', () => {
+  assert.notEqual(whenText('2026-12-09 10:20:00'), '');
+  assert.notEqual(whenText('2026-12-09T10:20:00Z'), '');
+  assert.equal(whenText(null), '');
+  assert.equal(whenText('çöp'), '');
+});
+
+const USERS = [
+  { id: 3, username: 'zeynep', displayName: 'Zeynep', status: 'active' },
+  { id: 2, username: 'ali', displayName: 'Ali', status: 'active' },
+  { id: 4, username: 'bekleyen', status: 'pending' },
+  { id: 5, username: 'kapali', status: 'disabled' },
+];
+
+test('accessRows: Herkes ilk, kişiler ada göre, seviyesiz null, bekleyen hesap yok', () => {
+  const rows = accessRows([{ userId: 0, level: 'read' }, { userId: 3, level: 'write' }], USERS);
+  assert.deepEqual(rows, [
+    { userId: 0, label: 'Herkes', level: 'read' },
+    { userId: 2, label: 'Ali', level: null },
+    { userId: 3, label: 'Zeynep', level: 'write' },
+  ]);
+});
+
+test('accessRows: erişimi olan kapalı hesap görünür kalır, bozuk girdi çökertmez', () => {
+  const rows = accessRows([{ userId: 5, level: 'read' }], USERS);
+  assert.ok(rows.some((r) => r.userId === 5 && r.level === 'read'));
+  assert.deepEqual(accessRows(null, null), [{ userId: 0, label: 'Herkes', level: null }]);
+});
+
+test('entriesFromRows: seviyesizler çıkar, Herkes userId 0; gidiş-dönüş eşit', () => {
+  const access = [{ userId: 0, level: 'read' }, { userId: 3, level: 'full' }];
+  const entries = entriesFromRows(accessRows(access, USERS));
+  assert.deepEqual(entries, access);
+  assert.deepEqual(entriesFromRows(null), []);
+});
+
+test('ChatApp: Klasörler görünümü Hesaplar ile aynı anda açılmaz ve sohbet bırakmasını almaz', () => {
+  const src = readFileSync(new URL('../src/pages/ChatApp.jsx', import.meta.url), 'utf8');
+  assert.match(src, /setShowAdmin\(!showAdmin\);\s*setShowFolders\(false\)/);
+  assert.match(src, /setShowFolders\(!showFolders\);\s*setShowAdmin\(false\)/);
+  assert.match(src, /showAdmin: showAdminRef\.current \|\| showFoldersRef\.current/);
+});

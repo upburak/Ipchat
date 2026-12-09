@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { cycleFocus } from '../lib/viewer.js';
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled])';
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled])';
 
 // Kalici (modal) pencerelerin ortak klavye davranisi: acilinca odak initialRef'e gelir,
 // Esc kapatir, Tab pencerenin icinde doner, kapaninca odak acan ogeye doner.
