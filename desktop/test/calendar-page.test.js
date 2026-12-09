@@ -5,7 +5,8 @@ import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../src/calendar.html', import.meta.url), 'utf8');
 const preload = fs.readFileSync(new URL('../src/calendar-preload.cjs', import.meta.url), 'utf8');
 const service = fs.readFileSync(new URL('../src/reminders-service.js', import.meta.url), 'utf8');
-const script = html.split('<script>')[1].split('</script>')[0];
+const script = html.split('<script>').pop().split('</script>')[0]; // sayfa betiği sonuncu; baştaki erken tema betiği ayrı
+const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 
 test('takvim sayfası kullanıcı verisini yalnızca textContent ile yazar (innerHTML/insertAdjacentHTML/eval yok)', () => {
   for (const bad of ['innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval(', 'new Function']) {
@@ -52,4 +53,15 @@ test('yapıldı işareti onay ister ve durum etiketleri Türkçe yazılır', () 
   }
   // kutu tıklanınca (işaretsizken) varsayılan engellenir; setDone(true) yalnızca onay düğmesinden gelir
   assert.equal((script.match(/setDone\([^)]*true\)/g) || []).length, 1);
+});
+
+test('takvim sohbet temasını izler: ?theme= ile açılır, tema değişince canlı güncellenir', () => {
+  assert.match(service, /query:\s*\{\s*theme:\s*getTheme\(\)/); // açılışta seçili tema
+  assert.match(service, /'cal:theme'/); // canlı güncelleme olayı
+  assert.match(preload, /onTheme:\s*\(cb\)\s*=>\s*on\('cal:theme'/);
+  assert.match(script, /window\.calendar\.onTheme\(/);
+  assert.match(script, /window\.ipchatApplyTheme\(/);
+  assert.match(main, /getTheme:\s*\(\)\s*=>\s*themeChoice\(\)/);
+  assert.match(main, /reminders\?\.setTheme\(/); // theme:set ve nativeTheme 'updated' yolu
+  assert.ok((main.match(/reminders\?\.setTheme\(/g) || []).length >= 2);
 });

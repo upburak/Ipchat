@@ -15,7 +15,7 @@ import { isTrustedSender } from './navigation.js';
 const TICK_MS = 30_000;
 const SAVE_DEBOUNCE_MS = 400;
 
-export function createRemindersService({ dir, here, loadConfig, saveConfig, webPreferences, getBackground }) {
+export function createRemindersService({ dir, here, loadConfig, saveConfig, webPreferences, getBackground, getTheme }) {
   const calendarFileUrl = pathToFileURL(path.join(here, 'calendar.html')).href;
   const preloadPath = path.join(here, 'calendar-preload.cjs');
   let store = null;
@@ -219,7 +219,7 @@ export function createRemindersService({ dir, here, loadConfig, saveConfig, webP
       clearTimeout(saveTimer);
       win = null;
     });
-    win.loadFile(path.join(here, 'calendar.html')).catch(() => {});
+    win.loadFile(path.join(here, 'calendar.html'), { query: { theme: getTheme() } }).catch(() => {});
   }
 
   function start() {
@@ -258,6 +258,12 @@ export function createRemindersService({ dir, here, loadConfig, saveConfig, webP
     start,
     stop,
     showCalendar,
+    // Sohbet teması değişti (ya da Otomatik'te sistem değişti): açık takvim penceresi canlı güncellenir.
+    setTheme(choice) {
+      if (!alive()) return;
+      win.setBackgroundColor(getBackground());
+      win.webContents.send('cal:theme', choice);
+    },
     setOn(on) {
       if (on) {
         const result = start();

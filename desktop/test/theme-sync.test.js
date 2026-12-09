@@ -79,7 +79,7 @@ function findColourLiterals(cssText) {
 const webCss = read('../../web/src/style.css');
 const web = Object.fromEntries(extractThemeBlocks(webCss).themes.map((t) => [t.name, parseTokens(t.body)]));
 
-const PAGES = ['connect.html', 'welcome.html'].map((file) => {
+const PAGES = ['connect.html', 'welcome.html', 'calendar.html'].map((file) => {
   const html = read(`../src/${file}`);
   const style = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n');
   const { themes, rest } = extractThemeBlocks(style);

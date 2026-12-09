@@ -1,24 +1,229 @@
 <!doctype html>
-<html lang="tr">
+<html lang="tr" data-theme="koyu">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ipchat Takvim</title>
-<style>
-  :root {
-    color-scheme: dark;
-    --bg: #0a1018; --surface: #121b27; --raised: #182434; --border: #263447; --text: #e6edf5; --muted: #9fb0c3;
-    --accent: #33c9dc; --accent-ink: #04222a; --danger: #ff9a9a; --ok: #5fd3a0; --warn: #f0b86e;
-    --field: #0d1520; --field-border: #5b7189;
-  }
-  @media (prefers-color-scheme: light) {
-    :root {
-      color-scheme: light;
-      --bg: #e8edf2; --surface: #f3f6f9; --raised: #ffffff; --border: #c3cdd8; --text: #15212d; --muted: #4a5b6d;
-      --accent: #0a6c78; --accent-ink: #ffffff; --danger: #b42318; --ok: #0a7a4f; --warn: #8a5a00;
-      --field: #ffffff; --field-border: #6b7f93;
+<script>
+  /* Tema ilk boyanistan once: ana surec secimi ?theme= ile verir (koyu | acik | cam-* | otomatik); gecersizse koyu.
+     Tema acik pencerede degisirse ana surec 'cal:theme' gonderir, sayfa window.ipchatApplyTheme'i cagirir. */
+  (function () {
+    var root = document.documentElement;
+    var THEMES = ['koyu', 'acik', 'grafit', 'kum', 'cam-okyanus', 'cam-gece', 'cam-buz', 'cam-lavanta', 'cam-orman', 'cam-gunbatimi', 'cam-nane'];
+    var LIGHT = ['acik', 'kum', 'cam-buz', 'cam-lavanta', 'cam-nane'];
+    var stopAuto = null;
+    function set(theme) {
+      root.dataset.theme = theme;
+      root.style.colorScheme = LIGHT.indexOf(theme) !== -1 ? 'light' : 'dark';
     }
+    function apply(choice) {
+      if (stopAuto) { stopAuto(); stopAuto = null; }
+      if (THEMES.indexOf(choice) !== -1) set(choice);
+      else if (choice === 'otomatik') {
+        try {
+          var mql = window.matchMedia('(prefers-color-scheme: dark)');
+          var onChange = function (e) { set(e.matches ? 'koyu' : 'acik'); };
+          set(mql.matches ? 'koyu' : 'acik');
+          mql.addEventListener('change', onChange);
+          stopAuto = function () { try { mql.removeEventListener('change', onChange); } catch (e) {} };
+        } catch (e) { set('koyu'); }
+      } else set('koyu');
+    }
+    window.ipchatApplyTheme = apply;
+    var choice = null;
+    try { choice = new URLSearchParams(location.search).get('theme'); } catch (e) { choice = null; }
+    apply(choice);
+  })();
+</script>
+<style>
+  /* Renkler yalnızca bu bloklarda durur (web/src/style.css ile aynı ad ve değer; theme-sync.test.js eşitliği denetler). Cam temalar burada DÜZ kopyadır. */
+  :root[data-theme='koyu'] {
+  color-scheme: dark;
+  --bg: #0a1018;
+  --surface: #101a25;
+  --surface-raised: #16222f;
+  --border: #1b2a3a;
+  --text: #e6eef5;
+  --muted: #93a4b5;
+  --accent: #33c9dc;
+  --accent-soft: #0f3440;
+  --on-accent: #06222a;
+  --input-bg: #0d1620;
+  --input-border: #586f87;
+  --danger: #f87171;
+  --chip-ok-fg: #6ee7b7;
+  --chip-wait-fg: #fbbf24;
+  }
+  :root[data-theme='acik'] {
+  color-scheme: light;
+  --bg: #e8edf2;
+  --surface: #f3f6f9;
+  --surface-raised: #f8fafc;
+  --border: #cbd5df;
+  --text: #15212d;
+  --muted: #4c5d6d;
+  --accent: #0a6c78;
+  --accent-soft: #d6edf1;
+  --on-accent: #f5fbfc;
+  --input-bg: #fbfcfd;
+  --input-border: #738292;
+  --danger: #b3261e;
+  --chip-ok-fg: #0c5e43;
+  --chip-wait-fg: #7a4d00;
+  }
+  :root[data-theme='cam-okyanus'] {
+  color-scheme: dark;
+  --bg: #0b1620;
+  --surface: rgba(18, 36, 50, 0.62);
+  --surface-raised: rgba(22, 44, 60, 0.86);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #e4eef4;
+  --muted: #9db3c2;
+  --accent: #5cc7d6;
+  --accent-soft: #174553;
+  --on-accent: #062229;
+  --input-bg: #0f2431;
+  --input-border: #6f8ea5;
+  --danger: #f58f90;
+  --chip-ok-fg: #7eeac1;
+  --chip-wait-fg: #fbc34a;
+  }
+  :root[data-theme='cam-gece'] {
+  color-scheme: dark;
+  --bg: #121326;
+  --surface: rgba(28, 29, 56, 0.6);
+  --surface-raised: rgba(34, 35, 66, 0.86);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #e8e9f4;
+  --muted: #a7a9c4;
+  --accent: #9aa5f0;
+  --accent-soft: #2c2f63;
+  --on-accent: #14163a;
+  --input-bg: #1a1b3a;
+  --input-border: #7a7ea8;
+  --danger: #f59a9d;
+  --chip-ok-fg: #80ecc4;
+  --chip-wait-fg: #fbc34a;
+  }
+  :root[data-theme='cam-buz'] {
+  color-scheme: light;
+  --bg: #e3edf5;
+  --surface: rgba(255, 255, 255, 0.55);
+  --surface-raised: rgba(255, 255, 255, 0.8);
+  --border: rgba(22, 34, 46, 0.14);
+  --text: #16222e;
+  --muted: #4a5c6c;
+  --accent: #0b6b86;
+  --accent-soft: #d3e8f0;
+  --on-accent: #f4fbfd;
+  --input-bg: #f7fafc;
+  --input-border: #6b7f90;
+  --danger: #b3261e;
+  --chip-ok-fg: #0c5e43;
+  --chip-wait-fg: #7a4d00;
+  }
+  :root[data-theme='cam-lavanta'] {
+  color-scheme: light;
+  --bg: #ebe6f4;
+  --surface: rgba(255, 255, 255, 0.55);
+  --surface-raised: rgba(255, 255, 255, 0.8);
+  --border: rgba(35, 29, 51, 0.14);
+  --text: #231d33;
+  --muted: #55496b;
+  --accent: #5b43a8;
+  --accent-soft: #e0d8f2;
+  --on-accent: #f8f6fd;
+  --input-bg: #f9f7fc;
+  --input-border: #7a6d94;
+  --danger: #b3261e;
+  --chip-ok-fg: #0c5e43;
+  --chip-wait-fg: #7a4d00;
+  }
+  :root[data-theme='grafit'] {
+  color-scheme: dark;
+  --bg: #101112;
+  --surface: #191a1c;
+  --surface-raised: #212224;
+  --border: #292a2c;
+  --text: #edeeee;
+  --muted: #a2a4a6;
+  --accent: #e0a93f;
+  --accent-soft: #3a2c10;
+  --on-accent: #2a1d04;
+  --input-bg: #151618;
+  --input-border: #6d6f72;
+  --danger: #f87171;
+  --chip-ok-fg: #6ee7b7;
+  --chip-wait-fg: #fbbf24;
+  }
+  :root[data-theme='kum'] {
+  color-scheme: light;
+  --bg: #f1f1e9;
+  --surface: #f9f9f3;
+  --surface-raised: #fcfcf8;
+  --border: #deddcc;
+  --text: #2b2b17;
+  --muted: #6b6a4e;
+  --accent: #704b12;
+  --accent-soft: #efe7d8;
+  --on-accent: #fbf9f6;
+  --input-bg: #fdfdfb;
+  --input-border: #80816a;
+  --danger: #b3261e;
+  --chip-ok-fg: #0c5e43;
+  --chip-wait-fg: #7a4d00;
+  }
+  :root[data-theme='cam-orman'] {
+  color-scheme: dark;
+  --bg: #0b2015;
+  --surface: rgba(18, 50, 32, 0.62);
+  --surface-raised: rgba(22, 60, 38, 0.86);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #e4f4ea;
+  --muted: #9dc2ac;
+  --accent: #5cd66b;
+  --accent-soft: #175325;
+  --on-accent: #06290d;
+  --input-bg: #0f311c;
+  --input-border: #6fa586;
+  --danger: #f58f90;
+  --chip-ok-fg: #7eeac1;
+  --chip-wait-fg: #fbc34a;
+  }
+  :root[data-theme='cam-gunbatimi'] {
+  color-scheme: dark;
+  --bg: #261412;
+  --surface: rgba(56, 32, 28, 0.6);
+  --surface-raised: rgba(66, 38, 34, 0.86);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #f4e9e8;
+  --muted: #c4aaa7;
+  --accent: #f09d9a;
+  --accent-soft: #63322c;
+  --on-accent: #3a1814;
+  --input-bg: #3a1e1a;
+  --input-border: #a87e7a;
+  --danger: #f59a9d;
+  --chip-ok-fg: #80ecc4;
+  --chip-wait-fg: #fbc34a;
+  }
+  :root[data-theme='cam-nane'] {
+  color-scheme: light;
+  --bg: #e3f5ee;
+  --surface: rgba(255, 255, 255, 0.55);
+  --surface-raised: rgba(255, 255, 255, 0.8);
+  --border: rgba(22, 46, 38, 0.14);
+  --text: #162e26;
+  --muted: #4a6c60;
+  --accent: #09742f;
+  --accent-soft: #d3f0e0;
+  --on-accent: #f4fdf8;
+  --input-bg: #f7fcfa;
+  --input-border: #5f8576;
+  --danger: #b3261e;
+  --chip-ok-fg: #0c5e43;
+  --chip-wait-fg: #7a4d00;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
@@ -46,11 +251,11 @@
     position: relative; min-height: 28px; border: 1px solid transparent; border-radius: 10px; background: transparent;
     padding: 1px 0 6px; text-align: center; line-height: 1.3;
   }
-  .day:hover { border-color: var(--border); background: var(--surface); }
+  .day:hover { border-color: var(--border); background: var(--accent-soft); }
   .day.weekend { color: var(--muted); }
   .day.other { color: var(--muted); opacity: 0.55; }
   .day.today { border-color: var(--accent); font-weight: 700; }
-  .day.selected { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); opacity: 1; }
+  .day.selected { background: var(--accent); color: var(--on-accent); border-color: var(--accent); opacity: 1; }
   .day .dot { position: absolute; left: 50%; bottom: 2px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: currentColor; }
   .panel { flex: 1; border: 1px solid var(--border); background: var(--surface); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
   .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex: none; }
@@ -60,31 +265,31 @@
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   li {
     display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 6px 6px 8px;
-    background: var(--raised); border: 1px solid var(--border); border-left: 3px solid var(--muted); border-radius: 8px; user-select: text;
+    background: var(--surface-raised); border: 1px solid var(--border); border-left: 3px solid var(--muted); border-radius: 8px; user-select: text;
   }
   li.wait { border-left-color: var(--accent); }
   li.missed { border-left-color: var(--danger); }
-  li.done { border-left-color: var(--ok); opacity: 0.65; }
+  li.done { border-left-color: var(--chip-ok-fg); opacity: 0.65; }
   li .time { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
   li .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   li.done .text { text-decoration: line-through; color: var(--muted); }
   .chip { flex: none; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; border: 1px solid currentColor; }
-  .chip.wait { color: var(--accent); }
+  .chip.wait { color: var(--chip-wait-fg); }
   .chip.missed { color: var(--danger); }
-  .chip.done { color: var(--ok); }
+  .chip.done { color: var(--chip-ok-fg); }
   li input[type=checkbox] { width: 16px; height: 16px; flex: none; accent-color: var(--accent); }
   li .del { border: 0; background: transparent; color: var(--muted); min-width: 32px; min-height: 32px; border-radius: 6px; }
   li .del:hover { color: var(--danger); }
   .confirm { flex-basis: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-top: 4px; border-top: 1px dashed var(--border); }
   .confirm span { flex: 1; min-width: 120px; font-weight: 600; }
-  .confirm button { min-height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--field-border); background: transparent; }
-  .confirm button.yes { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .confirm button { min-height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--input-border); background: transparent; }
+  .confirm button.yes { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
   .empty { color: var(--muted); margin: 0; }
   form { display: flex; gap: 4px; flex-wrap: wrap; flex: none; }
   form input[type=time] { width: 116px; }
   form input[type=text] { flex: 1; min-width: 110px; }
-  form input { min-height: 32px; border: 1px solid var(--field-border); background: var(--field); border-radius: 8px; padding: 0 8px; user-select: text; }
-  form button { min-height: 32px; border: 0; border-radius: 8px; padding: 0 12px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  form input { min-height: 32px; border: 1px solid var(--input-border); background: var(--input-bg); border-radius: 8px; padding: 0 8px; user-select: text; }
+  form button { min-height: 32px; border: 0; border-radius: 8px; padding: 0 12px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
   #notice { margin: 0; min-height: 0; color: var(--muted); font-size: 12px; flex: none; }
   #notice.error { color: var(--danger); }
   .hint { color: var(--muted); font-size: 11px; margin: 0; flex: none; }
@@ -320,6 +525,7 @@
     if (cmd === 'new') $('add-title').focus();
   });
   window.calendar.onChanged(() => load());
+  window.calendar.onTheme((choice) => window.ipchatApplyTheme(choice));
   window.calendar.onNotice((n) => notice(n && n.text, n && n.error));
 
   load();

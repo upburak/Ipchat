@@ -107,6 +107,7 @@ const resolvedTheme = () => resolveDesktopTheme(themeChoice(), nativeTheme.shoul
 function applyNativeTheme() {
   nativeTheme.themeSource = themeSourceFor(themeChoice());
   if (alive()) win.setBackgroundColor(backgroundFor(resolvedTheme()));
+  reminders?.setTheme(themeChoice());
 }
 
 function serverPaths() {
@@ -728,6 +729,7 @@ function startApp() {
     saveConfig,
     webPreferences: (preload) => webPreferences(preload),
     getBackground: () => backgroundFor(resolvedTheme()),
+    getTheme: () => themeChoice(),
   });
   tray = createTray({
     showWindow,
@@ -888,6 +890,7 @@ function start() {
     // Otomatik'te işletim sistemi ayarı değişince pencere zemini de değişsin (sayfalar kendileri izler).
     nativeTheme.on('updated', () => {
       if (alive()) win.setBackgroundColor(backgroundFor(resolvedTheme()));
+      reminders?.setTheme(themeChoice());
     });
     if (needsWelcome(loadConfig(configDir()), app.isPackaged)) {
       // Kapı (tasarım §7.4): yalnızca pencere ve onay ekranı. Gerisi welcome:accept'te startApp ile.

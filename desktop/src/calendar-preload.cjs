@@ -17,5 +17,6 @@ contextBridge.exposeInMainWorld('calendar', {
   contextMenu: (date) => ipcRenderer.send('cal:context', date),
   onCommand: (cb) => on('cal:command', cb),
   onChanged: (cb) => on('cal:changed', cb),
+  onTheme: (cb) => on('cal:theme', cb),
   onNotice: (cb) => on('cal:notice', cb),
 });
