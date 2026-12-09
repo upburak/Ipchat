@@ -1,7 +1,7 @@
 # Ipchat: Kullanıcı durumu ve bildirim anahtarı (küçük tasarım)
 
 Tarih: 2026-12-09
-Durum: kodlandı (9 Aralık 2026), dalda; testler geçti (sunucu 346, web 293, masaüstü 407); gerçek Windows/Mac'te ve gerçek sunucuya karşı arayüz DENENMEDİ; bağımsız inceleme yapılmadı.
+Durum: kodlandı (9 Aralık 2026), 0.9.0 ile `main`'e alındı; testler geçti (sunucu 346, web 293, masaüstü 407); gerçek Windows/Mac'te ve gerçek sunucuya karşı arayüz DENENMEDİ; bağımsız inceleme yapılmadı.
 
 ## Amaç
 Çevrimiçi/çevrimdışı göstergesinin yanına kullanıcının kendi seçtiği durum (okulda, derste, toplantıda…) ve isteğe bağlı kısa özel yazı eklenir. Masaüstünde bildirimler tek anahtarla kapatılıp açılır.
