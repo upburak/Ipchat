@@ -89,7 +89,11 @@ Tüm sohbetlerde ve geliştirme işlerinde **Superpowers, Truth Mode ve Caveman*
 - Dosyalar GitHub Release üzerinden verilir (yukarıdaki etiket yöntemi). Kullanıcıdan bilgisayarında klasör açmasını/Terminal kullanmasını beklememeye çalış.
 - Public işlemlerden önce (Release, `main`'e push) kısa bilgi ver; repo herkese açık, içine gizli bilgi, parola, hesap verisi koyma.
 
-## Güncel durum (2026-12-09, 0.8.1)
+## Güncel durum (2026-12-09, 0.8.2)
+
+**0.8.2 (9 Aralık): tema/profil güncellemesi, `main`'e alındı; gerçek Windows/Mac'te DENENMEDİ.** Özel tema tümüyle kaldırıldı (`theme-custom*.js`, `ThemeCustomizeDialog`, IPC `theme:getCustom/setCustom`, `pageThemeFor`; eski `ozel` seçimi Koyu'ya düşer). 5 yeni tema: `grafit`, `kum` (düz), `cam-orman`, `cam-gunbatimi`, `cam-nane` (cam); 11 tema, listeler web/index.html, web theme.js, desktop theme.js, connect/welcome.html, `window-options.js` BACKGROUNDS içinde eşit. Hazır avatarlar: `web/src/lib/preset-avatars.js` (8 SVG), seçilince `renderPresetAvatar` ile JPEG'e çevrilip normal yükleme yolundan gider (sunucu değişmedi). Takvim `skipTaskbar: true`. `.chat-app` pencereyi tam doldurur. Testler: sunucu 335, web 285, masaüstü 399 geçti. Denenmedi: gerçek pencerede doluluk, görev çubuğu, yeni temaların görünüşü, avatar kaydı, Mac. Bağımsız (opus) inceleme YAPILMADI.
+
+## Önceki durum (2026-12-09, 0.8.1)
 
 **0.8.1 (9 Aralık): arama kutusu birikmesi düzeltmesi + takvim iyileştirmesi, `main`'e alındı; gerçek Windows/Mac'te DENENMEDİ.** Arama hatası (kullanıcının ekran görüntüsü): `SearchBar` ve `CleanupBanner` kardeş olup ikisi `key={key}` taşıyordu, React yinelenen anahtarda kutuyu silmeyip çoğaltıyordu; anahtarlar ayrıldı (`search:`/`cleanup:`), `web/test/chat-window-keys.test.js` kaynak okuyarak denetler. Takvim (kullanıcının isteği): yapıldı işareti satır içi onay ister, yapılanlar pasif ve sona iner, etiketler Yapıldı/Bekliyor/Yapılmadı, ızgara 4-6 hafta, iş listesi kayar, küçük pencerede ipucu gizli. Testler: sunucu 335, web 317, masaüstü 401 geçti; akış gerçek Chromium'da sahte köprüyle (koyu ve açık) denendi. Kullanıcı 0.8.0 takvimini Windows'ta denedi (iş ekleme, gecikmiş etiketi, yapıldı ve geri alma çalıştı; ekran görüntüsü). Hâlâ denenmedi: bildirimin kendisi, pencere boyutlandırma/sürükleme, tepsi alt menüsü, kaldırma uyarısı, Mac. Bağımsız (opus) inceleme YAPILMADI.
 
