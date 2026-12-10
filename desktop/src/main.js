@@ -24,6 +24,9 @@ import { normalizeServerUrl } from './normalize-url.js';
 import { windowOptions, webPreferences, backgroundFor } from './window-options.js';
 import { themeFromConfig, withTheme, themeSourceFor, resolveDesktopTheme, isThemeSender } from './theme.js';
 import { isTrustedSender, isServerSender, shouldAllowNavigation } from './navigation.js';
+import { io as ioClient } from 'socket.io-client';
+import { createFolderAgent } from './folder-agent.js';
+import { createPinnedAgent } from './pinned-agent.js';
 import { createTray } from './tray.js';
 import { mutedFromConfig, withMuted } from './notifications.js';
 import { createRemindersService } from './reminders-service.js';
@@ -48,6 +51,19 @@ const LOCAL_URL = `https://127.0.0.1:${HOST_PORT}`;
 // kimlikle yeniden doğrulanır; reddetmek Chromium'da önbelleğe alınır ve uygulama yeniden başlayana kadar
 // kurtarılamaz (bkz. cert-policy.js).
 const certTrust = createCertTrust({ rebind: (url) => verifyServer(url, getPinned(loadConfig(configDir()))) });
+
+// PC klasörü ajanı (tasarım 2026-12-09 §12): sunucuya ayrı soket; sertifika sabitlenir (pinned-agent).
+let serverFingerprint = null;
+const folderAgent = createFolderAgent({
+  connect: (url, { token }) =>
+    ioClient(url, {
+      auth: { token, agent: true },
+      transports: ['websocket'],
+      agent: createPinnedAgent(() => serverFingerprint),
+      reconnectionDelayMax: 10_000,
+    }),
+  store: { load: () => loadConfig(configDir()), save: (c) => saveConfig(configDir(), c) },
+});
 
 let win = null;
 let tray = null;
@@ -166,6 +182,38 @@ ipcMain.handle('app:notify', (event, payload) => {
   notification.on('click', () => activeNotifications.delete(notification));
   notification.show();
 });
+
+// Oturum belirteci (ajan için): yalnızca bağlı sunucunun sayfasından; geçersiz/null ajanı durdurur.
+ipcMain.handle('agent:token', (event, token) => {
+  if (!isServerSender(event.senderFrame?.url, serverUrl)) return;
+  if (typeof token === 'string' && token.length > 0 && token.length <= 512 && serverUrl) folderAgent.start({ url: serverUrl, token });
+  else folderAgent.stop();
+});
+
+async function shareFolderFromTray() {
+  const parent = alive() ? [win] : [];
+  const r = await dialog.showOpenDialog(...parent, {
+    title: 'Paylaşılacak klasörü seç',
+    properties: ['openDirectory'],
+  });
+  if (r.canceled || !r.filePaths[0]) return;
+  const dir = r.filePaths[0];
+  const ok = await dialog.showMessageBox(...parent, {
+    type: 'question',
+    buttons: ['Vazgeç', 'Paylaş'],
+    defaultId: 0,
+    cancelId: 0,
+    title: 'Ipchat',
+    message: 'Bu klasör paylaşılsın mı?',
+    detail: `${dir}\n\nSunucudaki yönetici kimlerin göreceğini ve ne yapabileceğini (okuma, dosya bırakma, silme) belirler; onay verene kadar kimse göremez. Bu bilgisayar açık ve Ipchat çalışırken erişilir. İstediğin an paylaşımı kaldırabilirsin.`,
+  });
+  if (ok.response !== 1) return;
+  try {
+    folderAgent.addFolder(dir, path.basename(dir));
+  } catch {
+    dialog.showMessageBox({ type: 'warning', title: 'Ipchat', message: 'Klasör paylaşılamadı.', detail: 'Klasörü seçip tekrar dene.' });
+  }
+}
 
 ipcMain.handle('app:badge', (event, count) => {
   if (!isServerSender(event.senderFrame?.url, serverUrl)) return;
@@ -436,6 +484,8 @@ function showConnectPage(mode, servers = [], extra) {
   if (extra) query[mode === 'found' ? 'found' : mode === 'blocked' ? 'blocked' : 'changed'] = JSON.stringify(extra);
   foundShownUrl = mode === 'found' ? extra?.url ?? null : null;
   serverUrl = null;
+  serverFingerprint = null;
+  folderAgent.stop();
   // clear() yalnızca BUNDAN SONRA sorulacak sertifika kararlarını reddeder. Chromium daha önce KABUL edilmiş bir
   // (host, sertifika) çiftini kendi önbelleğinde tutar ve açık bağlantılar sürer: clear sonrası aynı oturumdan
   // aynı sunucuya fetch hâlâ 200 verir (gerçek Electron 45'te ölçüldü, closeAllConnections de fark etmedi).
@@ -450,6 +500,7 @@ function openServer(url, tlsFingerprint) {
   setBadge(0);
   setUnreadCount(0);
   serverUrl = url;
+  serverFingerprint = tlsFingerprint;
   certTrust.trust(url, tlsFingerprint);
   onConnectPage = false;
   foundShownUrl = null;
@@ -751,6 +802,9 @@ function startApp() {
     setNotificationsMuted: (value) => {
       setNotificationsMuted(value);
     },
+    sharedFolders: () => folderAgent.folders(),
+    shareFolder: shareFolderFromTray,
+    unshareFolder: (key) => folderAgent.removeFolder(key),
   });
   if (reminders.isOn()) {
     const started = reminders.start();
@@ -887,6 +941,7 @@ function start() {
   app.on('second-instance', showWindow);
   app.on('activate', showWindow);
   app.on('before-quit', () => {
+    folderAgent.stop();
     quitting = true;
     reminders?.stop();
     serverHost?.stop();

@@ -39,7 +39,7 @@ test('üst düzeyde yalnızca durum, Aç, takvim satırları, Ayarlar ve Çık v
   const top = labels(template);
   assert.equal(top[0], 'Bağlı değil');
   assert.equal(top[1], 'Ipchat v9.9.9 (bu bilgisayardaki uygulama)');
-  assert.deepEqual(top.slice(2), ['Aç', 'Takvim ve hatırlatıcılar', 'Takvimi göster', 'Bildirimleri kapat', 'Ayarlar', 'Çık']);
+  assert.deepEqual(top.slice(2), ['Aç', 'Takvim ve hatırlatıcılar', 'Takvimi göster', 'Bildirimleri kapat', 'Paylaşılan klasörler (bu bilgisayar)', 'Ayarlar', 'Çık']);
 });
 
 test('sunucu, bağlantı ve kaldırma maddeleri üst düzeyde değil, Ayarlar alt menüsünde', () => {
@@ -137,4 +137,21 @@ test('takvim açıkken kutu işaretli, "Takvimi göster" etkin ve işleyicilere 
   box.click({ checked: false });
   show.click();
   assert.deepEqual(calls, ['reminders:false', 'showCalendar']);
+});
+
+test('Paylaşılan klasörler alt menüsü: paylaş, kaldır maddeleri ve yönetici notu', () => {
+  const calls = [];
+  const template = buildTrayTemplate({
+    state: { running: false, urls: [], badge: 0, unread: 0, warning: false, networkServerKnown: false, connected: false, serverLabel: '' },
+    version: '9.9.9',
+    platform: 'win32',
+    autoStart: false,
+    sharedFolders: [{ key: 'k1', name: 'Taramalar' }],
+    handlers: { shareFolder: () => calls.push('share'), unshareFolder: (k) => calls.push(k) },
+  });
+  const sub = template.find((i) => i.label === 'Paylaşılan klasörler (bu bilgisayar)').submenu;
+  sub[0].click();
+  sub.find((i) => i.label === 'Paylaşımı kaldır: Taramalar').click();
+  assert.deepEqual(calls, ['share', 'k1']);
+  assert.ok(sub.some((i) => /yönetici belirler/.test(i.label ?? '')));
 });

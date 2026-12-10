@@ -3,7 +3,7 @@ import { connectionLine } from './tray-state.js';
 // Tepsi menüsü şablonu (saf: electron'a bağlı değil, testlenebilir).
 // Üst düzey: durum, sürüm, Aç, takvim satırları, Ayarlar ▸, Çık. Sunucu, bağlantı, otomatik başlatma ve
 // kaldırma maddeleri yanlışlıkla tıklanmasın diye "Ayarlar" alt menüsündedir.
-export function buildTrayTemplate({ state, version, platform, autoStart, remindersOn = false, notificationsMuted = false, handlers }) {
+export function buildTrayTemplate({ state, version, platform, autoStart, remindersOn = false, notificationsMuted = false, sharedFolders = [], handlers }) {
   const settings = [];
   if (state.running) {
     settings.push({ label: 'Sunucu: Çalışıyor', enabled: false });
@@ -54,6 +54,15 @@ export function buildTrayTemplate({ state, version, platform, autoStart, reminde
       click: (item) => handlers.setNotificationsMuted(item.checked),
     },
     { type: 'separator' },
+    {
+      label: 'Paylaşılan klasörler (bu bilgisayar)',
+      submenu: [
+        { label: 'Klasör paylaş…', click: handlers.shareFolder },
+        ...sharedFolders.map((f) => ({ label: `Paylaşımı kaldır: ${f.name}`, click: () => handlers.unshareFolder(f.key) })),
+        { type: 'separator' },
+        { label: 'Klasörü kimin göreceğini sunucudaki yönetici belirler.', enabled: false },
+      ],
+    },
     { label: 'Ayarlar', submenu: settings },
     { type: 'separator' },
     { label: 'Çık', click: handlers.quit },

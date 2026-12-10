@@ -29,6 +29,8 @@ contextBridge.exposeInMainWorld('ipchat', {
   // Masaüstü bildirim anahtarı (config.json notificationsMuted); yalnızca bağlı sunucunun sayfası.
   getNotificationsMuted: () => ipcRenderer.invoke('notifications:getMuted'),
   setNotificationsMuted: (value) => ipcRenderer.invoke('notifications:setMuted', value),
+  // Oturum belirteci ana sürece verilir (PC klasörü ajanı için); null = çıkış. Yalnızca bağlı sunucunun sayfası.
+  setAgentToken: (token) => ipcRenderer.invoke('agent:token', token),
   notify: (payload) => ipcRenderer.invoke('app:notify', payload),
   setBadge: (count) => ipcRenderer.invoke('app:badge', count),
   setUnread: (count) => ipcRenderer.invoke('app:unread', count),
