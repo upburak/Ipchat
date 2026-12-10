@@ -74,3 +74,13 @@ test('removeFolder: agent:unshare gönderir ve artık yanıt vermez; stop soketi
 test('dosya olmayan yol klasör olarak eklenemez', () => {
   assert.throws(() => agent.addFolder(path.join(dir, 'yok'), 'x'));
 });
+
+test('durum: bağlanıyor → bağlı → hata nedeniyle görünür; stop boşta', () => {
+  assert.equal(agent.status().state, 'connected'); // beforeEach connect tetikledi
+  EventEmitter.prototype.emit.call(sock, 'connect_error', new Error('websocket error'));
+  assert.deepEqual(agent.status(), { state: 'error', error: 'websocket error' });
+  EventEmitter.prototype.emit.call(sock, 'disconnect');
+  assert.equal(agent.status().state, 'connecting');
+  agent.stop();
+  assert.equal(agent.status().state, 'idle');
+});

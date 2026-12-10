@@ -151,7 +151,7 @@ test('Paylaşılan klasörler alt menüsü: paylaş, kaldır maddeleri ve yönet
   });
   const sub = template.find((i) => i.label === 'Paylaşılan klasörler (bu bilgisayar)').submenu;
   sub[0].click();
-  sub.find((i) => i.label === 'Paylaşımı kaldır: Taramalar').click();
+  sub.find((i) => i.label === 'Paylaşımı kaldır…: Taramalar').click();
   assert.deepEqual(calls, ['share', 'k1']);
   assert.ok(sub.some((i) => /yönetici belirler/.test(i.label ?? '')));
 });

@@ -63,6 +63,7 @@ const folderAgent = createFolderAgent({
       reconnectionDelayMax: 10_000,
     }),
   store: { load: () => loadConfig(configDir()), save: (c) => saveConfig(configDir(), c) },
+  onChange: () => tray?.refresh(),
 });
 
 let win = null;
@@ -189,6 +190,30 @@ ipcMain.handle('agent:token', (event, token) => {
   if (typeof token === 'string' && token.length > 0 && token.length <= 512 && serverUrl) folderAgent.start({ url: serverUrl, token });
   else folderAgent.stop();
 });
+
+function agentStatusText() {
+  const { state, error } = folderAgent.status();
+  if (state === 'connected') return 'Sunucuya bağlı';
+  if (state === 'connecting') return 'Sunucuya bağlanıyor…';
+  if (state === 'error') return `Sunucuya bağlanılamadı: ${error}`;
+  return 'Bağlı değil (sohbete giriş yapınca bağlanır)';
+}
+
+async function unshareFolderFromTray(key) {
+  const folder = folderAgent.folders().find((f) => f.key === key);
+  if (!folder) return;
+  const parent = alive() ? [win] : [];
+  const ok = await dialog.showMessageBox(...parent, {
+    type: 'warning',
+    buttons: ['Vazgeç', 'Paylaşımı kaldır'],
+    defaultId: 0,
+    cancelId: 0,
+    title: 'Ipchat',
+    message: `"${folder.name}" paylaşımı kaldırılsın mı?`,
+    detail: `${folder.path}\n\nKlasör herkesin listesinden kalkar ve yönetici onun için verdiği yetkiler silinir. Bilgisayarındaki dosyalara dokunulmaz. Tekrar paylaşırsan yetkileri yönetici baştan vermelidir.`,
+  });
+  if (ok.response === 1) folderAgent.removeFolder(key);
+}
 
 async function shareFolderFromTray() {
   const parent = alive() ? [win] : [];
@@ -804,7 +829,8 @@ function startApp() {
     },
     sharedFolders: () => folderAgent.folders(),
     shareFolder: shareFolderFromTray,
-    unshareFolder: (key) => folderAgent.removeFolder(key),
+    agentStatus: agentStatusText,
+    unshareFolder: unshareFolderFromTray,
   });
   if (reminders.isOn()) {
     const started = reminders.start();

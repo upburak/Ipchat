@@ -7,8 +7,13 @@ import { listDir, readChunk, writeChunk, commitWrite, abortWrite, removeFile } f
 export const newKey = () => crypto.randomBytes(16).toString('hex');
 
 // connect(url, { token }) -> soket (socket.io-client benzeri); store: { load(), save(config) }.
-export function createFolderAgent({ connect, store, isDir = (p) => fs.statSync(p).isDirectory() }) {
+export function createFolderAgent({ connect, store, isDir = (p) => fs.statSync(p).isDirectory(), onChange = () => {} }) {
   let socket = null;
+  let status = { state: 'idle', error: '' }; // idle | connecting | connected | error
+  const setStatus = (state, error = '') => {
+    status = { state, error };
+    onChange();
+  };
 
   const folders = () => (Array.isArray(store.load().sharedFolders) ? store.load().sharedFolders : []);
   const saveFolders = (list) => store.save({ ...store.load(), sharedFolders: list });
@@ -25,6 +30,9 @@ export function createFolderAgent({ connect, store, isDir = (p) => fs.statSync(p
   };
 
   function wire(s) {
+    s.on('connect', () => setStatus('connected'));
+    s.on('disconnect', () => setStatus('connecting'));
+    s.on('connect_error', (e) => setStatus('error', String(e?.message ?? e).slice(0, 80)));
     s.on('connect', () => s.emit('agent:hello', { folders: folders().map(({ key, name }) => ({ key, name })) }, () => {}));
     for (const [event, fn] of Object.entries(ops)) {
       s.on(event, (payload, ack) => {
@@ -42,14 +50,17 @@ export function createFolderAgent({ connect, store, isDir = (p) => fs.statSync(p
 
   return {
     folders,
+    status: () => status,
     start({ url, token }) {
       socket?.disconnect();
+      setStatus('connecting');
       socket = connect(url, { token });
       wire(socket);
     },
     stop() {
       socket?.disconnect();
       socket = null;
+      setStatus('idle');
     },
     addFolder(dirPath, name) {
       if (typeof dirPath !== 'string' || !isDir(dirPath)) throw new Error('Klasör bulunamadı');
