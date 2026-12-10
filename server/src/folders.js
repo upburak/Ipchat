@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { db, dataDir } from './db.js';
 import { cleanGroupName } from './group-text.js';
+import { isHostOnline } from './host-registry.js';
 
 export const LEVELS = ['read', 'write', 'full'];
 export const FOLDER_MAX_BYTES = Number(process.env.IPCHAT_FOLDER_MAX_BYTES) || 200 * 1024 * 1024; // env: yalnızca testler için
@@ -86,7 +87,8 @@ function cleanFolderName(raw) {
   return name;
 }
 
-const folderRow = (id) => db.prepare('SELECT id, name FROM shared_folders WHERE id = ?').get(id);
+const folderRow = (id) =>
+  db.prepare('SELECT id, name, host_user_id AS hostUserId, host_key AS hostKey FROM shared_folders WHERE id = ?').get(id);
 const taken = (name, exceptId = -1) =>
   !!db.prepare('SELECT 1 FROM shared_folders WHERE lower(name) = lower(?) AND id != ?').get(name, exceptId);
 
@@ -95,6 +97,62 @@ export function createFolder(rawName) {
   if (taken(name)) throw new FolderError(409, 'Bu adda bir klasör zaten var');
   const info = db.prepare('INSERT INTO shared_folders (name) VALUES (?)').run(name);
   return { id: Number(info.lastInsertRowid), name };
+}
+
+// PC klasörü: aynı (sahip, anahtar) için tek kayıt; ad çakışırsa "ad (sahip)" ve gerekirse sayı eklenir.
+export function createHostFolder(hostUserId, hostKey, rawName) {
+  const had = db.prepare('SELECT id, name FROM shared_folders WHERE host_user_id = ? AND host_key = ?').get(hostUserId, hostKey);
+  if (had) return { id: had.id, name: had.name };
+  if (typeof hostKey !== 'string' || !/^[0-9a-f]{32}$/.test(hostKey)) throw new FolderError(400, 'Klasör kimliği geçersiz');
+  let name = cleanFolderName(rawName);
+  if (taken(name)) {
+    const owner = db.prepare('SELECT COALESCE(display_name, username) AS n FROM users WHERE id = ?').get(hostUserId)?.n ?? 'PC';
+    const base = `${name} (${owner})`;
+    name = base;
+    for (let n = 2; taken(name); n++) name = `${base} ${n}`;
+  }
+  const info = db.prepare('INSERT INTO shared_folders (name, host_user_id, host_key) VALUES (?, ?, ?)').run(name, hostUserId, hostKey);
+  return { id: Number(info.lastInsertRowid), name };
+}
+
+// Sunumu kaldır: klasör ve yetkileri silinir (kayıtlar kalır). Yalnızca kendi klasörü.
+export function removeHostFolder(hostUserId, hostKey) {
+  const r = db.prepare('SELECT id FROM shared_folders WHERE host_user_id = ? AND host_key = ?').get(hostUserId, hostKey);
+  if (r) db.prepare('DELETE FROM shared_folders WHERE id = ?').run(r.id);
+}
+
+// Listeleme önbelleği: ajanın gerçek dosya listesiyle eşitle; bilinen dosyanın bırakanı korunur, yenisi sahipsiz (0).
+export function syncHostFiles(folderId, files) {
+  const seen = new Set();
+  const get = db.prepare('SELECT id FROM folder_files WHERE folder_id = ? AND name_key = ?');
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    for (const raw of files.slice(0, 5000)) {
+      const name = cleanFileName(raw?.name);
+      const size = Number.isInteger(raw?.size) && raw.size >= 0 ? raw.size : 0;
+      seen.add(keyOf(name));
+      const hit = get.get(folderId, keyOf(name));
+      if (hit) db.prepare('UPDATE folder_files SET size = ?, name = ? WHERE id = ?').run(size, name, hit.id);
+      else db.prepare("INSERT INTO folder_files (folder_id, name, name_key, size, owner_id, stored_name) VALUES (?, ?, ?, ?, 0, '')").run(folderId, name, keyOf(name), size);
+    }
+    for (const r of db.prepare('SELECT id, name_key FROM folder_files WHERE folder_id = ?').all(folderId)) {
+      if (!seen.has(r.name_key)) db.prepare('DELETE FROM folder_files WHERE id = ?').run(r.id);
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
+// Ajan dosyayı kaydettikten sonra: gerçek adı/boyutu ve bırakanı yaz (aynı ad varsa güncelle).
+export function recordHostFile(folderId, { name, size, ownerId }) {
+  const clean = cleanFileName(name);
+  db.prepare(
+    `INSERT INTO folder_files (folder_id, name, name_key, size, owner_id, stored_name) VALUES (?, ?, ?, ?, ?, '')
+     ON CONFLICT (folder_id, name_key) DO UPDATE SET size = excluded.size, name = excluded.name, owner_id = excluded.owner_id`
+  ).run(folderId, clean, keyOf(clean), size, ownerId);
+  return fileView(folderId, db.prepare('SELECT id FROM folder_files WHERE folder_id = ? AND name_key = ?').get(folderId, keyOf(clean)).id);
 }
 
 export function renameFolder(id, rawName) {
@@ -138,12 +196,19 @@ export function setAccess(folderId, entries) {
 
 const COUNT = '(SELECT COUNT(*) FROM folder_files ff WHERE ff.folder_id = f.id)';
 
+// Sunan kişi ve çevrimiçi durumu (yalnızca PC klasöründe).
+function hostInfo(hostUserId) {
+  if (hostUserId == null) return {};
+  const u = db.prepare("SELECT COALESCE(display_name, username) AS n FROM users WHERE id = ? AND status != 'deleted'").get(hostUserId);
+  return { host: { userId: hostUserId, name: u?.n ?? 'Silinmiş kullanıcı', online: isHostOnline(hostUserId) } };
+}
+
 export function listFoldersFor(userId, isAdmin) {
-  const rows = db.prepare(`SELECT f.id, f.name, ${COUNT} AS fileCount FROM shared_folders f ORDER BY lower(f.name), f.id`).all();
+  const rows = db.prepare(`SELECT f.id, f.name, f.host_user_id AS hostUserId, ${COUNT} AS fileCount FROM shared_folders f ORDER BY lower(f.name), f.id`).all();
   const out = [];
   for (const r of rows) {
     const level = effectiveLevel(userId, isAdmin, r.id);
-    if (level) out.push({ id: r.id, name: r.name, level, fileCount: r.fileCount });
+    if (level) out.push({ id: r.id, name: r.name, level, fileCount: r.fileCount, ...hostInfo(r.hostUserId) });
   }
   return out;
 }
@@ -152,18 +217,19 @@ export function adminFolders() {
   const access = db.prepare('SELECT folder_id, user_id, level FROM folder_access ORDER BY user_id');
   const all = access.all();
   return db
-    .prepare(`SELECT f.id, f.name, ${COUNT} AS fileCount FROM shared_folders f ORDER BY lower(f.name), f.id`)
+    .prepare(`SELECT f.id, f.name, f.host_user_id AS hostUserId, ${COUNT} AS fileCount FROM shared_folders f ORDER BY lower(f.name), f.id`)
     .all()
     .map((r) => ({
       id: r.id,
       name: r.name,
       fileCount: r.fileCount,
+      ...hostInfo(r.hostUserId),
       access: all.filter((a) => a.folder_id === r.id).map((a) => ({ userId: a.user_id, level: a.level })),
     }));
 }
 
 const FILE_SELECT = `SELECT f.id, f.name, f.size, f.owner_id AS ownerId, f.created_at AS createdAt,
-  CASE WHEN u.id IS NULL OR u.status = 'deleted' THEN 'Silinmiş kullanıcı' ELSE COALESCE(u.display_name, u.username) END AS ownerName
+  CASE WHEN f.owner_id = 0 THEN 'Bilinmiyor' WHEN u.id IS NULL OR u.status = 'deleted' THEN 'Silinmiş kullanıcı' ELSE COALESCE(u.display_name, u.username) END AS ownerName
   FROM folder_files f LEFT JOIN users u ON u.id = f.owner_id`;
 
 export function listFiles(folderId) {
@@ -213,8 +279,9 @@ export function addFile(folderId, { originalName, storedPath, size, ownerId, lev
 export function getFile(folderId, fileId) {
   const r = db.prepare('SELECT id, name, size, owner_id, stored_name FROM folder_files WHERE folder_id = ? AND id = ?').get(folderId, fileId);
   if (!r) return null;
-  const storedPath = storedPathOf(folderId, r.stored_name);
-  if (!storedPath) return null;
+  const isHost = folderRow(folderId)?.hostUserId != null; // PC klasöründe dosya sunucu diskinde değildir
+  const storedPath = isHost ? null : storedPathOf(folderId, r.stored_name);
+  if (!isHost && !storedPath) return null;
   return { id: r.id, name: r.name, size: r.size, ownerId: r.owner_id, storedPath };
 }
 

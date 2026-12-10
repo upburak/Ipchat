@@ -8,7 +8,20 @@ import { contentDisposition } from '../content-disposition.js';
 import {
   FOLDER_MAX_BYTES, FolderError, can, effectiveLevel, folderDir, newStoredName, getFolder, createFolder, renameFolder,
   deleteFolder, setAccess, listFoldersFor, adminFolders, listFiles, addFile, getFile, removeFile, fileView, logAction, listLog,
+  syncHostFiles, recordHostFile,
 } from '../folders.js';
+import { db, dataDir } from '../db.js';
+import { HostError, hostRequest } from '../host-registry.js';
+
+const CHUNK = 512 * 1024;
+const hostTmpDir = path.join(dataDir, 'host-tmp'); // PC klasörüne giden yüklemenin geçici yeri; iş bitince silinir
+
+// Ajan hatası: yanıtı yaz ve kaydı düş (reddedilmedi, başarısız).
+function hostFail(res, entry, err) {
+  if (!(err instanceof HostError)) throw err;
+  logAction({ ...entry, result: 'basarisiz', reason: err.message });
+  if (!res.headersSent) res.status(err.status).json({ error: err.message });
+}
 
 function requireAdmin(req, res, next) {
   if (!req.user?.isAdmin) return res.status(403).json({ error: 'Yönetici yetkisi gerekli' });
@@ -21,15 +34,15 @@ const fail = (res, err) => {
   throw err;
 };
 const wrap = (fn) => (req, res, next) => {
-  try {
-    fn(req, res, next);
-  } catch (err) {
-    try {
-      fail(res, err);
-    } catch (e) {
-      next(e);
-    }
-  }
+  Promise.resolve()
+    .then(() => fn(req, res, next))
+    .catch((err) => {
+      try {
+        fail(res, err);
+      } catch (e) {
+        next(e);
+      }
+    });
 };
 
 // Klasörü ve kullanıcının yetkisini çözer; yoksa/yetkisizse yanıtı yazar, kaydı düşer ve null döner.
@@ -82,10 +95,79 @@ function accessFile(req, res, action, logName) {
 
 const rmQuiet = (p) => p && fs.rmSync(p, { force: true });
 
+// PC klasörüne bırakma: geçici dosyayı ajana parça parça akıt, sonra kaydettir; geçici dosya hep silinir.
+async function hostUpload(req, res) {
+  const { id, entry, folder } = req.folderCtx;
+  const key = folder.hostKey;
+  const tmpId = path.basename(req.file.path).replace(/\.[^.]*$/, '');
+  const fd = fs.openSync(req.file.path, 'r');
+  try {
+    const buf = Buffer.alloc(CHUNK);
+    for (let off = 0; off < req.file.size; ) {
+      const n = fs.readSync(fd, buf, 0, CHUNK, off);
+      if (n <= 0) break;
+      await hostRequest(folder.hostUserId, 'host:write', { key, tmpId, offset: off, data: Buffer.from(buf.subarray(0, n)) });
+      off += n;
+    }
+    const sameName = db.prepare('SELECT 1 FROM folder_files WHERE folder_id = ? AND name_key = ?').get(id, String(req.file.originalname).toLowerCase());
+    const done = await hostRequest(folder.hostUserId, 'host:commit', { key, tmpId, name: req.file.originalname, overwrite: req.folderCtx.level === 'full' && !!sameName });
+    const file = recordHostFile(id, { name: done.name, size: done.size, ownerId: req.user.id });
+    logAction({ ...entry, action: 'birakma', fileName: file.name, size: file.size, result: 'basarili' });
+    res.json({ file, overwritten: false });
+  } catch (err) {
+    await hostRequest(folder.hostUserId, 'host:abort', { key, tmpId }).catch(() => {});
+    logAction({ ...entry, fileName: req.file.originalname, result: 'basarisiz', reason: err instanceof HostError ? err.message : 'Dosya kaydedilemedi' });
+    if (err instanceof HostError) return res.status(err.status).json({ error: err.message });
+    throw err;
+  } finally {
+    fs.closeSync(fd);
+    req.folderDone = true;
+    rmQuiet(req.file.path);
+  }
+}
+
+// PC dosyasını parça parça çek ve yanıta akıt; istemci koparsa dur. Sunucuda hiçbir şey saklanmaz.
+async function hostDownload(req, res, a) {
+  const { folder, file } = a;
+  const entry = { ...a.entry, fileName: file.name, size: file.size };
+  try {
+    let first = await hostRequest(folder.hostUserId, 'host:read', { key: folder.hostKey, name: file.name, offset: 0, length: CHUNK });
+    const size = Number(first.size);
+    if (!Number.isInteger(size) || size < 0 || size > FOLDER_MAX_BYTES) throw new HostError(502, 'PC dosyayı veremedi. Biraz sonra tekrar dene.');
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Disposition', contentDisposition(file.name));
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Length', String(size));
+    let off = 0;
+    let closed = false;
+    res.on('close', () => (closed = true));
+    while (off < size && !closed) {
+      const r = first ?? (await hostRequest(folder.hostUserId, 'host:read', { key: folder.hostKey, name: file.name, offset: off, length: CHUNK }));
+      first = null;
+      const chunk = Buffer.from(r.data ?? []);
+      if (chunk.length === 0 || off + chunk.length > size) throw new HostError(502, 'PC dosyayı yarıda kesti.');
+      off += chunk.length;
+      if (!res.write(chunk)) await new Promise((ok) => res.once('drain', ok).once('close', ok));
+    }
+    if (closed || off < size) {
+      logAction({ ...entry, result: 'basarisiz', reason: 'İndirme yarıda kesildi' });
+      return res.destroy();
+    }
+    logAction({ ...entry, size, result: 'basarili' });
+    res.end();
+  } catch (err) {
+    if (res.headersSent) {
+      logAction({ ...entry, result: 'basarisiz', reason: err instanceof HostError ? err.message : 'İndirme yarıda kesildi' });
+      return res.destroy();
+    }
+    hostFail(res, entry, err);
+  }
+}
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     try {
-      const dir = folderDir(req.folderCtx.id);
+      const dir = req.folderCtx.folder.hostUserId != null ? hostTmpDir : folderDir(req.folderCtx.id);
       fs.mkdirSync(dir, { recursive: true });
       cb(null, dir);
     } catch (err) {
@@ -94,7 +176,7 @@ const storage = multer.diskStorage({
   },
   filename: (req, file, cb) => {
     const name = newStoredName(file.originalname);
-    req.folderTmp = path.join(folderDir(req.folderCtx.id), name);
+    req.folderTmp = path.join(req.folderCtx.folder.hostUserId != null ? hostTmpDir : folderDir(req.folderCtx.id), name);
     cb(null, name);
   },
 });
@@ -108,9 +190,17 @@ export function createFoldersRouter(io) {
   // /folders/log, /folders/:id/... ile çakışmasın diye önce.
   router.get('/folders/log', requireAuth, (req, res) => res.json(listLog({ userId: req.user.id, limit: req.query.limit })));
 
-  router.get('/folders/:id/files', requireAuth, wrap((req, res) => {
+  router.get('/folders/:id/files', requireAuth, wrap(async (req, res) => {
     const a = access(req, res, 'list', 'listeleme');
     if (!a) return;
+    if (a.folder.hostUserId != null) {
+      try {
+        const r = await hostRequest(a.folder.hostUserId, 'host:list', { key: a.folder.hostKey });
+        syncHostFiles(a.id, Array.isArray(r?.files) ? r.files : []);
+      } catch (err) {
+        return hostFail(res, a.entry, err);
+      }
+    }
     logAction({ ...a.entry, result: 'basarili' });
     res.json({ folder: { id: a.id, name: a.folder.name, level: a.level }, files: listFiles(a.id) });
   }));
@@ -143,9 +233,10 @@ export function createFoldersRouter(io) {
         res.status(400).json({ error: 'Dosya okunamadı' });
       });
     },
-    wrap((req, res) => {
-      const { id, level, entry } = req.folderCtx;
+    wrap(async (req, res) => {
+      const { id, level, entry, folder } = req.folderCtx;
       if (!req.file) return res.status(400).json({ error: 'Dosya gerekli' });
+      if (folder.hostUserId != null) return hostUpload(req, res);
       try {
         const r = addFile(id, {
           originalName: req.file.originalname,
@@ -165,9 +256,10 @@ export function createFoldersRouter(io) {
     })
   );
 
-  router.get('/folders/:id/files/:fileId/download', requireAuth, wrap((req, res) => {
+  router.get('/folders/:id/files/:fileId/download', requireAuth, wrap(async (req, res) => {
     const a = accessFile(req, res, 'download', 'indirme');
     if (!a) return;
+    if (a.folder.hostUserId != null) return hostDownload(req, res, a);
     const entry = { ...a.entry, fileName: a.file.name, size: a.file.size };
     if (!fs.existsSync(a.file.storedPath)) {
       logAction({ ...entry, result: 'basarisiz', reason: 'Dosya diskte bulunamadı' });
@@ -180,9 +272,16 @@ export function createFoldersRouter(io) {
     res.sendFile(a.file.storedPath, { dotfiles: 'allow' });
   }));
 
-  router.delete('/folders/:id/files/:fileId', requireAuth, wrap((req, res) => {
+  router.delete('/folders/:id/files/:fileId', requireAuth, wrap(async (req, res) => {
     const a = accessFile(req, res, 'delete', 'silme');
     if (!a) return;
+    if (a.folder.hostUserId != null) {
+      try {
+        await hostRequest(a.folder.hostUserId, 'host:delete', { key: a.folder.hostKey, name: a.file.name });
+      } catch (err) {
+        return hostFail(res, { ...a.entry, fileName: a.file.name, size: a.file.size }, err);
+      }
+    }
     const { name, size } = removeFile(a.id, a.fileId);
     logAction({ ...a.entry, fileName: name, size, result: 'basarili' });
     res.json({ ok: true });

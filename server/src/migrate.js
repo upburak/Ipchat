@@ -210,6 +210,14 @@ export function migrate(db) {
     );
   `);
 
+  // PC klasörleri (tasarım 2026-12-09 §12): host_user_id NULL = sunucu klasörü; host_key ajanın ürettiği klasör kimliği.
+  const folderColumns = db.prepare('PRAGMA table_info(shared_folders)').all().map((c) => c.name);
+  if (!folderColumns.includes('host_user_id')) {
+    db.exec('ALTER TABLE shared_folders ADD COLUMN host_user_id INTEGER');
+    db.exec('ALTER TABLE shared_folders ADD COLUMN host_key TEXT');
+  }
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_shared_folders_host ON shared_folders (host_user_id, host_key) WHERE host_user_id IS NOT NULL');
+
   const hasAdmin = db.prepare('SELECT 1 FROM users WHERE is_admin = 1 LIMIT 1').get();
   if (!hasAdmin) {
     db.exec('UPDATE users SET is_admin = 1 WHERE id = (SELECT MIN(id) FROM users)');
