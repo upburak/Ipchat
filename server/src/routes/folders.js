@@ -193,16 +193,18 @@ export function createFoldersRouter(io) {
   router.get('/folders/:id/files', requireAuth, wrap(async (req, res) => {
     const a = access(req, res, 'list', 'listeleme');
     if (!a) return;
+    let hiddenFolders = 0;
     if (a.folder.hostUserId != null) {
       try {
         const r = await hostRequest(a.folder.hostUserId, 'host:list', { key: a.folder.hostKey });
+        hiddenFolders = Number.isInteger(r?.folders) && r.folders > 0 ? r.folders : 0;
         syncHostFiles(a.id, Array.isArray(r?.files) ? r.files : []);
       } catch (err) {
         return hostFail(res, a.entry, err);
       }
     }
     logAction({ ...a.entry, result: 'basarili' });
-    res.json({ folder: { id: a.id, name: a.folder.name, level: a.level }, files: listFiles(a.id) });
+    res.json({ folder: { id: a.id, name: a.folder.name, level: a.level }, files: listFiles(a.id), hiddenFolders });
   }));
 
   router.post(

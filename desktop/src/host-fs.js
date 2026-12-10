@@ -51,6 +51,16 @@ export function listDir(root) {
   return out;
 }
 
+// Kökteki alt klasör sayısı: alt klasörler listelenmez/erişilmez, arayüz bunu not olarak söyler.
+export function countDirs(root) {
+  try {
+    checkRoot(root);
+    return fs.readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.isSymbolicLink()).length;
+  } catch {
+    return 0;
+  }
+}
+
 export function readChunk(root, name, offset, length) {
   const p = filePath(root, name);
   const off = Number.isInteger(offset) && offset >= 0 ? offset : fail('Konum geçersiz');

@@ -1,6 +1,7 @@
 // Ortak klasorler (tasarim 2026-12-09) icin saf yardimcilar. Hicbiri firlatmaz.
 import { dayLabel, messageTime } from './format.js';
 import { displayNameOf } from './profile.js';
+import { fileExtLabel, fileKind } from './files.js';
 
 export const LEVEL_LABELS = { read: 'Okuma', write: 'Okuma ve yazma', full: 'Tam yetki' };
 export const EVERYONE = 0;
@@ -77,3 +78,38 @@ export function entriesFromRows(rows) {
 
 export const FOLDER_MAX_BYTES = 200 * 1024 * 1024;
 export const NO_FOLDER_UPLOAD_NOTE = 'Dosya bırakmak için yazma yetkisi olan bir klasör seç.';
+
+// Explorer tarzı "Tür" sütunu: bilinen türlerde Türkçe ad, diğerlerinde "UZANTI dosyası".
+const KIND_LABELS = {
+  image: 'Resim',
+  pdf: 'PDF belgesi',
+  word: 'Word belgesi',
+  excel: 'Excel çalışma sayfası',
+  ppt: 'Sunu',
+  text: 'Metin belgesi',
+  archive: 'Sıkıştırılmış klasör',
+  audio: 'Ses dosyası',
+  video: 'Video dosyası',
+  program: 'Uygulama',
+};
+
+export function fileTypeLabel(name) {
+  const kind = fileKind(name, '');
+  if (KIND_LABELS[kind]) return KIND_LABELS[kind];
+  const ext = fileExtLabel(name);
+  return ext ? `${ext} dosyası` : 'Dosya';
+}
+
+// Sütuna göre sıralama (Explorer gibi): ad Türkçe duyarlı, sayı/tarih sayısal; eşitlikte ada göre.
+export function sortFiles(files, key, dir = 'asc') {
+  const sign = dir === 'desc' ? -1 : 1;
+  const byName = (a, b) => a.name.localeCompare(b.name, 'tr', { numeric: true, sensitivity: 'base' });
+  const value = {
+    name: byName,
+    type: (a, b) => fileTypeLabel(a.name).localeCompare(fileTypeLabel(b.name), 'tr') || byName(a, b),
+    size: (a, b) => (a.size ?? 0) - (b.size ?? 0) || byName(a, b),
+    date: (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime() || byName(a, b),
+    owner: (a, b) => String(a.ownerName ?? '').localeCompare(String(b.ownerName ?? ''), 'tr') || byName(a, b),
+  }[key] || byName;
+  return [...files].sort((a, b) => sign * value(a, b));
+}

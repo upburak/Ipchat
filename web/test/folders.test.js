@@ -108,3 +108,16 @@ test('hostLabel: sunucu klasöründe boş, PC klasöründe sahip ve çevrimdış
   assert.equal(hostLabel({ host: { name: 'Ayşe', online: true } }), 'PC: Ayşe');
   assert.equal(hostLabel({ host: { name: 'Ayşe', online: false } }), 'PC: Ayşe · çevrimdışı');
 });
+
+import { sortFiles, fileTypeLabel } from '../src/lib/folders.js';
+import test2 from 'node:test';
+import assert2 from 'node:assert/strict';
+test2('sortFiles: ada göre Türkçe sıralar, ters çevirir', () => {
+  const f = [{ name: 'b.pdf', size: 1 }, { name: 'Ç.txt', size: 5 }, { name: 'a.png', size: 3 }];
+  assert2.deepEqual(sortFiles(f, 'name').map((x) => x.name), ['a.png', 'b.pdf', 'Ç.txt']);
+  assert2.deepEqual(sortFiles(f, 'size', 'desc').map((x) => x.size), [5, 3, 1]);
+});
+test2('fileTypeLabel: tür adı döner', () => {
+  assert2.equal(typeof fileTypeLabel('a.pdf'), 'string');
+  assert2.ok(fileTypeLabel('a.pdf').length > 0);
+});

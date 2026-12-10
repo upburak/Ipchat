@@ -55,7 +55,8 @@ function fakeAgent(dir) {
     async request(event, p) {
       calls.push(event);
       if (event === 'host:list') {
-        return { files: fs.readdirSync(dir).map((n) => ({ name: n, size: fs.statSync(path.join(dir, n)).size })) };
+        const all = fs.readdirSync(dir, { withFileTypes: true });
+        return { files: all.filter((e) => e.isFile()).map((e) => ({ name: e.name, size: fs.statSync(path.join(dir, e.name)).size })), folders: all.filter((e) => e.isDirectory()).length };
       }
       if (event === 'host:read') {
         const buf = fs.readFileSync(path.join(dir, p.name));
@@ -187,4 +188,13 @@ test('yetki matrisi sunucuda denetlenir: reddedilen istek ajana hiç gitmez ve k
   await call('GET', `/api/folders/${folderId}/files`, ali); // yetkisiz
   assert.equal(agent.calls.length, 0);
   assert.deepEqual(logOf().map((r) => r.result), ['reddedildi', 'reddedildi']);
+});
+
+test('PC klasöründe alt klasör varsa listede sayısı hiddenFolders olarak döner', async () => {
+  fs.mkdirSync(path.join(dir, 'alt'));
+  grant([{ userId: veliId, level: 'read' }]);
+  const r = await call('GET', `/api/folders/${folderId}/files`, veli);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.hiddenFolders, 1);
+  assert.deepEqual(r.body.files, []);
 });

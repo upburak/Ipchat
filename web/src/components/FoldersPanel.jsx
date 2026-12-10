@@ -4,13 +4,16 @@ import { useStore } from '../state/store.js';
 import { api } from '../lib/api.js';
 import { identityOf } from '../lib/upload-guard.js';
 import { sameSession } from '../lib/messages.js';
-import { formatSize } from '../lib/files.js';
+import { fileExtLabel, fileKind, formatSize } from '../lib/files.js';
+import FileIcon from './FileIcon.jsx';
 import {
   FOLDER_MAX_BYTES,
   LEVEL_LABELS,
   NO_FOLDER_UPLOAD_NOTE,
   canDeleteFile,
   canUpload,
+  fileTypeLabel,
+  sortFiles,
   describeLog,
   whenText,
   hostLabel,
@@ -32,6 +35,8 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
   const [level, setLevel] = useState(null);
   const [log, setLog] = useState(null);
   const [notice, setNotice] = useState(null); // { type: 'error'|'info', text }
+  const [sort, setSort] = useState({ key: 'name', dir: 'asc' });
+  const [hiddenFolders, setHiddenFolders] = useState(0);
   const [upload, setUpload] = useState(null); // { name, index, total, pct }
   const [downloadingId, setDownloadingId] = useState(null);
   const [confirming, setConfirming] = useState(null); // dosya
@@ -70,6 +75,7 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
       .then((res) => {
         if (!live() || selectedRef.current !== id) return;
         setFiles(res.files);
+        setHiddenFolders(Number.isInteger(res.hiddenFolders) ? res.hiddenFolders : 0);
         setLevel(res.folder?.level ?? null);
       })
       .catch((err) => {
@@ -83,6 +89,7 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
     selectedRef.current = id;
     setSelectedId(id);
     setFiles(null);
+    setHiddenFolders(0);
     setLevel(null);
     setNotice(null);
     if (id != null) loadFiles(id);
@@ -112,7 +119,8 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
     const timer = setInterval(() => {
       if (document.hidden || uploadRef.current) return;
       loadFolders();
-      if (selectedRef.current != null) loadFiles(selectedRef.current);
+      // Çevrimdışı PC'nin dosya listesi yenilenmez (hata/boşalma olmasın); klasör listesi durumu güncel tutar.
+      if (selectedRef.current != null && !stateRef.current.hostOffline) loadFiles(selectedRef.current);
     }, 5000);
     // Pencerenin herhangi bir yerine birakilan dosyalar acik klasore gider (ChatApp yonlendirir).
     const handler = (list) => stateRef.current.handleFiles?.(list);
@@ -196,6 +204,7 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
   }
 
   const selected = folders?.find((f) => f.id === selectedId) || null;
+  stateRef.current.hostOffline = Boolean(selected?.host && !selected.host.online);
   const uploading = upload !== null;
 
   return (
@@ -317,42 +326,82 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
               )}
               {files === null && <p className="subtitle">Yükleniyor…</p>}
               {files && files.length === 0 && <p className="subtitle">Bu klasör boş.</p>}
+              {hiddenFolders > 0 && (
+                <p className="subtitle" role="status">
+                  Bu klasörde {hiddenFolders} alt klasör var; alt klasörler gösterilmez ve içindeki dosyalara erişilemez.
+                </p>
+              )}
               {files && files.length > 0 && (
-                <ul className="folder-files">
-                  {files.map((f) => (
-                    <li key={f.id} className="folder-file">
-                      <span className="folder-file-info">
-                        <span className="folder-file-name" title={f.name}>
-                          {f.name}
-                        </span>
-                        <span className="folder-file-meta">
-                          {[formatSize(f.size), f.ownerName, whenText(f.createdAt)].filter(Boolean).join(' · ')}
-                        </span>
-                      </span>
-                      <span className="folder-file-actions">
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          disabled={downloadingId === f.id}
-                          aria-label={`İndir: ${f.name}`}
-                          onClick={() => download(f)}
-                        >
-                          İndir
-                        </button>
-                        {canDeleteFile(level, f, myId) && (
-                          <button
-                            type="button"
-                            className="btn-danger"
-                            aria-label={`Sil: ${f.name}`}
-                            onClick={() => setConfirming(f)}
+                <div className="folder-table-wrap">
+                  <table className="folder-table">
+                    <thead>
+                      <tr>
+                        {[
+                          ['name', 'Ad'],
+                          ['date', 'Tarih'],
+                          ['type', 'Tür'],
+                          ['size', 'Boyut'],
+                          ['owner', 'Bırakan'],
+                        ].map(([key, label]) => (
+                          <th
+                            key={key}
+                            scope="col"
+                            className={`col-${key}`}
+                            aria-sort={sort.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                           >
-                            Sil
-                          </button>
-                        )}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSort((s0) => ({ key, dir: s0.key === key && s0.dir === 'asc' ? 'desc' : 'asc' }))
+                              }
+                            >
+                              {label}
+                              {sort.key === key && <span aria-hidden="true">{sort.dir === 'asc' ? ' ▲' : ' ▼'}</span>}
+                            </button>
+                          </th>
+                        ))}
+                        <th scope="col" className="col-actions">
+                          <span className="sr-only">İşlemler</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sortFiles(files, sort.key, sort.dir).map((f) => (
+                        <tr key={f.id}>
+                          <td className="col-name" title={f.name}>
+                            <FileIcon kind={fileKind(f.name)} label={fileExtLabel(f.name)} />
+                            <span className="folder-file-name">{f.name}</span>
+                          </td>
+                          <td className="col-date">{whenText(f.createdAt)}</td>
+                          <td className="col-type">{fileTypeLabel(f.name)}</td>
+                          <td className="col-size">{formatSize(f.size)}</td>
+                          <td className="col-owner">{f.ownerName}</td>
+                          <td className="col-actions">
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              disabled={downloadingId === f.id}
+                              aria-label={`İndir: ${f.name}`}
+                              onClick={() => download(f)}
+                            >
+                              İndir
+                            </button>
+                            {canDeleteFile(level, f, myId) && (
+                              <button
+                                type="button"
+                                className="btn-danger"
+                                aria-label={`Sil: ${f.name}`}
+                                onClick={() => setConfirming(f)}
+                              >
+                                Sil
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </>
           )}

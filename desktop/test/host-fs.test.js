@@ -96,3 +96,16 @@ test('abortWrite geçici dosyayı siler; removeFile yalnızca düz dosyayı sile
   assert.ok(fs.existsSync(path.join(outside, 'gizli.txt')));
   assert.throws(() => removeFile(root, '../disarisi/gizli.txt'));
 });
+
+import { countDirs as countDirs2 } from '../src/host-fs.js';
+import fs2 from 'node:fs';
+import os2 from 'node:os';
+import path2 from 'node:path';
+import test3 from 'node:test';
+import assert3 from 'node:assert/strict';
+test3('countDirs: kökteki alt klasörleri sayar', () => {
+  const d = fs2.mkdtempSync(path2.join(os2.tmpdir(), 'cd-'));
+  fs2.mkdirSync(path2.join(d, 'x'));
+  fs2.writeFileSync(path2.join(d, 'a.txt'), 'a');
+  assert3.equal(countDirs2(d), 1);
+});

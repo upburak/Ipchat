@@ -3505,55 +3505,79 @@ button.quote:focus-visible {
   accent-color: var(--accent);
 }
 
-.folder-files {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.folder-table-wrap {
+  overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
 }
 
-.folder-file {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-2);
-  border-bottom: 1px solid var(--border);
+.folder-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 0.875rem;
   color: var(--text);
 }
 
-.folder-file:last-child {
-  border-bottom: none;
+.folder-table th,
+.folder-table td {
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+  white-space: nowrap;
 }
 
-.folder-file-info {
+.folder-table thead th {
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.folder-table th button {
+  padding: var(--space-1) 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.folder-table th button:hover {
+  color: var(--text);
+}
+
+.folder-table tbody tr:hover {
+  background: var(--accent-wash);
+}
+
+.folder-table td.col-name {
   display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 260px;
 }
 
-.folder-file-name {
+.folder-table .folder-file-name {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
+  font-weight: 400;
 }
 
-.folder-file-meta {
-  color: var(--muted);
-  font-size: 0.75rem;
+.folder-table .col-size {
+  text-align: right;
 }
 
-.folder-file-actions {
+.folder-table .col-actions {
   display: flex;
-  flex: none;
+  justify-content: flex-end;
   gap: var(--space-2);
+}
+
+.folder-table td.col-date,
+.folder-table td.col-type,
+.folder-table td.col-size,
+.folder-table td.col-owner {
+  color: var(--muted);
 }
 
 .folder-log {
