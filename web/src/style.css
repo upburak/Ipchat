@@ -3330,6 +3330,14 @@ button.quote:focus-visible {
 }
 
 /* Ortak klasorler (tasarim 2026-12-09): yalnizca belirtec renkleri */
+.folders-window {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
 .folders-panel {
   position: relative;
   display: flex;

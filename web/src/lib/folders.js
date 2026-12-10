@@ -123,3 +123,12 @@ export function crumbs(path) {
   const parts = typeof path === 'string' && path ? path.split('/') : [];
   return parts.map((name, i) => ({ name, path: parts.slice(0, i + 1).join('/') }));
 }
+
+// Masaüstünde "Klasörler penceresi" bu adresle açılır (desktop/src/folders-window.js foldersWindowUrl).
+export function isFoldersView(search) {
+  try {
+    return new URLSearchParams(typeof search === 'string' ? search : '').get('view') === 'folders';
+  } catch {
+    return false;
+  }
+}

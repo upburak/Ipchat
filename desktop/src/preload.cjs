@@ -24,6 +24,20 @@ contextBridge.exposeInMainWorld('ipchat', {
   getTheme: () => ipcRenderer.invoke('theme:get'),
   getCalendarOn: () => ipcRenderer.invoke('calendar:get'),
   setCalendarOn: (value) => ipcRenderer.invoke('calendar:set', value),
+  setFoldersSession: (value) => ipcRenderer.invoke('folders:session-set', value),
+  getFoldersSession: () => ipcRenderer.invoke('folders:session-get'),
+  onFoldersSession: (callback) => {
+    const listener = (_e, value) => callback(value);
+    ipcRenderer.on('ipchat:folders-session', listener);
+    return () => ipcRenderer.removeListener('ipchat:folders-session', listener);
+  },
+  getFoldersOn: () => ipcRenderer.invoke('folders:get'),
+  setFoldersOn: (value) => ipcRenderer.invoke('folders:set', value),
+  onFoldersState: (callback) => {
+    const listener = (_e, on) => callback(on === true);
+    ipcRenderer.on('ipchat:folders-state', listener);
+    return () => ipcRenderer.removeListener('ipchat:folders-state', listener);
+  },
   setTheme: (choice) => ipcRenderer.invoke('theme:set', choice),
   themeSync,
   // Masaüstü bildirim anahtarı (config.json notificationsMuted); yalnızca bağlı sunucunun sayfası.

@@ -26,6 +26,7 @@ import { themeFromConfig, withTheme, themeSourceFor, resolveDesktopTheme, isThem
 import { isTrustedSender, isServerSender, shouldAllowNavigation } from './navigation.js';
 import { io as ioClient } from 'socket.io-client';
 import { createFolderAgent } from './folder-agent.js';
+import { foldersWindowOptions, foldersWindowUrl, cleanFoldersSession } from './folders-window.js';
 import { createPinnedAgent } from './pinned-agent.js';
 import { createTray } from './tray.js';
 import { mutedFromConfig, withMuted } from './notifications.js';
@@ -513,6 +514,8 @@ function showConnectPage(mode, servers = [], extra) {
   serverUrl = null;
   serverFingerprint = null;
   folderAgent.stop();
+  foldersSession = null;
+  closeFolders();
   // clear() yalnızca BUNDAN SONRA sorulacak sertifika kararlarını reddeder. Chromium daha önce KABUL edilmiş bir
   // (host, sertifika) çiftini kendi önbelleğinde tutar ve açık bağlantılar sürer: clear sonrası aynı oturumdan
   // aynı sunucuya fetch hâlâ 200 verir (gerçek Electron 45'te ölçüldü, closeAllConnections de fark etmedi).
@@ -825,6 +828,8 @@ function startApp() {
     isRemindersOn: () => reminders.isOn(),
     setRemindersOn: (value) => setRemindersFromTray(value),
     showCalendar: () => reminders.showCalendar(),
+    isFoldersOn: foldersOn,
+    setFoldersOn: (value) => (value ? openFolders() : closeFolders()),
     isNotificationsMuted: () => mutedFromConfig(loadConfig(configDir())),
     setNotificationsMuted: (value) => {
       setNotificationsMuted(value);
@@ -839,6 +844,62 @@ function startApp() {
   if (!alive()) createWindow(); // onay yolunda pencere zaten açık
   connectToServer();
   setInterval(retryInBackground, RETRY_INTERVAL_MS).unref();
+}
+
+// Klasörler penceresi (takvim gibi aç/kapa). Bağlı sunucunun web arayüzünü `?view=folders` ile açar; yalnızca sunucu bağlıyken.
+let foldersWin = null;
+let foldersSession = null; // { token, user }: ana pencerenin oturumu, yalnızca bellekte
+const foldersOn = () => Boolean(foldersWin && !foldersWin.isDestroyed());
+
+function notifyFoldersState() {
+  if (alive()) win.webContents.send('ipchat:folders-state', foldersOn());
+  tray?.refresh();
+}
+
+function closeFolders() {
+  if (foldersOn()) foldersWin.close();
+}
+
+function openFolders() {
+  if (foldersOn()) {
+    if (foldersWin.isMinimized()) foldersWin.restore();
+    foldersWin.focus();
+    return true;
+  }
+  const url = foldersWindowUrl(serverUrl);
+  if (!url) return false;
+  const w = new BrowserWindow({
+    ...foldersWindowOptions(backgroundFor(resolvedTheme())),
+    icon: path.join(here, '..', 'assets', 'icon.png'),
+    webPreferences: webPreferences(path.join(here, 'preload.cjs')),
+  });
+  foldersWin = w;
+  w.once('ready-to-show', () => w.show());
+  const wc = w.webContents;
+  wc.session.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
+  const openOutside = (target) => {
+    const what = classifyOpen(target, serverUrl);
+    if (what === 'download') wc.downloadURL(target);
+    else if (what === 'external') shell.openExternal(target);
+  };
+  wc.setWindowOpenHandler(({ url: target }) => {
+    openOutside(target);
+    return { action: 'deny' };
+  });
+  const guard = (event, target) => {
+    if (shouldAllowNavigation(target, serverUrl, connectFileUrl)) return;
+    event.preventDefault();
+    openOutside(target);
+  };
+  wc.on('will-navigate', guard);
+  wc.on('will-redirect', guard);
+  w.on('closed', () => {
+    if (foldersWin === w) foldersWin = null;
+    notifyFoldersState();
+  });
+  w.loadURL(url).catch(() => {});
+  notifyFoldersState();
+  return true;
 }
 
 // Tepsideki "Takvim ve hatırlatıcılar" kutusu. Açarken sınırlar açıkça söylenir (tasarım §11/§12).
@@ -908,6 +969,33 @@ ipcMain.handle('calendar:set', (event, value) => {
   if (typeof value !== 'boolean') return { error: 'Geçersiz değer' };
   setRemindersFromTray(value);
   return reminders.isOn();
+});
+
+// Klasörler penceresi oturumu: ana pencere verir (null = çıkış, pencere kapanır), klasörler penceresi okur.
+ipcMain.handle('folders:session-set', (event, value) => {
+  if (!isServerSender(event.senderFrame?.url, serverUrl)) return;
+  foldersSession = cleanFoldersSession(value);
+  if (!foldersSession) closeFolders();
+  else if (foldersOn()) foldersWin.webContents.send('ipchat:folders-session', foldersSession);
+});
+
+ipcMain.handle('folders:session-get', (event) => {
+  if (!isServerSender(event.senderFrame?.url, serverUrl)) return null;
+  return foldersSession;
+});
+
+// Klasörler penceresi düğmesi (ana ekran + tepsi): yalnızca bağlı sunucunun sayfası.
+ipcMain.handle('folders:get', (event) => {
+  if (!isThemeSender(event.senderFrame?.url, serverUrl, [])) return { error: 'İzin verilmedi' };
+  return foldersOn();
+});
+
+ipcMain.handle('folders:set', (event, value) => {
+  if (!isThemeSender(event.senderFrame?.url, serverUrl, [])) return { error: 'İzin verilmedi' };
+  if (typeof value !== 'boolean') return { error: 'Geçersiz değer' };
+  if (value) openFolders();
+  else closeFolders();
+  return foldersOn();
 });
 
 ipcMain.handle('theme:set', (event, choice) => {

@@ -9,7 +9,7 @@ const image = (name) =>
 import { applyState, alertCount, tooltipLines } from './tray-state.js';
 import { buildTrayTemplate } from './tray-menu.js';
 
-export function createTray({ showWindow, changeServer, uninstall, hostServer, stopHosting, quit, isAutoStart, setAutoStart, isRemindersOn, setRemindersOn, showCalendar, isNotificationsMuted, setNotificationsMuted, sharedFolders, agentStatus, shareFolder, unshareFolder }) {
+export function createTray({ showWindow, changeServer, uninstall, hostServer, stopHosting, quit, isAutoStart, setAutoStart, isRemindersOn, setRemindersOn, showCalendar, isFoldersOn, setFoldersOn, isNotificationsMuted, setNotificationsMuted, sharedFolders, agentStatus, shareFolder, unshareFolder }) {
   const normalIcon = image('icon.png');
   const serverIcon = image('icon-server.png');
   const alertIcon = image('icon-alert.png');
@@ -27,6 +27,7 @@ export function createTray({ showWindow, changeServer, uninstall, hostServer, st
       platform: process.platform,
       autoStart: isAutoStart(),
       remindersOn: isRemindersOn(),
+      foldersOn: isFoldersOn(),
       notificationsMuted: muted,
       sharedFolders: sharedFolders(),
       agentStatus: agentStatus(),
@@ -50,6 +51,10 @@ export function createTray({ showWindow, changeServer, uninstall, hostServer, st
         stopHosting,
         quit,
         showCalendar,
+        setFoldersOn: (value) => {
+          setFoldersOn(value);
+          rebuild();
+        },
         setRemindersOn: (value) => {
           setRemindersOn(value);
           rebuild();

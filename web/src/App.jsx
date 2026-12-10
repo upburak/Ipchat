@@ -3,6 +3,8 @@ import { useStore } from './state/store.js';
 import ConnectScreen from './pages/ConnectScreen.jsx';
 import LoginScreen from './pages/LoginScreen.jsx';
 import ChatApp from './pages/ChatApp.jsx';
+import FoldersWindow from './pages/FoldersWindow.jsx';
+import { isFoldersView } from './lib/folders.js';
 
 export default function App() {
   const { serverUrl, currentUser, setServerUrl } = useStore();
@@ -27,6 +29,7 @@ export default function App() {
 
   if (checking) return null;
   if (!connected) return <ConnectScreen onConnected={() => setConnected(true)} />;
+  if (isFoldersView(window.location.search)) return <FoldersWindow />;
   if (!currentUser) return <LoginScreen onLoggedIn={() => {}} />;
   return <ChatApp />;
 }

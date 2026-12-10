@@ -39,7 +39,7 @@ test('üst düzeyde yalnızca durum, Aç, takvim satırları, Ayarlar ve Çık v
   const top = labels(template);
   assert.equal(top[0], 'Bağlı değil');
   assert.equal(top[1], 'Ipchat v9.9.9 (bu bilgisayardaki uygulama)');
-  assert.deepEqual(top.slice(2), ['Aç', 'Takvim ve hatırlatıcılar', 'Takvimi göster', 'Bildirimleri kapat', 'Paylaşılan klasörler (bu bilgisayar)', 'Ayarlar', 'Çık']);
+  assert.deepEqual(top.slice(2), ['Aç', 'Takvim ve hatırlatıcılar', 'Takvimi göster', 'Klasörler penceresi', 'Bildirimleri kapat', 'Paylaşılan klasörler (bu bilgisayar)', 'Ayarlar', 'Çık']);
 });
 
 test('sunucu, bağlantı ve kaldırma maddeleri üst düzeyde değil, Ayarlar alt menüsünde', () => {
@@ -154,4 +154,23 @@ test('Paylaşılan klasörler alt menüsü: paylaş, kaldır maddeleri ve yönet
   sub.find((i) => i.label === 'Paylaşımı kaldır…: Taramalar').click();
   assert.deepEqual(calls, ['share', 'k1']);
   assert.ok(sub.some((i) => /yönetici belirler/.test(i.label ?? '')));
+});
+
+test('Klasörler penceresi kutusu: bağlı değilken pasif, bağlıyken durumu gösterir ve tıklamada işleyiciyi çağırır', () => {
+  const calls = [];
+  const build = (connected, foldersOn) =>
+    buildTrayTemplate({
+      state: { ...baseState, connected },
+      version: '9.9.9',
+      platform: 'win32',
+      autoStart: false,
+      foldersOn,
+      handlers: { setFoldersOn: (v) => calls.push(v) },
+    }).find((i) => i.label === 'Klasörler penceresi');
+  assert.equal(build(false, false).enabled, false);
+  const item = build(true, true);
+  assert.equal(item.enabled, true);
+  assert.equal(item.checked, true);
+  item.click({ checked: false });
+  assert.deepEqual(calls, [false]);
 });

@@ -127,3 +127,10 @@ test2('crumbs: yolu gezinti parçalarına böler', () => {
   assert.deepEqual(crumbs(''), []);
   assert.deepEqual(crumbs('a/b'), [{ name: 'a', path: 'a' }, { name: 'b', path: 'a/b' }]);
 });
+
+test('isFoldersView: yalnızca ?view=folders', async () => {
+  const { isFoldersView } = await import('../src/lib/folders.js');
+  assert.equal(isFoldersView('?view=folders'), true);
+  assert.equal(isFoldersView('?a=1&view=folders'), true);
+  for (const s of ['', '?view=chat', '?view=folders2', null, undefined, 5]) assert.equal(isFoldersView(s), false);
+});

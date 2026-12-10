@@ -52,6 +52,7 @@ export default function ChatApp() {
   const [showAdmin, setShowAdmin] = useState(false);
   const [helpDialog, setHelpDialog] = useState(null); // {trigger}
   const [calendarOn, setCalendarOn] = useState(null); // null: masaüstü köprüsü yok (tarayıcı)
+  const [foldersOn, setFoldersOn] = useState(null); // masaüstü Klasörler penceresi açık mı; null: köprü yok (eski uygulama)
   const [showFolders, setShowFolders] = useState(false); // ortak klasor gezgini; Hesaplar ile birlikte acilmaz
   const [profileDialog, setProfileDialog] = useState(null); // { trigger }: Profilim penceresi
   const [dragActive, setDragActive] = useState(false);
@@ -144,6 +145,25 @@ export default function ChatApp() {
       for (const t of timers) clearTimeout(t);
     };
   }, []);
+
+  // Klasörler penceresi (masaüstü): durum okunur ve pencere kendiliğinden kapanınca güncellenir.
+  useEffect(() => {
+    let alive = true;
+    Promise.resolve(window.ipchat?.getFoldersOn?.())
+      .then((v) => alive && typeof v === 'boolean' && setFoldersOn(v))
+      .catch(() => {});
+    const off = window.ipchat?.onFoldersState?.((on) => alive && setFoldersOn(on));
+    return () => {
+      alive = false;
+      if (typeof off === 'function') off();
+    };
+  }, []);
+
+  // Klasörler penceresi oturumu ana süreçten alır; çıkışta null verilir (pencere kapanır).
+  useEffect(() => {
+    if (token && currentUser) window.ipchat?.setFoldersSession?.({ token, user: currentUser });
+  }, [token, currentUser]);
+  useEffect(() => () => window.ipchat?.setFoldersSession?.(null), [token]);
 
   // PC klasörü ajanı (masaüstü): oturum belirteci ana sürece verilir, çıkışta null ile durdurulur.
   useEffect(() => {
@@ -414,9 +434,14 @@ export default function ChatApp() {
         <button
           type="button"
           className="sidebar-nav"
-          title="Ortak klasörler: sunucudaki paylaşılan dosyalar"
-          aria-pressed={showFolders}
-          onClick={() => {
+          title={foldersOn === null ? 'Ortak klasörler: paylaşılan dosyalar' : foldersOn ? 'Klasörler penceresini kapat' : 'Klasörler penceresini aç (ayrı pencerede)'}
+          aria-pressed={foldersOn ?? showFolders}
+          onClick={async () => {
+            if (foldersOn !== null) {
+              const r = await window.ipchat.setFoldersOn(!foldersOn);
+              if (typeof r === 'boolean') setFoldersOn(r);
+              return;
+            }
             setShowFolders(!showFolders);
             setShowAdmin(false);
           }}
