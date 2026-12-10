@@ -79,3 +79,21 @@ Eski belgedeki "her PC'nin tüm dosyalarına uzaktan erişim" fikri bu ihtiyacı
 - Ortak düzenleme, kilit ve sürüm geçmişi yoktur: aynı dosyayı iki kişi değiştirirse iki ayrı kopya oluşur; "tam yetki" üzerine yazabildiği için son yazan kazanır.
 - Yönetici hesabının ele geçirilmesi tüm klasör yetkilerinin ele geçirilmesi demektir.
 - Ajan, ana sürece yeni bir ağ bağlantısı ve dosya sistemi erişimi ekler; saldırı yüzeyi büyür, bu yüzden aşama 2 ayrıca incelenmelidir.
+
+## 12. Aşama 2, ilk dilim: PC klasörü, YALNIZCA OKUMA (taslak, 10 Aralık 2026, onay bekliyor)
+
+Kullanıcı kararı (10 Aralık): önce yalnızca okuma. Bırakma, silme ve üzerine yazma sonraki dilimdir; ajan kodu baştan buna kapalı yazılır (yazma yolu yoktur).
+
+**Akış.** (1) PC sahibi tepsiden/uygulamadan bir klasör seçer ve "paylaşıma sun" der; ajan klasör adı + `hostUserId` ile sunucuya bildirir. (2) Klasör yönetici onaylayıp yetki verene kadar kimseye görünmez (mevcut `folder_access`; varsayılan kimse). (3) Yetkili kullanıcı klasörü mevcut Klasörler listesinde görür, "PC: <ad>" etiketiyle; sahibi çevrimdışıysa soluk ve "PC şu an çevrimdışı". (4) Listeleme ve indirme isteği sunucudan sahibinin ajanına iner, ajan yanıtlar, sunucu **diske yazmadan** istemciye akıtır.
+
+**Kararlar (itiraz edilmezse geçerli).**
+- Ajan, **ana süreçte** ayrı bir Socket.IO bağlantısı açar (sohbet sayfası kapalı/gizliyken de çalışsın). Oturum belirteci sohbet sayfasından IPC ile ana sürece verilir; çıkışta ajan kapanır ve klasörleri çevrimdışı olur. Ajan yalnızca giriş yapmış kullanıcının kendi hesabıyla çalışır.
+- Sunucu, yetkiyi yine kendisi uygular: ajana istek **yalnızca** `effectiveLevel` izin veriyorsa gider; ajan yetki kararı vermez, yalnızca "bu klasör, bu göreli yol" ister ve yanıtlar. Her işlem `folder_log`'a yazılır (görme, indirme; reddedilen ve çevrimdışı denemeler dahil).
+- Yol güvenliği ajanda: göreli yol normalleştirilir, `..`/mutlak yol/sürücü harfi/NUL reddedilir, `realpath` ile sunulan klasörün altında kalması doğrulanır, **sembolik bağlantılar izlenmez** (`lstat`). Gizli/sistem dosyası ayrımı yok; klasör düz kalır, alt klasör YOK (aşama 1 ile aynı).
+- Aktarım: sunucu `GET .../download` isteğine ajandan gelen parçaları (Socket.IO ikili olay, ack'li, parça başına en çok 512 KB) HTTP yanıtına akıtır; istemci bağlantıyı keserse ajana iptal gider. Boyut sınırı sunucu klasörüyle aynı (200 MB). Bellekte tüm dosya tutulmaz.
+- Şema: `shared_folders`'a `host_user_id` (NULL = sunucu klasörü) ve `approved` eklenir (ALTER TABLE göçü). Sunucu klasörü davranışı değişmez.
+- Sahip, yönetici onayı gelene kadar klasörü kendisi de başkalarına açamaz; sunumu istediği an kaldırabilir (klasör ve yetkileri silinir, kayıtlar kalır).
+
+**Kapsam dışı (bu dilim).** Bırakma/silme, alt klasör, ajanın uygulama kapalıyken çalışması, Mac denemesi, yönetici ekranında yeni kayıt türleri.
+
+**Doğrulama planı.** Sunucu: yetki matrisi (yetkisiz → reddedildi + kayıt), çevrimdışı PC, ajan hiç yanıt vermezse zaman aşımı, kesilen indirmede iptal. Ajan (saf mantık, `node:test`): yol atlatma, sembolik bağlantı, kökten çıkış. Gerçek iki Windows bilgisayarı olmadan "denendi" yazılmaz.
