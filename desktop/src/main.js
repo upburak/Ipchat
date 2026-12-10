@@ -59,6 +59,8 @@ const folderAgent = createFolderAgent({
     ioClient(url, {
       auth: { token, agent: true },
       transports: ['websocket'],
+      // Sunucunun tarayıcı engeli (UA'da IpchatDesktop/<sürüm> ister) ajanı da kapsar; yoksa yükseltme 403 alır.
+      extraHeaders: { 'User-Agent': `IpchatDesktop/${app.getVersion()}` },
       agent: createPinnedAgent(() => serverFingerprint),
       reconnectionDelayMax: 10_000,
     }),

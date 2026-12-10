@@ -91,7 +91,11 @@ Tüm sohbetlerde ve geliştirme işlerinde **Superpowers, Truth Mode ve Caveman*
 - Dosyalar GitHub Release üzerinden verilir (yukarıdaki etiket yöntemi). Kullanıcıdan bilgisayarında klasör açmasını/Terminal kullanmasını beklememeye çalış.
 - Public işlemlerden önce (Release, `main`'e push) kısa bilgi ver; repo herkese açık, içine gizli bilgi, parola, hesap verisi koyma.
 
-## Güncel durum (2026-12-10, 0.9.5)
+## Güncel durum (2026-12-10, 0.9.6)
+
+**0.9.6 (10 Aralık): `main`'e alındı; ajan bağlantısı düzeltildi, gerçek Electron/Windows/Mac DENENMEDİ.** Kök neden (kullanıcının tepsi durum satırı "websocket error" gösterdi, Node'da yeniden üretildi): sunucunun tarayıcı engeli (`browser-guard.js`, UA'da `IpchatDesktop/<sürüm>` ister) ajan soketinin yükseltmesini 403'lüyordu; `main.js` ajan bağlantısına `extraHeaders` User-Agent eklendi. Aşama 2'nin önceki e2e denemeleri `IPCHAT_ALLOW_BROWSER=1` ile yapıldığı için bunu kaçırmıştı. Kullanıcı yeni sürümde klasörün listede göründüğünü ve adımları 3-8'i denemeli.
+
+(Aşağıdaki 0.9.5 notunda 'açık hata' artık bu düzeltmeyle ilgilidir.)
 
 **0.9.5 (10 Aralık): `main`'e alındı; tepside paylaşımı kaldırma onayı ve ajan bağlantı durumu satırı; gerçek Electron/Windows/Mac DENENMEDİ.** Açık hata: sunucu bilgisayarı kendi klasörünü paylaşınca yönetici listesinde (2.2) görünmüyor (kullanıcı bildirdi). Node'da gerçek HTTPS + sabitlemeyle ajan bağlanıyor ve klasör listede çıkıyor, yani neden Electron/IPC zincirinde; belirlenmedi. Tepsideki durum satırı nedeni gösterecek; kullanıcıdan o satırın metni istenecek. Yardım menüsü güncellenmedi.
 
