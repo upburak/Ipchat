@@ -91,7 +91,9 @@ Tüm sohbetlerde ve geliştirme işlerinde **Superpowers, Truth Mode ve Caveman*
 - Dosyalar GitHub Release üzerinden verilir (yukarıdaki etiket yöntemi). Kullanıcıdan bilgisayarında klasör açmasını/Terminal kullanmasını beklememeye çalış.
 - Public işlemlerden önce (Release, `main`'e push) kısa bilgi ver; repo herkese açık, içine gizli bilgi, parola, hesap verisi koyma.
 
-## Güncel durum (2026-12-10, 0.9.4)
+## Güncel durum (2026-12-10, 0.9.5)
+
+**0.9.5 (10 Aralık): `main`'e alındı; tepside paylaşımı kaldırma onayı ve ajan bağlantı durumu satırı; gerçek Electron/Windows/Mac DENENMEDİ.** Açık hata: sunucu bilgisayarı kendi klasörünü paylaşınca yönetici listesinde (2.2) görünmüyor (kullanıcı bildirdi). Node'da gerçek HTTPS + sabitlemeyle ajan bağlanıyor ve klasör listede çıkıyor, yani neden Electron/IPC zincirinde; belirlenmedi. Tepsideki durum satırı nedeni gösterecek; kullanıcıdan o satırın metni istenecek. Yardım menüsü güncellenmedi.
 
 **0.9.4 (10 Aralık): `main`'e alındı; ortak klasörler aşama 2 (PC klasörü) ve tema menüsü düzeltmesi; gerçek Electron/Windows/Mac ve iki bilgisayar DENENMEDİ, bağımsız güvenlik incelemesi YOK.** Ayrıntı aşağıdaki "Dalda, sürümsüz: ortak klasörler aşama 2" bölümünde (başlık eskidir, kod `main`'dedir). Yardım menüsü güncellenmedi (kullanıcıya soruldu, yanıt yok).
 
