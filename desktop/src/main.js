@@ -834,10 +834,8 @@ function startApp() {
     agentStatus: agentStatusText,
     unshareFolder: unshareFolderFromTray,
   });
-  if (reminders.isOn()) {
-    const started = reminders.start();
-    if (started.error) dialog.showMessageBox({ type: 'warning', title: 'Ipchat', message: 'Takvim açılamadı.', detail: started.error });
-  }
+  // Kullanıcı isteği (10 Aralık): takvim her açılışta KAPALI başlar; kutu işaretliyken takvim penceresi yoktu.
+  reminders.setOn(false);
   if (!alive()) createWindow(); // onay yolunda pencere zaten açık
   connectToServer();
   setInterval(retryInBackground, RETRY_INTERVAL_MS).unref();

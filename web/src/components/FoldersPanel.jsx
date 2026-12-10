@@ -108,11 +108,18 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
   useEffect(() => {
     mounted.current = true;
     loadFolders();
+    // 5 sn'de bir kendini yeniler (kullanıcı isteği); yükleme/indirme sürerken ve gizli sekmede atlanır.
+    const timer = setInterval(() => {
+      if (document.hidden || uploadRef.current) return;
+      loadFolders();
+      if (selectedRef.current != null) loadFiles(selectedRef.current);
+    }, 5000);
     // Pencerenin herhangi bir yerine birakilan dosyalar acik klasore gider (ChatApp yonlendirir).
     const handler = (list) => stateRef.current.handleFiles?.(list);
     if (dropHandlerRef) dropHandlerRef.current = handler;
     return () => {
       mounted.current = false;
+      clearInterval(timer);
       uploadRef.current?.abort();
       if (dropHandlerRef && dropHandlerRef.current === handler) dropHandlerRef.current = null;
     };
