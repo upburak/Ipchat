@@ -3580,6 +3580,39 @@ button.quote:focus-visible {
   color: var(--muted);
 }
 
+.folder-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.folder-crumbs button,
+.folder-dir-open {
+  padding: var(--space-1) 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.folder-crumbs button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.folder-newdir-form {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.folder-newdir-form input {
+  flex: 1;
+  min-width: 0;
+}
+
 .folder-log {
   display: flex;
   flex-direction: column;
@@ -3979,4 +4012,8 @@ button:not(:disabled):active,
   .viewer-overlay {
     animation: none;
   }
+}
+
+.folder-crumb-sep {
+  margin: 0 var(--space-1);
 }

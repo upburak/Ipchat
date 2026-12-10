@@ -14,6 +14,7 @@ import {
   canUpload,
   fileTypeLabel,
   sortFiles,
+  crumbs,
   describeLog,
   whenText,
   hostLabel,
@@ -36,10 +37,13 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
   const [log, setLog] = useState(null);
   const [notice, setNotice] = useState(null); // { type: 'error'|'info', text }
   const [sort, setSort] = useState({ key: 'name', dir: 'asc' });
-  const [hiddenFolders, setHiddenFolders] = useState(0);
+  const [path, setPath] = useState(''); // acik alt klasor ('' = kok)
+  const [dirs, setDirs] = useState([]);
+  const [newDir, setNewDir] = useState(null); // null = kapali, metin = acik form
+  const pathRef = useRef('');
   const [upload, setUpload] = useState(null); // { name, index, total, pct }
   const [downloadingId, setDownloadingId] = useState(null);
-  const [confirming, setConfirming] = useState(null); // dosya
+  const [confirming, setConfirming] = useState(null); // dosya ya da { isDir, name, path }
   const [adminOpen, setAdminOpen] = useState(null); // { trigger }
   const selectedRef = useRef(null);
   const uploadRef = useRef(null); // { abort }
@@ -70,26 +74,41 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
 
   function loadFiles(id) {
     const live = sessionGuard();
+    const asked = pathRef.current;
     return api
-      .folderFiles(id)
+      .folderFiles(id, asked)
       .then((res) => {
-        if (!live() || selectedRef.current !== id) return;
+        if (!live() || selectedRef.current !== id || pathRef.current !== asked) return;
         setFiles(res.files);
-        setHiddenFolders(Number.isInteger(res.hiddenFolders) ? res.hiddenFolders : 0);
+        setDirs(Array.isArray(res.dirs) ? res.dirs : []);
         setLevel(res.folder?.level ?? null);
       })
       .catch((err) => {
-        if (!live() || selectedRef.current !== id) return;
+        if (!live() || selectedRef.current !== id || pathRef.current !== asked) return;
         setFiles([]);
+        setDirs([]);
         setNotice({ type: 'error', text: err.message });
+        if (asked) openDir(''); // alt klasor silinmis/erisilemiyor: kok klasore don
       });
+  }
+
+  function openDir(p) {
+    pathRef.current = p;
+    setPath(p);
+    setFiles(null);
+    setDirs([]);
+    setNewDir(null);
+    if (selectedRef.current != null) loadFiles(selectedRef.current);
   }
 
   function select(id) {
     selectedRef.current = id;
+    pathRef.current = '';
+    setPath('');
     setSelectedId(id);
     setFiles(null);
-    setHiddenFolders(0);
+    setDirs([]);
+    setNewDir(null);
     setLevel(null);
     setNotice(null);
     if (id != null) loadFiles(id);
@@ -156,7 +175,7 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
       setUpload({ name: file.name, index: i + 1, total: list.length, pct: 0 });
       const handle = api.startFolderUpload(id, file, ({ loaded, total }) => {
         if (mounted.current) setUpload((u) => u && { ...u, pct: Math.round((loaded / total) * 100) });
-      });
+      }, pathRef.current);
       uploadRef.current = handle;
       try {
         await handle.promise;
@@ -190,16 +209,33 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
   }
 
   async function remove() {
-    const file = confirming;
+    const item = confirming;
     const id = selectedId;
     setConfirming(null);
     const live = sessionGuard();
     try {
-      await api.deleteFolderFile(id, file.id);
+      if (item.isDir) await api.deleteFolderDir(id, item.path);
+      else await api.deleteFolderFile(id, item.id);
       if (live() && selectedRef.current === id) loadFiles(id);
       if (live()) loadFolders();
     } catch (err) {
-      if (live()) setNotice({ type: 'error', text: `${file.name}: ${err.message}` });
+      if (live()) setNotice({ type: 'error', text: `${item.name}: ${err.message}` });
+    }
+  }
+
+  async function makeDir(e) {
+    e.preventDefault();
+    const name = (newDir || '').trim();
+    if (!name) return;
+    const id = selectedId;
+    const live = sessionGuard();
+    try {
+      await api.createFolderDir(id, pathRef.current, name);
+      if (!live()) return;
+      setNewDir(null);
+      if (selectedRef.current === id) loadFiles(id);
+    } catch (err) {
+      if (live()) setNotice({ type: 'error', text: err.message });
     }
   }
 
@@ -311,6 +347,42 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
                   </label>
                 )}
               </div>
+              <nav className="folder-crumbs" aria-label="Klasör yolu">
+                <button type="button" onClick={() => openDir('')} disabled={path === ''}>
+                  {selected.name}
+                </button>
+                {crumbs(path).map((c) => (
+                  <span key={c.path}>
+                    <span aria-hidden="true" className="folder-crumb-sep">›</span>
+                    <button type="button" onClick={() => openDir(c.path)} disabled={c.path === path}>
+                      {c.name}
+                    </button>
+                  </span>
+                ))}
+              </nav>
+              {canUpload(level) &&
+                (newDir === null ? (
+                  <button type="button" className="btn-secondary folder-newdir" onClick={() => setNewDir('')}>
+                    Yeni klasör
+                  </button>
+                ) : (
+                  <form className="folder-newdir-form" onSubmit={makeDir}>
+                    <input
+                      autoFocus
+                      value={newDir}
+                      maxLength={200}
+                      placeholder="Klasör adı"
+                      aria-label="Yeni klasör adı"
+                      onChange={(e) => setNewDir(e.target.value)}
+                    />
+                    <button type="submit" className="btn-primary" disabled={!newDir.trim()}>
+                      Oluştur
+                    </button>
+                    <button type="button" className="btn-secondary" onClick={() => setNewDir(null)}>
+                      Vazgeç
+                    </button>
+                  </form>
+                ))}
               {uploading && (
                 <div className="folder-upload-row" role="status">
                   <span className="folder-upload-name" title={upload.name}>
@@ -325,13 +397,8 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
                 </div>
               )}
               {files === null && <p className="subtitle">Yükleniyor…</p>}
-              {files && files.length === 0 && <p className="subtitle">Bu klasör boş.</p>}
-              {hiddenFolders > 0 && (
-                <p className="subtitle" role="status">
-                  Bu klasörde {hiddenFolders} alt klasör var; alt klasörler gösterilmez ve içindeki dosyalara erişilemez.
-                </p>
-              )}
-              {files && files.length > 0 && (
+              {files && files.length === 0 && dirs.length === 0 && <p className="subtitle">Bu klasör boş.</p>}
+              {files && files.length + dirs.length > 0 && (
                 <div className="folder-table-wrap">
                   <table className="folder-table">
                     <thead>
@@ -366,6 +433,35 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
                       </tr>
                     </thead>
                     <tbody>
+                      {sortFiles(dirs, ['date', 'owner'].includes(sort.key) ? sort.key : 'name', sort.dir).map((d) => (
+                        <tr key={`d:${d.path}`} className="folder-dir-row">
+                          <td className="col-name" title={d.name}>
+                            <svg viewBox="0 0 24 20" width="22" height="18" aria-hidden="true" focusable="false">
+                              <path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h6.2l2 2.2h10.8A1.5 1.5 0 0 1 23 5.7V17a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 1 17z" fill={FOLDER_BACK} />
+                              <path d="M1 7.2A1.5 1.5 0 0 1 2.5 5.7h19A1.5 1.5 0 0 1 23 7.2V17a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 1 17z" fill={FOLDER_FRONT} />
+                            </svg>
+                            <button type="button" className="folder-dir-open" onClick={() => openDir(d.path)}>
+                              {d.name}
+                            </button>
+                          </td>
+                          <td className="col-date">{whenText(d.createdAt)}</td>
+                          <td className="col-type">Dosya klasörü</td>
+                          <td className="col-size">{d.fileCount} dosya</td>
+                          <td className="col-owner">{d.ownerName}</td>
+                          <td className="col-actions">
+                            {level === 'full' && (
+                              <button
+                                type="button"
+                                className="btn-danger"
+                                aria-label={`Klasörü sil: ${d.name}`}
+                                onClick={() => setConfirming({ isDir: true, name: d.name, path: d.path })}
+                              >
+                                Sil
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
                       {sortFiles(files, sort.key, sort.dir).map((f) => (
                         <tr key={f.id}>
                           <td className="col-name" title={f.name}>
@@ -416,7 +512,7 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
       )}
       {confirming && (
         <ConfirmDialog
-          message={`"${confirming.name}" dosyası silinsin mi? Bu geri alınamaz.`}
+          message={confirming.isDir ? `"${confirming.name}" klasörü ve içindeki her şey silinsin mi? Bu geri alınamaz.` : `"${confirming.name}" dosyası silinsin mi? Bu geri alınamaz.`}
           confirmLabel="Sil"
           onConfirm={remove}
           onCancel={() => setConfirming(null)}

@@ -30,8 +30,10 @@ export const HELP_SECTIONS = [
   {
     title: 'Klasörler',
     items: [
-      'Soldaki Klasörler (sarı klasör simgeli), sunucudaki ortak klasörlerdir. Yönetici klasör açar ve kimin ne yapabileceğini belirler.',
-      'Yetkiler: okuma (indirir), yazma (dosya ekler), tam (herkesinkini de siler).',
+      'Soldaki Klasörler (sarı klasör simgeli), ortak klasörlerdir: sunucuda ya da bir bilgisayarda durur. Yönetici klasör açar ve kimin ne yapabileceğini belirler.',
+      'Yetkiler: okuma (indirir), yazma (dosya ve alt klasör ekler), tam (herkesinkini de siler, alt klasör siler).',
+      'Dosya listesi Gezgin gibi bir tablodur: Ad, Tarih, Tür, Boyut, Bırakan. Sütun başlığına tıklayınca sıralanır.',
+      'Alt klasör açmak için "Yeni klasör"e bas; klasöre tıklayınca içine girersin, üstteki yoldan geri dönersin. Alt klasörü silmek içindekileri de siler.',
       'Aynı adlı dosya yüklenirse hiçbiri ezilmez; yenisi "ad (2).uzantı" adıyla eklenir. Sınır 200 MB.',
     ],
   },

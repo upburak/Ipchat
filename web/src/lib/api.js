@@ -67,7 +67,10 @@ export const api = {
 
   // Ortak klasorler (sunucu 0.10+; yalnizca sunucuda duran klasorler): seviye 'read'|'write'|'full'.
   listFolders: () => request('/api/folders', { auth: true }),
-  folderFiles: (id) => request(`/api/folders/${id}/files`, { auth: true }),
+  folderFiles: (id, path = '') =>
+    request(`/api/folders/${id}/files${path ? `?path=${encodeURIComponent(path)}` : ''}`, { auth: true }),
+  createFolderDir: (id, path, name) => request(`/api/folders/${id}/dirs`, { method: 'POST', body: { path, name }, auth: true }),
+  deleteFolderDir: (id, path) => request(`/api/folders/${id}/dirs?path=${encodeURIComponent(path)}`, { method: 'DELETE', auth: true }),
   deleteFolderFile: (id, fileId) => request(`/api/folders/${id}/files/${fileId}`, { method: 'DELETE', auth: true }),
   folderLog: () => request('/api/folders/log?limit=200', { auth: true }),
   // Indirme kimlik ister: fetch + Bearer -> blob -> a[download] (ozgun ad). 401'de oturum kapanir.
@@ -91,10 +94,10 @@ export const api = {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(href), 10000);
   },
-  startFolderUpload: (id, file, onProgress) => {
+  startFolderUpload: (id, file, onProgress, path = '') => {
     const { serverUrl, token } = useStore.getState();
     const handle = uploadFile(file, {
-      url: `${serverUrl}/api/folders/${id}/files`,
+      url: `${serverUrl}/api/folders/${id}/files${path ? `?path=${encodeURIComponent(path)}` : ''}`,
       token,
       onProgress,
       accept: (d) => Boolean(d.file),

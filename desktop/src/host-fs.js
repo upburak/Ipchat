@@ -1,11 +1,13 @@
 // PC klasörü ajanının dosya işlemleri (tasarım 2026-12-09 §12). Saf Node, Electron'a bağlı değil, testli.
-// Güvenlik: yalnızca sunulan klasörün DOĞRUDAN içindeki düz dosyalar; yol ayırıcı, "..", NUL ve sembolik bağ reddedilir.
+// Güvenlik: yalnızca sunulan klasörün içindeki düz dosyalar ve gerçek alt klasörler; ad içinde yol ayırıcı, "..", NUL ve sembolik bağ reddedilir.
+// Alt klasör yolu ('a/b', kökte '') parça parça yürünür: her parça gerçek klasör olmalı, hiçbiri sembolik bağ olamaz.
 import fs from 'node:fs';
 import path from 'node:path';
 
 export const MAX_BYTES = 200 * 1024 * 1024; // sunucu klasörüyle aynı
 export const CHUNK_MAX = 512 * 1024;
 const NAME_MAX = 200;
+const DEPTH_MAX = 8;
 const TMP_PREFIX = '.ipchat-tmp-';
 const TMP_ID = /^[0-9a-f]{32}$/;
 
@@ -26,43 +28,79 @@ function checkRoot(root) {
   if (!st.isDirectory() || st.isSymbolicLink()) fail('Klasör geçersiz');
 }
 
-// Kökteki düz dosyanın yolu; yoksa/sembolik bağsa/dosya değilse hata.
-function filePath(root, name) {
+// Alt klasörün gerçek yolu ('' = kök); yoksa/sembolik bağsa/çok derinse hata.
+function dirPath(root, rel = '') {
   checkRoot(root);
+  if (rel === '' || rel == null) return root;
+  if (typeof rel !== 'string') fail('Klasör yolu geçersiz');
+  const parts = rel.split('/');
+  if (parts.length > DEPTH_MAX) fail('Klasör yolu geçersiz');
+  let p = root;
+  for (const part of parts) {
+    const clean = cleanName(part);
+    if (!clean) fail('Klasör yolu geçersiz');
+    p = path.join(p, clean);
+    const st = fs.lstatSync(p);
+    if (!st.isDirectory() || st.isSymbolicLink()) fail('Klasör bulunamadı');
+  }
+  return p;
+}
+
+// Düz dosyanın yolu; yoksa/sembolik bağsa/dosya değilse hata.
+function filePath(root, name, rel = '') {
+  const base = dirPath(root, rel);
   const clean = cleanName(name);
   if (!clean) fail('Dosya adı geçersiz');
-  const p = path.join(root, clean);
+  const p = path.join(base, clean);
   const st = fs.lstatSync(p);
   if (!st.isFile() || st.isSymbolicLink()) fail('Dosya bulunamadı');
   return p;
 }
 
-export function listDir(root) {
+export function listDir(root, rel = '') {
+  let base;
   try {
-    checkRoot(root);
+    base = dirPath(root, rel);
   } catch {
     return [];
   }
   const out = [];
-  for (const e of fs.readdirSync(root, { withFileTypes: true })) {
+  for (const e of fs.readdirSync(base, { withFileTypes: true })) {
     if (!e.isFile() || e.isSymbolicLink() || !cleanName(e.name)) continue;
-    out.push({ name: e.name, size: fs.statSync(path.join(root, e.name)).size });
+    out.push({ name: e.name, size: fs.statSync(path.join(base, e.name)).size });
   }
   return out;
 }
 
-// Kökteki alt klasör sayısı: alt klasörler listelenmez/erişilmez, arayüz bunu not olarak söyler.
-export function countDirs(root) {
+// Alt klasör adları (gerçek klasörler; sembolik bağ ve geçersiz adlar yok).
+export function listSubdirs(root, rel = '') {
   try {
-    checkRoot(root);
-    return fs.readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.isSymbolicLink()).length;
+    const base = dirPath(root, rel);
+    return fs
+      .readdirSync(base, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && !e.isSymbolicLink() && cleanName(e.name))
+      .map((e) => ({ name: e.name }));
   } catch {
-    return 0;
+    return [];
   }
 }
 
-export function readChunk(root, name, offset, length) {
-  const p = filePath(root, name);
+export function makeDir(root, rel, name) {
+  const base = dirPath(root, rel);
+  const clean = cleanName(name) ?? fail('Klasör adı geçersiz');
+  if (fs.readdirSync(base).some((n) => n.toLowerCase() === clean.toLowerCase())) fail('Bu adda bir dosya ya da klasör zaten var');
+  fs.mkdirSync(path.join(base, clean));
+  return { name: clean };
+}
+
+// Kökün kendisi silinemez; içindekilerle birlikte siler (sembolik bağların hedefine dokunmaz).
+export function removeDir(root, rel) {
+  if (typeof rel !== 'string' || rel === '') fail('Klasör yolu geçersiz');
+  fs.rmSync(dirPath(root, rel), { recursive: true, force: true });
+}
+
+export function readChunk(root, name, offset, length, rel = '') {
+  const p = filePath(root, name, rel);
   const off = Number.isInteger(offset) && offset >= 0 ? offset : fail('Konum geçersiz');
   const len = Math.min(CHUNK_MAX, Number.isInteger(length) && length > 0 ? length : fail('Uzunluk geçersiz'));
   const fd = fs.openSync(p, 'r');
@@ -96,12 +134,12 @@ export function writeChunk(root, tmpId, offset, data) {
 }
 
 // Geçici dosyayı son adına taşır. Aynı ad (büyük/küçük harf farksız) varsa overwrite değilse "ad (2).uzantı"; sembolik bağa asla yazılmaz.
-export function commitWrite(root, tmpId, name, overwrite) {
-  checkRoot(root);
+export function commitWrite(root, tmpId, name, overwrite, rel = '') {
+  const base = dirPath(root, rel);
   const p = tmpPath(root, tmpId);
   const clean = cleanName(name) ?? fail('Dosya adı geçersiz');
   if (!fs.existsSync(p)) fail('Geçici dosya yok');
-  const existing = new Map(fs.readdirSync(root, { withFileTypes: true }).map((e) => [e.name.toLowerCase(), e]));
+  const existing = new Map(fs.readdirSync(base, { withFileTypes: true }).map((e) => [e.name.toLowerCase(), e]));
   const isPlain = (n) => {
     const e = existing.get(n.toLowerCase());
     return e && e.isFile() && !e.isSymbolicLink();
@@ -113,7 +151,7 @@ export function commitWrite(root, tmpId, name, overwrite) {
     const suffix = ext && ext.length <= 11 ? ext : '';
     for (let n = 2; existing.has(final.toLowerCase()); n++) final = `${baseName} (${n})${suffix}`;
   }
-  const dest = path.join(root, existing.get(final.toLowerCase())?.name ?? final);
+  const dest = path.join(base, existing.get(final.toLowerCase())?.name ?? final);
   fs.renameSync(p, dest);
   return { name: path.basename(dest), size: fs.statSync(dest).size };
 }
@@ -122,6 +160,6 @@ export function abortWrite(root, tmpId) {
   fs.rmSync(tmpPath(root, tmpId), { force: true });
 }
 
-export function removeFile(root, name) {
-  fs.unlinkSync(filePath(root, name));
+export function removeFile(root, name, rel = '') {
+  fs.unlinkSync(filePath(root, name, rel));
 }

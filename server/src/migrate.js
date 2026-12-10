@@ -216,6 +216,22 @@ export function migrate(db) {
     db.exec('ALTER TABLE shared_folders ADD COLUMN host_user_id INTEGER');
     db.exec('ALTER TABLE shared_folders ADD COLUMN host_key TEXT');
   }
+  // Alt klasörler (tasarım 2026-12-09 §13): dosyanın bulunduğu klasör yolu ('' = kök, 'a/b'); dosya anahtarı (name_key) yolu da kapsar.
+  const fileColumns = db.prepare('PRAGMA table_info(folder_files)').all().map((c) => c.name);
+  if (!fileColumns.includes('dir')) db.exec("ALTER TABLE folder_files ADD COLUMN dir TEXT NOT NULL DEFAULT ''");
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS folder_dirs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      folder_id INTEGER NOT NULL REFERENCES shared_folders(id) ON DELETE CASCADE,
+      path TEXT NOT NULL,
+      path_key TEXT NOT NULL,
+      parent TEXT NOT NULL,
+      name TEXT NOT NULL,
+      owner_id INTEGER NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_folder_dirs_path ON folder_dirs (folder_id, path_key);
+  `);
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_shared_folders_host ON shared_folders (host_user_id, host_key) WHERE host_user_id IS NOT NULL');
 
   const hasAdmin = db.prepare('SELECT 1 FROM users WHERE is_admin = 1 LIMIT 1').get();

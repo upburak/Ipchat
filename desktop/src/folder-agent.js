@@ -2,7 +2,7 @@
 // sunucunun istediği işi, yalnızca kullanıcının "paylaş" dediği klasörler içinde yapar (host-fs güvenlik kuralları).
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import { listDir, countDirs, readChunk, writeChunk, commitWrite, abortWrite, removeFile } from './host-fs.js';
+import { listDir, listSubdirs, makeDir, removeDir, readChunk, writeChunk, commitWrite, abortWrite, removeFile } from './host-fs.js';
 
 export const newKey = () => crypto.randomBytes(16).toString('hex');
 
@@ -21,12 +21,14 @@ export function createFolderAgent({ connect, store, isDir = (p) => fs.statSync(p
 
   // Sunucudan gelen istek: { key, ... } -> yanıt ya da { error }.
   const ops = {
-    'host:list': (root) => ({ files: listDir(root), folders: countDirs(root) }),
-    'host:read': (root, p) => readChunk(root, p.name, p.offset, p.length),
+    'host:list': (root, p) => ({ files: listDir(root, p.dir), dirs: listSubdirs(root, p.dir) }),
+    'host:mkdir': (root, p) => makeDir(root, p.dir, p.name),
+    'host:rmdir': (root, p) => (removeDir(root, p.dir), { ok: true }),
+    'host:read': (root, p) => readChunk(root, p.name, p.offset, p.length, p.dir),
     'host:write': (root, p) => (writeChunk(root, p.tmpId, p.offset, p.data), { ok: true }),
-    'host:commit': (root, p) => commitWrite(root, p.tmpId, p.name, p.overwrite === true),
+    'host:commit': (root, p) => commitWrite(root, p.tmpId, p.name, p.overwrite === true, p.dir),
     'host:abort': (root, p) => (abortWrite(root, p.tmpId), { ok: true }),
-    'host:delete': (root, p) => (removeFile(root, p.name), { ok: true }),
+    'host:delete': (root, p) => (removeFile(root, p.name, p.dir), { ok: true }),
   };
 
   function wire(s) {

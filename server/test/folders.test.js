@@ -195,3 +195,32 @@ test('göç tekrar çalışınca hata vermez, eski veritabanına tabloları ekle
   const names = old.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((r) => r.name);
   for (const t of ['shared_folders', 'folder_access', 'folder_files', 'folder_log']) assert.ok(names.includes(t), t);
 });
+
+test('alt klasör (sunucu klasörü): açılır, içine dosya girer, aynı ad ayrı klasörde olabilir, silinince diskten gider', () => {
+  const { id } = f.createFolder('K');
+  assert.throws(() => f.createDir(id, 'yok', 'x', ali), /bulunamadı/);
+  assert.throws(() => f.createDir(id, '', '../x', ali), /geçersiz/);
+  f.createDir(id, '', 'Rapor', ali);
+  assert.throws(() => f.createDir(id, '', 'rapor', ali), /zaten var/);
+  f.createDir(id, 'Rapor', 'Ic', ali);
+  const mk = (dir, name) => {
+    fs.mkdirSync(f.folderDir(id), { recursive: true });
+    const storedPath = path.join(f.folderDir(id), f.newStoredName(name));
+    fs.writeFileSync(storedPath, 'x');
+    return f.addFile(id, { originalName: name, storedPath, size: 1, ownerId: ali, level: 'write', dir });
+  };
+  const kok = mk('', 'a.txt');
+  const alt = mk('Rapor', 'a.txt');
+  const ic = mk('Rapor/Ic', 'b.txt');
+  assert.equal(alt.file.name, 'a.txt');
+  assert.deepEqual(f.listFiles(id, '').map((x) => x.name), ['a.txt']);
+  assert.deepEqual(f.listFiles(id, 'Rapor').map((x) => x.name), ['a.txt']);
+  assert.deepEqual(f.listDirs(id, '').map((d) => [d.name, d.fileCount]), [['Rapor', 2]]);
+  assert.throws(() => mk('Yok', 'c.txt'), /bulunamadı/);
+  const paths = [alt, ic].map((x) => f.getFile(id, x.file.id).storedPath);
+  assert.deepEqual(f.deleteDir(id, 'Rapor'), { files: 2 });
+  for (const p of paths) assert.equal(fs.existsSync(p), false);
+  assert.ok(f.getFile(id, kok.file.id));
+  assert.deepEqual(f.listDirs(id, ''), []);
+  assert.throws(() => f.deleteDir(id, ''), /silinemez/);
+});

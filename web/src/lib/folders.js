@@ -37,6 +37,8 @@ const OK_TEXT = {
   birakma: (f, n) => `"${f}" klasörüne ${n} dosyasını bıraktı`,
   silme: (f, n) => `"${f}" klasöründen ${n} dosyasını sildi`,
   'uzerine-yazma': (f, n) => `"${f}" klasöründeki ${n} dosyasının üzerine yazdı`,
+  'klasor-olusturma': (f, n) => `"${f}" klasöründe "${n}" alt klasörünü açtı`,
+  'klasor-silme': (f, n) => `"${f}" klasöründen "${n}" alt klasörünü sildi`,
 };
 const ACTION_NOUN = {
   listeleme: 'listeleme',
@@ -44,6 +46,8 @@ const ACTION_NOUN = {
   birakma: 'bırakma',
   silme: 'silme',
   'uzerine-yazma': 'üzerine yazma',
+  'klasor-olusturma': 'klasör açma',
+  'klasor-silme': 'klasör silme',
 };
 
 // Kayit satirini Turkce tek cumleye cevirir.
@@ -112,4 +116,10 @@ export function sortFiles(files, key, dir = 'asc') {
     owner: (a, b) => String(a.ownerName ?? '').localeCompare(String(b.ownerName ?? ''), 'tr') || byName(a, b),
   }[key] || byName;
   return [...files].sort((a, b) => sign * value(a, b));
+}
+
+// Alt klasör yolundan gezinti parçaları: 'a/b' -> [{ name: 'a', path: 'a' }, { name: 'b', path: 'a/b' }].
+export function crumbs(path) {
+  const parts = typeof path === 'string' && path ? path.split('/') : [];
+  return parts.map((name, i) => ({ name, path: parts.slice(0, i + 1).join('/') }));
 }

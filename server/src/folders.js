@@ -42,7 +42,10 @@ export function can(level, action, { ownerId, userId } = {}) {
     case 'download':
       return true;
     case 'upload':
+    case 'mkdir':
       return rank >= 1;
+    case 'rmdir':
+      return rank === 2;
     case 'delete':
       return rank === 2 || (rank === 1 && ownerId === userId);
     case 'overwrite':
@@ -121,8 +124,71 @@ export function removeHostFolder(hostUserId, hostKey) {
   if (r) db.prepare('DELETE FROM shared_folders WHERE id = ?').run(r.id);
 }
 
+// Alt klasör yolu ('' = kök, 'a/b'): her parça güvenli bir ad olmalı; en çok 8 derinlik.
+export const DEPTH_MAX = 8;
+export function cleanSeg(raw) {
+  if (typeof raw !== 'string' || raw === '' || raw === '.' || raw === '..') return null;
+  if ([...raw].length > FILE_NAME_MAX || /[\\/\0:]/.test(raw) || raw.startsWith('.ipchat-tmp-')) return null;
+  return cleanGroupName(raw) === raw ? raw : null;
+}
+export function cleanDirPath(raw) {
+  if (raw == null || raw === '') return '';
+  if (typeof raw !== 'string') throw new FolderError(400, 'Klasör yolu geçersiz');
+  const parts = raw.split('/');
+  if (parts.length > DEPTH_MAX || parts.some((p) => cleanSeg(p) === null)) throw new FolderError(400, 'Klasör yolu geçersiz');
+  return parts.join('/');
+}
+const joinPath = (dir, name) => (dir ? `${dir}/${name}` : name);
+const parentOf = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
+export const dirExists = (folderId, dir) =>
+  dir === '' || !!db.prepare('SELECT 1 FROM folder_dirs WHERE folder_id = ? AND path_key = ?').get(folderId, dir.toLowerCase());
+const nameBusy = (folderId, dir, name) =>
+  !!db.prepare('SELECT 1 FROM folder_files WHERE folder_id = ? AND name_key = ?').get(folderId, joinPath(dir, name).toLowerCase()) ||
+  !!db.prepare('SELECT 1 FROM folder_dirs WHERE folder_id = ? AND path_key = ?').get(folderId, joinPath(dir, name).toLowerCase());
+
+// Klasör satırını ekler (yol yoksa/dolu ise hata). Sunucu klasöründe ve ajan başarılı olduktan sonra PC klasöründe kullanılır.
+export function createDir(folderId, rawDir, rawName, ownerId) {
+  const dir = cleanDirPath(rawDir);
+  const name = cleanSeg(typeof rawName === 'string' ? rawName.trim() : rawName);
+  if (!name) throw new FolderError(400, 'Klasör adı geçersiz. Yol ayırıcı ve : karakteri kullanılamaz.');
+  if (dir.split('/').filter(Boolean).length >= DEPTH_MAX) throw new FolderError(400, 'Klasör çok derine iniyor');
+  if (!dirExists(folderId, dir)) throw new FolderError(404, 'Klasör bulunamadı');
+  if (nameBusy(folderId, dir, name)) throw new FolderError(409, 'Bu adda bir dosya ya da klasör zaten var');
+  const p = joinPath(dir, name);
+  db.prepare('INSERT INTO folder_dirs (folder_id, path, path_key, parent, name, owner_id) VALUES (?, ?, ?, ?, ?, ?)').run(folderId, p, p.toLowerCase(), dir, name, ownerId);
+  return { name, path: p };
+}
+
+// Klasörü ve altındaki her şeyi siler; sunucu klasöründe diskteki dosyalar da silinir.
+export function deleteDir(folderId, rawDir) {
+  const dir = cleanDirPath(rawDir);
+  if (dir === '') throw new FolderError(400, 'Kök klasör silinemez');
+  if (!dirExists(folderId, dir)) throw new FolderError(404, 'Klasör bulunamadı');
+  const key = dir.toLowerCase();
+  const under = "(lower(dir) = ? OR substr(lower(dir), 1, ?) = ?)";
+  const args = [folderId, key, key.length + 1, `${key}/`];
+  const files = db.prepare(`SELECT stored_name FROM folder_files WHERE folder_id = ? AND ${under}`).all(...args);
+  db.prepare(`DELETE FROM folder_files WHERE folder_id = ? AND ${under}`).run(...args);
+  db.prepare('DELETE FROM folder_dirs WHERE folder_id = ? AND (path_key = ? OR substr(path_key, 1, ?) = ?)').run(folderId, key, key.length + 1, `${key}/`);
+  if (folderRow(folderId)?.hostUserId == null) for (const f of files) unlinkSafe(storedPathOf(folderId, f.stored_name));
+  return { files: files.length };
+}
+
+export function listDirs(folderId, dir = '') {
+  return db
+    .prepare(
+      `SELECT d.name, d.path, d.owner_id AS ownerId, d.created_at AS createdAt,
+        CASE WHEN d.owner_id = 0 THEN 'Bilinmiyor' ELSE COALESCE((SELECT CASE WHEN u.status = 'deleted' THEN 'Silinmiş kullanıcı' ELSE COALESCE(u.display_name, u.username) END FROM users u WHERE u.id = d.owner_id), 'Silinmiş kullanıcı') END AS ownerName,
+        (SELECT COUNT(*) FROM folder_files ff WHERE ff.folder_id = d.folder_id AND (lower(ff.dir) = d.path_key OR substr(lower(ff.dir), 1, length(d.path_key) + 1) = d.path_key || '/')) AS fileCount
+       FROM folder_dirs d WHERE d.folder_id = ? AND d.parent = ? ORDER BY lower(d.name)`
+    )
+    .all(folderId, dir)
+    .map((r) => ({ ...r }));
+}
+
 // Listeleme önbelleği: ajanın gerçek dosya listesiyle eşitle; bilinen dosyanın bırakanı korunur, yenisi sahipsiz (0).
-export function syncHostFiles(folderId, files) {
+export function syncHostFiles(folderId, files, dirs = [], rawDir = '') {
+  const dir = cleanDirPath(rawDir);
   const seen = new Set();
   const get = db.prepare('SELECT id FROM folder_files WHERE folder_id = ? AND name_key = ?');
   db.exec('BEGIN IMMEDIATE');
@@ -130,13 +196,25 @@ export function syncHostFiles(folderId, files) {
     for (const raw of files.slice(0, 5000)) {
       const name = cleanFileName(raw?.name);
       const size = Number.isInteger(raw?.size) && raw.size >= 0 ? raw.size : 0;
-      seen.add(keyOf(name));
-      const hit = get.get(folderId, keyOf(name));
+      const key = keyOf(joinPath(dir, name));
+      seen.add(key);
+      const hit = get.get(folderId, key);
       if (hit) db.prepare('UPDATE folder_files SET size = ?, name = ? WHERE id = ?').run(size, name, hit.id);
-      else db.prepare("INSERT INTO folder_files (folder_id, name, name_key, size, owner_id, stored_name) VALUES (?, ?, ?, ?, 0, '')").run(folderId, name, keyOf(name), size);
+      else db.prepare("INSERT INTO folder_files (folder_id, name, name_key, size, owner_id, stored_name, dir) VALUES (?, ?, ?, ?, 0, '', ?)").run(folderId, name, key, size, dir);
     }
-    for (const r of db.prepare('SELECT id, name_key FROM folder_files WHERE folder_id = ?').all(folderId)) {
+    for (const r of db.prepare('SELECT id, name_key FROM folder_files WHERE folder_id = ? AND dir = ?').all(folderId, dir)) {
       if (!seen.has(r.name_key)) db.prepare('DELETE FROM folder_files WHERE id = ?').run(r.id);
+    }
+    const seenDirs = new Set();
+    for (const raw of dirs.slice(0, 2000)) {
+      const name = cleanSeg(raw?.name);
+      if (!name) continue;
+      const p = joinPath(dir, name);
+      seenDirs.add(p.toLowerCase());
+      db.prepare('INSERT OR IGNORE INTO folder_dirs (folder_id, path, path_key, parent, name, owner_id) VALUES (?, ?, ?, ?, ?, 0)').run(folderId, p, p.toLowerCase(), dir, name);
+    }
+    for (const r of db.prepare('SELECT path FROM folder_dirs WHERE folder_id = ? AND parent = ?').all(folderId, dir)) {
+      if (!seenDirs.has(r.path.toLowerCase())) deleteDir(folderId, r.path);
     }
     db.exec('COMMIT');
   } catch (err) {
@@ -146,13 +224,15 @@ export function syncHostFiles(folderId, files) {
 }
 
 // Ajan dosyayı kaydettikten sonra: gerçek adı/boyutu ve bırakanı yaz (aynı ad varsa güncelle).
-export function recordHostFile(folderId, { name, size, ownerId }) {
+export function recordHostFile(folderId, { name, size, ownerId, dir = '' }) {
   const clean = cleanFileName(name);
+  const d = cleanDirPath(dir);
+  const key = keyOf(joinPath(d, clean));
   db.prepare(
-    `INSERT INTO folder_files (folder_id, name, name_key, size, owner_id, stored_name) VALUES (?, ?, ?, ?, ?, '')
+    `INSERT INTO folder_files (folder_id, name, name_key, size, owner_id, stored_name, dir) VALUES (?, ?, ?, ?, ?, '', ?)
      ON CONFLICT (folder_id, name_key) DO UPDATE SET size = excluded.size, name = excluded.name, owner_id = excluded.owner_id`
-  ).run(folderId, clean, keyOf(clean), size, ownerId);
-  return fileView(folderId, db.prepare('SELECT id FROM folder_files WHERE folder_id = ? AND name_key = ?').get(folderId, keyOf(clean)).id);
+  ).run(folderId, clean, key, size, ownerId, d);
+  return fileView(folderId, db.prepare('SELECT id FROM folder_files WHERE folder_id = ? AND name_key = ?').get(folderId, key).id);
 }
 
 export function renameFolder(id, rawName) {
@@ -228,12 +308,12 @@ export function adminFolders() {
     }));
 }
 
-const FILE_SELECT = `SELECT f.id, f.name, f.size, f.owner_id AS ownerId, f.created_at AS createdAt,
+const FILE_SELECT = `SELECT f.id, f.name, f.dir, f.size, f.owner_id AS ownerId, f.created_at AS createdAt,
   CASE WHEN f.owner_id = 0 THEN 'Bilinmiyor' WHEN u.id IS NULL OR u.status = 'deleted' THEN 'Silinmiş kullanıcı' ELSE COALESCE(u.display_name, u.username) END AS ownerName
   FROM folder_files f LEFT JOIN users u ON u.id = f.owner_id`;
 
-export function listFiles(folderId) {
-  return db.prepare(`${FILE_SELECT} WHERE f.folder_id = ? ORDER BY lower(f.name), f.id`).all(folderId).map((r) => ({ ...r }));
+export function listFiles(folderId, dir = '') {
+  return db.prepare(`${FILE_SELECT} WHERE f.folder_id = ? AND f.dir = ? ORDER BY lower(f.name), f.id`).all(folderId, dir).map((r) => ({ ...r }));
 }
 
 export function fileView(folderId, fileId) {
@@ -256,33 +336,34 @@ function cleanFileName(raw) {
 
 const keyOf = (name) => name.toLowerCase();
 
-export function addFile(folderId, { originalName, storedPath, size, ownerId, level }) {
+export function addFile(folderId, { originalName, storedPath, size, ownerId, level, dir: rawDir = '' }) {
   const storedName = path.basename(String(storedPath));
   if (storedPathOf(folderId, storedName) !== path.resolve(String(storedPath))) {
     throw new FolderError(400, 'Dosya bulunamadı. Klasörü yenileyip tekrar dene.');
   }
+  const dir = cleanDirPath(rawDir);
+  if (!dirExists(folderId, dir)) throw new FolderError(404, 'Klasör bulunamadı');
   let name = cleanFileName(originalName);
-  const existing = (n) => db.prepare('SELECT id, stored_name FROM folder_files WHERE folder_id = ? AND name_key = ?').get(folderId, keyOf(n));
-  const hit = existing(name);
-  if (hit) {
+  const busy = (n) => nameBusy(folderId, dir, n);
+  if (busy(name)) {
     const ext = path.extname(name);
     const base = ext && ext.length <= 11 ? name.slice(0, -ext.length) : name;
     const suffix = ext && ext.length <= 11 ? ext : '';
-    for (let n = 2; existing(name); n++) name = `${base} (${n})${suffix}`;
+    for (let n = 2; busy(name); n++) name = `${base} (${n})${suffix}`;
   }
   const info = db
-    .prepare('INSERT INTO folder_files (folder_id, name, name_key, size, owner_id, stored_name) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(folderId, name, keyOf(name), size, ownerId, storedName);
+    .prepare('INSERT INTO folder_files (folder_id, name, name_key, size, owner_id, stored_name, dir) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(folderId, name, keyOf(joinPath(dir, name)), size, ownerId, storedName, dir);
   return { file: fileView(folderId, Number(info.lastInsertRowid)), overwritten: false };
 }
 
 export function getFile(folderId, fileId) {
-  const r = db.prepare('SELECT id, name, size, owner_id, stored_name FROM folder_files WHERE folder_id = ? AND id = ?').get(folderId, fileId);
+  const r = db.prepare('SELECT id, name, dir, size, owner_id, stored_name FROM folder_files WHERE folder_id = ? AND id = ?').get(folderId, fileId);
   if (!r) return null;
   const isHost = folderRow(folderId)?.hostUserId != null; // PC klasöründe dosya sunucu diskinde değildir
   const storedPath = isHost ? null : storedPathOf(folderId, r.stored_name);
   if (!isHost && !storedPath) return null;
-  return { id: r.id, name: r.name, size: r.size, ownerId: r.owner_id, storedPath };
+  return { id: r.id, name: r.name, dir: r.dir, size: r.size, ownerId: r.owner_id, storedPath };
 }
 
 export function removeFile(folderId, fileId) {

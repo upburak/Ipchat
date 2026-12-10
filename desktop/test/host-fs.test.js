@@ -97,15 +97,25 @@ test('abortWrite geçici dosyayı siler; removeFile yalnızca düz dosyayı sile
   assert.throws(() => removeFile(root, '../disarisi/gizli.txt'));
 });
 
-import { countDirs as countDirs2 } from '../src/host-fs.js';
-import fs2 from 'node:fs';
-import os2 from 'node:os';
-import path2 from 'node:path';
-import test3 from 'node:test';
-import assert3 from 'node:assert/strict';
-test3('countDirs: kökteki alt klasörleri sayar', () => {
-  const d = fs2.mkdtempSync(path2.join(os2.tmpdir(), 'cd-'));
-  fs2.mkdirSync(path2.join(d, 'x'));
-  fs2.writeFileSync(path2.join(d, 'a.txt'), 'a');
-  assert3.equal(countDirs2(d), 1);
+import { listSubdirs, makeDir, removeDir } from '../src/host-fs.js';
+
+test('alt klasör: listeler, içine yazar/okur/siler, sembolik bağ ve yol atlatma reddedilir', () => {
+  fs.mkdirSync(path.join(root, 'alt', 'ic'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'alt', 'a.txt'), 'abc');
+  fs.symlinkSync(os.tmpdir(), path.join(root, 'baglanti-klasor'));
+  assert.deepEqual(listSubdirs(root).map((d) => d.name).sort(), ['alt']);
+  assert.deepEqual(listSubdirs(root, 'alt'), [{ name: 'ic' }]);
+  assert.deepEqual(listDir(root, 'alt'), [{ name: 'a.txt', size: 3 }]);
+  assert.equal(readChunk(root, 'a.txt', 0, 10, 'alt').data.toString(), 'abc');
+  writeChunk(root, TMP, 0, Buffer.from('xy'));
+  assert.deepEqual(commitWrite(root, TMP, 'b.txt', false, 'alt/ic'), { name: 'b.txt', size: 2 });
+  assert.deepEqual(makeDir(root, 'alt', 'yeni'), { name: 'yeni' });
+  assert.throws(() => makeDir(root, 'alt', 'YENI'));
+  assert.throws(() => makeDir(root, 'alt', '..'));
+  assert.deepEqual(listDir(root, '../'), []); // yol atlatma: hata yerine boş
+  assert.throws(() => readChunk(root, 'gizli.txt', 0, 5, '../disarisi'));
+  assert.throws(() => readChunk(root, 'x', 0, 5, 'baglanti-klasor'));
+  removeDir(root, 'alt/ic');
+  assert.equal(fs.existsSync(path.join(root, 'alt', 'ic')), false);
+  assert.throws(() => removeDir(root, ''));
 });

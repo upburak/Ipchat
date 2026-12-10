@@ -110,7 +110,7 @@ test('read: listeler ve indirir (bayt bayta), yükleyemez ve silemez', async () 
   const up = await upload(`/api/folders/${id}/files`, ali, bytes, 'Öğrenci Listesi.pdf');
   assert.equal(up.status, 200);
   assert.equal(up.body.overwritten, false);
-  assert.deepEqual(Object.keys(up.body.file).sort(), ['createdAt', 'id', 'name', 'ownerId', 'ownerName', 'size']);
+  assert.deepEqual(Object.keys(up.body.file).sort(), ['createdAt', 'dir', 'id', 'name', 'ownerId', 'ownerName', 'size']);
   assert.equal(up.body.file.name, 'Öğrenci Listesi.pdf');
   assert.equal(up.body.file.size, 8);
   const fid = up.body.file.id;

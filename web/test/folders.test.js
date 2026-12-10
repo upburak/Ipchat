@@ -121,3 +121,9 @@ test2('fileTypeLabel: tür adı döner', () => {
   assert2.equal(typeof fileTypeLabel('a.pdf'), 'string');
   assert2.ok(fileTypeLabel('a.pdf').length > 0);
 });
+
+import { crumbs } from '../src/lib/folders.js';
+test2('crumbs: yolu gezinti parçalarına böler', () => {
+  assert.deepEqual(crumbs(''), []);
+  assert.deepEqual(crumbs('a/b'), [{ name: 'a', path: 'a' }, { name: 'b', path: 'a/b' }]);
+});

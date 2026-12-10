@@ -50,16 +50,25 @@ const logOf = () => db.prepare('SELECT * FROM folder_log ORDER BY id').all();
 function fakeAgent(dir) {
   const calls = [];
   const tmpFiles = new Map();
+  const at = (p) => path.join(dir, p.dir ?? '');
   return {
     calls,
     async request(event, p) {
       calls.push(event);
       if (event === 'host:list') {
-        const all = fs.readdirSync(dir, { withFileTypes: true });
-        return { files: all.filter((e) => e.isFile()).map((e) => ({ name: e.name, size: fs.statSync(path.join(dir, e.name)).size })), folders: all.filter((e) => e.isDirectory()).length };
+        const all = fs.existsSync(at(p)) ? fs.readdirSync(at(p), { withFileTypes: true }) : [];
+        return { files: all.filter((e) => e.isFile()).map((e) => ({ name: e.name, size: fs.statSync(path.join(at(p), e.name)).size })), dirs: all.filter((e) => e.isDirectory()).map((e) => ({ name: e.name })) };
+      }
+      if (event === 'host:mkdir') {
+        fs.mkdirSync(path.join(at(p), p.name));
+        return { name: p.name };
+      }
+      if (event === 'host:rmdir') {
+        fs.rmSync(at(p), { recursive: true });
+        return { ok: true };
       }
       if (event === 'host:read') {
-        const buf = fs.readFileSync(path.join(dir, p.name));
+        const buf = fs.readFileSync(path.join(at(p), p.name));
         return { data: buf.subarray(p.offset, p.offset + p.length), size: buf.length };
       }
       if (event === 'host:write') {
@@ -68,14 +77,14 @@ function fakeAgent(dir) {
       }
       if (event === 'host:commit') {
         let name = p.name;
-        for (let n = 2; fs.existsSync(path.join(dir, name)) && !p.overwrite; n++) name = p.name.replace(/(\.[^.]*)?$/, ` (${n})$1`);
-        fs.writeFileSync(path.join(dir, name), tmpFiles.get(p.tmpId) ?? Buffer.alloc(0));
+        for (let n = 2; fs.existsSync(path.join(at(p), name)) && !p.overwrite; n++) name = p.name.replace(/(\.[^.]*)?$/, ` (${n})$1`);
+        fs.writeFileSync(path.join(at(p), name), tmpFiles.get(p.tmpId) ?? Buffer.alloc(0));
         tmpFiles.delete(p.tmpId);
-        return { name, size: fs.statSync(path.join(dir, name)).size };
+        return { name, size: fs.statSync(path.join(at(p), name)).size };
       }
       if (event === 'host:abort') return { ok: true };
       if (event === 'host:delete') {
-        fs.rmSync(path.join(dir, p.name));
+        fs.rmSync(path.join(at(p), p.name));
         return { ok: true };
       }
       throw new Error('bilinmeyen olay');
@@ -190,11 +199,29 @@ test('yetki matrisi sunucuda denetlenir: reddedilen istek ajana hiç gitmez ve k
   assert.deepEqual(logOf().map((r) => r.result), ['reddedildi', 'reddedildi']);
 });
 
-test('PC klasöründe alt klasör varsa listede sayısı hiddenFolders olarak döner', async () => {
-  fs.mkdirSync(path.join(dir, 'alt'));
-  grant([{ userId: veliId, level: 'read' }]);
-  const r = await call('GET', `/api/folders/${folderId}/files`, veli);
-  assert.equal(r.status, 200);
-  assert.equal(r.body.hiddenFolders, 1);
-  assert.deepEqual(r.body.files, []);
+test('PC klasöründe alt klasör: listelenir, içine bırakılır, indirilir, silinir; yetki ve yol kuralları', async () => {
+  grant([{ userId: veliId, level: 'write' }, { userId: aliId, level: 'read' }]);
+  const mk = await call('POST', `/api/folders/${folderId}/dirs`, veli, { path: '', name: 'Rapor' });
+  assert.equal(mk.status, 200);
+  assert.equal(fs.existsSync(path.join(dir, 'Rapor')), true);
+  assert.equal((await call('POST', `/api/folders/${folderId}/dirs`, ali, { path: '', name: 'X' })).status, 403); // read açamaz
+  assert.equal((await call('POST', `/api/folders/${folderId}/dirs`, veli, { path: '', name: '../x' })).status, 400);
+  assert.equal((await call('POST', `/api/folders/${folderId}/dirs`, veli, { path: '', name: 'rapor' })).status, 409);
+  const root = await call('GET', `/api/folders/${folderId}/files`, ali);
+  assert.deepEqual(root.body.dirs.map((d) => d.name), ['Rapor']);
+  assert.deepEqual(root.body.files, []);
+  const up = await upload(`/api/folders/${folderId}/files?path=Rapor`, veli, 'icerik', 'a.txt');
+  assert.equal(up.status, 200);
+  assert.equal(fs.readFileSync(path.join(dir, 'Rapor', 'a.txt'), 'utf8'), 'icerik');
+  assert.equal((await upload(`/api/folders/${folderId}/files?path=Yok`, veli)).status, 404);
+  assert.equal((await upload(`/api/folders/${folderId}/files?path=..%2Fx`, veli)).status, 400);
+  const sub = await call('GET', `/api/folders/${folderId}/files?path=Rapor`, ali);
+  assert.deepEqual(sub.body.files.map((f) => f.name), ['a.txt']);
+  assert.equal((await call('GET', `/api/folders/${folderId}/files`, ali)).body.files.length, 0);
+  const dl = await download(`/api/folders/${folderId}/files/${sub.body.files[0].id}/download`, ali);
+  assert.equal(await dl.text(), 'icerik');
+  assert.equal((await call('DELETE', `/api/folders/${folderId}/dirs?path=Rapor`, veli)).status, 403); // yazma silemez
+  assert.equal((await call('DELETE', `/api/folders/${folderId}/dirs?path=Rapor`, adm)).status, 200);
+  assert.equal(fs.existsSync(path.join(dir, 'Rapor')), false);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM folder_files').get().n, 0);
 });

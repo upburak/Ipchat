@@ -99,3 +99,7 @@ Kullanıcı kararı (10 Aralık): önce yalnızca okuma önerildi; kullanıcı "
 **Kapsam dışı.** Alt klasör, ajanın uygulama kapalıyken çalışması, Mac denemesi, yönetici ekranında yeni kayıt türleri.
 
 **Doğrulama planı.** Sunucu: yetki matrisi (okuma/yazma/tam × görme/indirme/bırakma/silme; yetkisiz → reddedildi + kayıt), çevrimdışı PC, ajan hiç yanıt vermezse zaman aşımı, kesilen indirmede iptal. Ajan (saf mantık, `node:test`): yol atlatma, sembolik bağlantı, kökten çıkış. Gerçek iki Windows bilgisayarı olmadan "denendi" yazılmaz.
+
+## 13. Alt klasörler (10 Aralık, kullanıcı isteği)
+
+**Durum: kodlandı, `main`'e alınmadı; gerçek Electron/Windows/Mac ve iki bilgisayar DENENMEDİ, bağımsız güvenlik incelemesi YOK.** Düz klasör kuralı kalktı. Dosya `folder_files.dir` (yol, `a/b`) taşır; `name_key` yolu da kapsar (aynı ad farklı klasörde olabilir). Boş klasörler `folder_dirs` tablosunda. Yol parçası kuralı `cleanSeg` (sunucu) = `cleanName` (ajan): `/ \ : NUL`, `.`/`..`, 200 karakter üstü ve `.ipchat-tmp-` reddedilir; derinlik en çok 8. Uçlar: `GET /folders/:id/files?path=`, `POST /folders/:id/dirs {path,name}` (yazma yetkisi), `DELETE /folders/:id/dirs?path=` (tam yetki, içindekilerle birlikte), yükleme `?path=`. Ajan: `host:list` `{files, dirs}`, `host:mkdir`, `host:rmdir`; yol her parçada `lstat` ile yürünür, sembolik bağ reddedilir. Sınırlar: klasör yeniden adlandırma/taşıma yok; PC'de yerelde açılan klasör, o klasör listelenene kadar sunucuda bilinmez.

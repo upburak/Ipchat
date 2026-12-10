@@ -8,7 +8,7 @@ import { contentDisposition } from '../content-disposition.js';
 import {
   FOLDER_MAX_BYTES, FolderError, can, effectiveLevel, folderDir, newStoredName, getFolder, createFolder, renameFolder,
   deleteFolder, setAccess, listFoldersFor, adminFolders, listFiles, addFile, getFile, removeFile, fileView, logAction, listLog,
-  syncHostFiles, recordHostFile,
+  syncHostFiles, recordHostFile, cleanDirPath, dirExists, listDirs, createDir, deleteDir,
 } from '../folders.js';
 import { db, dataDir } from '../db.js';
 import { HostError, hostRequest } from '../host-registry.js';
@@ -97,7 +97,7 @@ const rmQuiet = (p) => p && fs.rmSync(p, { force: true });
 
 // PC klasörüne bırakma: geçici dosyayı ajana parça parça akıt, sonra kaydettir; geçici dosya hep silinir.
 async function hostUpload(req, res) {
-  const { id, entry, folder } = req.folderCtx;
+  const { id, entry, folder, dir } = req.folderCtx;
   const key = folder.hostKey;
   const tmpId = path.basename(req.file.path).replace(/\.[^.]*$/, '');
   const fd = fs.openSync(req.file.path, 'r');
@@ -109,9 +109,9 @@ async function hostUpload(req, res) {
       await hostRequest(folder.hostUserId, 'host:write', { key, tmpId, offset: off, data: Buffer.from(buf.subarray(0, n)) });
       off += n;
     }
-    const sameName = db.prepare('SELECT 1 FROM folder_files WHERE folder_id = ? AND name_key = ?').get(id, String(req.file.originalname).toLowerCase());
-    const done = await hostRequest(folder.hostUserId, 'host:commit', { key, tmpId, name: req.file.originalname, overwrite: req.folderCtx.level === 'full' && !!sameName });
-    const file = recordHostFile(id, { name: done.name, size: done.size, ownerId: req.user.id });
+    const sameName = db.prepare('SELECT 1 FROM folder_files WHERE folder_id = ? AND name_key = ?').get(id, (dir ? `${dir}/${req.file.originalname}` : String(req.file.originalname)).toLowerCase());
+    const done = await hostRequest(folder.hostUserId, 'host:commit', { key, tmpId, dir, name: req.file.originalname, overwrite: req.folderCtx.level === 'full' && !!sameName });
+    const file = recordHostFile(id, { name: done.name, size: done.size, ownerId: req.user.id, dir });
     logAction({ ...entry, action: 'birakma', fileName: file.name, size: file.size, result: 'basarili' });
     res.json({ file, overwritten: false });
   } catch (err) {
@@ -131,7 +131,7 @@ async function hostDownload(req, res, a) {
   const { folder, file } = a;
   const entry = { ...a.entry, fileName: file.name, size: file.size };
   try {
-    let first = await hostRequest(folder.hostUserId, 'host:read', { key: folder.hostKey, name: file.name, offset: 0, length: CHUNK });
+    let first = await hostRequest(folder.hostUserId, 'host:read', { key: folder.hostKey, dir: file.dir, name: file.name, offset: 0, length: CHUNK });
     const size = Number(first.size);
     if (!Number.isInteger(size) || size < 0 || size > FOLDER_MAX_BYTES) throw new HostError(502, 'PC dosyayı veremedi. Biraz sonra tekrar dene.');
     res.setHeader('Content-Type', 'application/octet-stream');
@@ -142,7 +142,7 @@ async function hostDownload(req, res, a) {
     let closed = false;
     res.on('close', () => (closed = true));
     while (off < size && !closed) {
-      const r = first ?? (await hostRequest(folder.hostUserId, 'host:read', { key: folder.hostKey, name: file.name, offset: off, length: CHUNK }));
+      const r = first ?? (await hostRequest(folder.hostUserId, 'host:read', { key: folder.hostKey, dir: file.dir, name: file.name, offset: off, length: CHUNK }));
       first = null;
       const chunk = Buffer.from(r.data ?? []);
       if (chunk.length === 0 || off + chunk.length > size) throw new HostError(502, 'PC dosyayı yarıda kesti.');
@@ -193,18 +193,51 @@ export function createFoldersRouter(io) {
   router.get('/folders/:id/files', requireAuth, wrap(async (req, res) => {
     const a = access(req, res, 'list', 'listeleme');
     if (!a) return;
-    let hiddenFolders = 0;
+    const dir = cleanDirPath(req.query.path);
     if (a.folder.hostUserId != null) {
       try {
-        const r = await hostRequest(a.folder.hostUserId, 'host:list', { key: a.folder.hostKey });
-        hiddenFolders = Number.isInteger(r?.folders) && r.folders > 0 ? r.folders : 0;
-        syncHostFiles(a.id, Array.isArray(r?.files) ? r.files : []);
+        const r = await hostRequest(a.folder.hostUserId, 'host:list', { key: a.folder.hostKey, dir });
+        syncHostFiles(a.id, Array.isArray(r?.files) ? r.files : [], Array.isArray(r?.dirs) ? r.dirs : [], dir);
       } catch (err) {
         return hostFail(res, a.entry, err);
       }
     }
+    if (!dirExists(a.id, dir)) return res.status(404).json({ error: 'Klasör bulunamadı' });
     logAction({ ...a.entry, result: 'basarili' });
-    res.json({ folder: { id: a.id, name: a.folder.name, level: a.level }, files: listFiles(a.id), hiddenFolders });
+    res.json({ folder: { id: a.id, name: a.folder.name, level: a.level }, path: dir, dirs: listDirs(a.id, dir), files: listFiles(a.id, dir) });
+  }));
+
+  // Alt klasör aç / sil. Açmak yazma, silmek tam yetki ister; içindekilerle birlikte silinir.
+  router.post('/folders/:id/dirs', requireAuth, wrap(async (req, res) => {
+    const a = access(req, res, 'mkdir', 'klasor-olusturma', String(req.body?.name ?? '').slice(0, 200));
+    if (!a) return;
+    const dir = cleanDirPath(req.body?.path);
+    try {
+      if (a.folder.hostUserId != null) await hostRequest(a.folder.hostUserId, 'host:mkdir', { key: a.folder.hostKey, dir, name: req.body?.name });
+      const made = createDir(a.id, dir, req.body?.name, req.user.id);
+      logAction({ ...a.entry, fileName: made.path, result: 'basarili' });
+      res.json(made);
+    } catch (err) {
+      logAction({ ...a.entry, result: 'basarisiz', reason: err instanceof HostError || err instanceof FolderError ? err.message : 'Klasör açılamadı' });
+      if (err instanceof HostError) return res.status(err.status).json({ error: err.message });
+      throw err;
+    }
+  }));
+
+  router.delete('/folders/:id/dirs', requireAuth, wrap(async (req, res) => {
+    const a = access(req, res, 'rmdir', 'klasor-silme', String(req.query.path ?? '').slice(0, 500));
+    if (!a) return;
+    const dir = cleanDirPath(req.query.path);
+    try {
+      if (a.folder.hostUserId != null) await hostRequest(a.folder.hostUserId, 'host:rmdir', { key: a.folder.hostKey, dir });
+      const r = deleteDir(a.id, dir);
+      logAction({ ...a.entry, fileName: dir, result: 'basarili', reason: `${r.files} dosya` });
+      res.json({ ok: true });
+    } catch (err) {
+      logAction({ ...a.entry, result: 'basarisiz', reason: err instanceof HostError || err instanceof FolderError ? err.message : 'Klasör silinemedi' });
+      if (err instanceof HostError) return res.status(err.status).json({ error: err.message });
+      throw err;
+    }
   }));
 
   router.post(
@@ -214,6 +247,12 @@ export function createFoldersRouter(io) {
     (req, res, next) => {
       const a = access(req, res, 'upload', 'birakma');
       if (!a) return;
+      try {
+        a.dir = cleanDirPath(req.query.path);
+        if (!dirExists(a.id, a.dir)) throw new FolderError(404, 'Klasör bulunamadı');
+      } catch (err) {
+        return fail(res, err);
+      }
       req.folderCtx = a;
       // İstek yarıda kesilir ya da hata olursa yarım dosya kalmasın.
       res.on('close', () => {
@@ -246,6 +285,7 @@ export function createFoldersRouter(io) {
           size: req.file.size,
           ownerId: req.user.id,
           level,
+          dir: req.folderCtx.dir,
         });
         req.folderDone = true;
         logAction({ ...entry, action: r.overwritten ? 'uzerine-yazma' : 'birakma', fileName: r.file.name, size: r.file.size, result: 'basarili' });
@@ -279,7 +319,7 @@ export function createFoldersRouter(io) {
     if (!a) return;
     if (a.folder.hostUserId != null) {
       try {
-        await hostRequest(a.folder.hostUserId, 'host:delete', { key: a.folder.hostKey, name: a.file.name });
+        await hostRequest(a.folder.hostUserId, 'host:delete', { key: a.folder.hostKey, dir: a.file.dir, name: a.file.name });
       } catch (err) {
         return hostFail(res, { ...a.entry, fileName: a.file.name, size: a.file.size }, err);
       }
