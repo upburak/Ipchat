@@ -5,6 +5,13 @@ import { displayNameOf } from './profile.js';
 export const LEVEL_LABELS = { read: 'Okuma', write: 'Okuma ve yazma', full: 'Tam yetki' };
 export const EVERYONE = 0;
 
+// PC klasörü etiketi (sunucu klasöründe bos): "PC: ad" ve kapaliysa "· cevrimdisi".
+export function hostLabel(folder) {
+  const h = folder?.host;
+  if (!h) return '';
+  return `PC: ${h.name}${h.online ? '' : ' · çevrimdışı'}`;
+}
+
 export function canUpload(level) {
   return level === 'write' || level === 'full';
 }

@@ -99,3 +99,12 @@ test('ChatApp: Klasörler görünümü Hesaplar ile aynı anda açılmaz ve sohb
   assert.match(src, /setShowFolders\(!showFolders\);\s*setShowAdmin\(false\)/);
   assert.match(src, /showAdmin: showAdminRef\.current \|\| showFoldersRef\.current/);
 });
+
+import { hostLabel } from '../src/lib/folders.js';
+
+test('hostLabel: sunucu klasöründe boş, PC klasöründe sahip ve çevrimdışı durumu', () => {
+  assert.equal(hostLabel({ id: 1, name: 'a' }), '');
+  assert.equal(hostLabel(null), '');
+  assert.equal(hostLabel({ host: { name: 'Ayşe', online: true } }), 'PC: Ayşe');
+  assert.equal(hostLabel({ host: { name: 'Ayşe', online: false } }), 'PC: Ayşe · çevrimdışı');
+});

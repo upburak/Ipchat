@@ -145,6 +145,12 @@ export default function ChatApp() {
     };
   }, []);
 
+  // PC klasörü ajanı (masaüstü): oturum belirteci ana sürece verilir, çıkışta null ile durdurulur.
+  useEffect(() => {
+    window.ipchat?.setAgentToken?.(token || null);
+    return () => window.ipchat?.setAgentToken?.(null);
+  }, [token]);
+
   useEffect(() => {
     const socket = connectSocket(serverUrl, token);
     // Bu bilesenin oturumu: cikis yapilip baska hesap girdikten sonra gelen gec yanitlar

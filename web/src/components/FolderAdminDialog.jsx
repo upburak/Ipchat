@@ -4,7 +4,7 @@ import { useStore } from '../state/store.js';
 import { api } from '../lib/api.js';
 import { identityOf } from '../lib/upload-guard.js';
 import { sameSession } from '../lib/messages.js';
-import { EVERYONE, LEVEL_LABELS, accessRows, describeLog, entriesFromRows, whenText } from '../lib/folders.js';
+import { EVERYONE, LEVEL_LABELS, hostLabel, accessRows, describeLog, entriesFromRows, whenText } from '../lib/folders.js';
 import { useDialogFocus } from './useDialogFocus.js';
 
 // Yonetici klasor penceresi (tasarim 2026-12-09): klasor olustur/adlandir/sil, kisi bazli yetki, tum kayitlar.
@@ -247,7 +247,9 @@ export default function FolderAdminDialog({ returnFocusTo, onClose }) {
                   <span className="folder-item-name" title={f.name}>
                     {f.name}
                   </span>
-                  <span className="folder-item-meta">{f.fileCount} dosya</span>
+                  <span className="folder-item-meta">
+                    {f.fileCount} dosya{hostLabel(f) && ` · ${hostLabel(f)}`}
+                  </span>
                 </button>
               ))}
             </div>

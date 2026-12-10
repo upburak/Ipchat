@@ -13,6 +13,7 @@ import {
   canUpload,
   describeLog,
   whenText,
+  hostLabel,
 } from '../lib/folders.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import FolderAdminDialog from './FolderAdminDialog.jsx';
@@ -232,6 +233,7 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
               </span>
               <span className="folder-item-meta">
                 {LEVEL_LABELS[f.level] || ''} · {f.fileCount} dosya
+                {hostLabel(f) && ` · ${hostLabel(f)}`}
               </span>
             </button>
           ))}

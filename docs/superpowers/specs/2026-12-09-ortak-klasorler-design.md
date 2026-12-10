@@ -1,7 +1,7 @@
 # Ipchat: Ortak Klasörler (M3) Tasarımı
 
 Tarih: 2026-12-09
-Durum: ONAYLANDI (9 Aralık 2026, kullanıcı: "başla"); aşama 1 (sunucu klasörleri) KODLANDI ve 0.9.0 ile `main`'e alındı ( testler ve gerçek sunucuda curl denemesi geçti, gerçek Windows/Mac DENENMEDİ, bağımsız inceleme yok); aşama 2 (PC klasörleri) yapılmadı. Bu belge, 2026-11-13 "Hesap Onayı, Electron Uygulaması ve Dosya Paylaşımı" belgesinin M3 kısmının (bölüm 7.3 ve 7.4, ajan ve paylaşım modları) yerine geçer; o belgenin M1 ve M2 kısımları yapıldı ve geçerliliğini korur.
+Durum: ONAYLANDI (9 Aralık 2026, kullanıcı: "başla"); aşama 1 (sunucu klasörleri) KODLANDI ve 0.9.0 ile `main`'e alındı ( testler ve gerçek sunucuda curl denemesi geçti, gerçek Windows/Mac DENENMEDİ, bağımsız inceleme yok); aşama 2 (PC klasörleri: okuma, bırakma, silme) 10 Aralık'ta KODLANDI (dalda, `main`'e alınmadı): sunucu+ajan+web, testler ve gerçek sunucu+gerçek ajan koduyla uçtan uca deneme geçti; gerçek Electron/Windows/Mac, iki gerçek bilgisayar ve bağımsız güvenlik incelemesi YAPILMADI. Bu belge, 2026-11-13 "Hesap Onayı, Electron Uygulaması ve Dosya Paylaşımı" belgesinin M3 kısmının (bölüm 7.3 ve 7.4, ajan ve paylaşım modları) yerine geçer; o belgenin M1 ve M2 kısımları yapıldı ve geçerliliğini korur.
 
 ## 1. Amaç ve neden
 
