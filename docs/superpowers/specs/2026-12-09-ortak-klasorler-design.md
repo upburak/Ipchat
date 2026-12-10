@@ -80,9 +80,9 @@ Eski belgedeki "her PC'nin tüm dosyalarına uzaktan erişim" fikri bu ihtiyacı
 - Yönetici hesabının ele geçirilmesi tüm klasör yetkilerinin ele geçirilmesi demektir.
 - Ajan, ana sürece yeni bir ağ bağlantısı ve dosya sistemi erişimi ekler; saldırı yüzeyi büyür, bu yüzden aşama 2 ayrıca incelenmelidir.
 
-## 12. Aşama 2, ilk dilim: PC klasörü, YALNIZCA OKUMA (taslak, 10 Aralık 2026, onay bekliyor)
+## 12. Aşama 2: PC klasörü (okuma, bırakma, silme; 10 Aralık 2026, kullanıcı kapsamı genişletti)
 
-Kullanıcı kararı (10 Aralık): önce yalnızca okuma. Bırakma, silme ve üzerine yazma sonraki dilimdir; ajan kodu baştan buna kapalı yazılır (yazma yolu yoktur).
+Kullanıcı kararı (10 Aralık): önce yalnızca okuma önerildi; kullanıcı "bırakma ve silmeyi de yetkilendirebilsin sunucu, onu da ekle, sonra uğraşmayayım" dedi. Kapsam: okuma, bırakma, silme; yetkiyi yine yalnızca sunucudaki yönetici verir (aşama 1 seviyeleri: read / write / full). Üzerine yazma tam yetkide aşama 1 gibi çalışır (aynı ad, tam yetkisiz kullanıcıda `ad (2).uzantı`).
 
 **Akış.** (1) PC sahibi tepsiden/uygulamadan bir klasör seçer ve "paylaşıma sun" der; ajan klasör adı + `hostUserId` ile sunucuya bildirir. (2) Klasör yönetici onaylayıp yetki verene kadar kimseye görünmez (mevcut `folder_access`; varsayılan kimse). (3) Yetkili kullanıcı klasörü mevcut Klasörler listesinde görür, "PC: <ad>" etiketiyle; sahibi çevrimdışıysa soluk ve "PC şu an çevrimdışı". (4) Listeleme ve indirme isteği sunucudan sahibinin ajanına iner, ajan yanıtlar, sunucu **diske yazmadan** istemciye akıtır.
 
@@ -94,6 +94,8 @@ Kullanıcı kararı (10 Aralık): önce yalnızca okuma. Bırakma, silme ve üze
 - Şema: `shared_folders`'a `host_user_id` (NULL = sunucu klasörü) ve `approved` eklenir (ALTER TABLE göçü). Sunucu klasörü davranışı değişmez.
 - Sahip, yönetici onayı gelene kadar klasörü kendisi de başkalarına açamaz; sunumu istediği an kaldırabilir (klasör ve yetkileri silinir, kayıtlar kalır).
 
-**Kapsam dışı (bu dilim).** Bırakma/silme, alt klasör, ajanın uygulama kapalıyken çalışması, Mac denemesi, yönetici ekranında yeni kayıt türleri.
+**Yazma yolu.** Bırakma: istemci sunucuya yükler, sunucu `can(level,'upload')` denetler, parçaları ajana akıtır, ajan klasöre yazar (geçici ad + yeniden adlandırma, boyut sınırı 200 MB, aynı ad çakışması ajanda `ad (2)` ile çözülür). Silme: sunucu `can(level,'delete',{ownerId,userId})` denetler (seviye 2 yalnızca kendi bıraktığını; sahipliği sunucu kaydı `folder_files` benzeri bir tabloda tutar, PC'de dosya adı + bırakan kaydı), ajan siler. PC sahibi klasörde yerelde her şeyi yapabilir; ajanın yerelde eklenen/silinen dosyaları listelemede görünür, bırakan bilinmeyen dosyada "sahip yok" sayılır (yalnızca tam yetki siler).
 
-**Doğrulama planı.** Sunucu: yetki matrisi (yetkisiz → reddedildi + kayıt), çevrimdışı PC, ajan hiç yanıt vermezse zaman aşımı, kesilen indirmede iptal. Ajan (saf mantık, `node:test`): yol atlatma, sembolik bağlantı, kökten çıkış. Gerçek iki Windows bilgisayarı olmadan "denendi" yazılmaz.
+**Kapsam dışı.** Alt klasör, ajanın uygulama kapalıyken çalışması, Mac denemesi, yönetici ekranında yeni kayıt türleri.
+
+**Doğrulama planı.** Sunucu: yetki matrisi (okuma/yazma/tam × görme/indirme/bırakma/silme; yetkisiz → reddedildi + kayıt), çevrimdışı PC, ajan hiç yanıt vermezse zaman aşımı, kesilen indirmede iptal. Ajan (saf mantık, `node:test`): yol atlatma, sembolik bağlantı, kökten çıkış. Gerçek iki Windows bilgisayarı olmadan "denendi" yazılmaz.
