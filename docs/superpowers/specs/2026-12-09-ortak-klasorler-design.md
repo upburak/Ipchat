@@ -106,7 +106,7 @@ Kullanıcı kararı (10 Aralık): önce yalnızca okuma önerildi; kullanıcı "
 
 ## 14. Klasörler penceresi (10 Aralık, kullanıcı isteği)
 
-**Durum: kodlandı (dalda), `main`'e alınmadı; gerçek Electron/Windows/Mac DENENMEDİ; yalnızca Chromium'da sahte köprüyle sayfa görüldü.** Kullanıcı kararları: (1) takvim gibi **aç/kapa düğmesiyle** denetlenen ayrı pencere, (2) sohbetteki panel konusunda karar bende, (3) yükleme ve sürükle-bırak yeni pencerede.
+**Durum: kodlandı, 0.9.9 olarak `main`'e alındı; gerçek Electron/Windows/Mac DENENMEDİ; yalnızca Chromium'da sahte köprüyle sayfa görüldü.** Kullanıcı kararları: (1) takvim gibi **aç/kapa düğmesiyle** denetlenen ayrı pencere, (2) sohbetteki panel konusunda karar bende, (3) yükleme ve sürükle-bırak yeni pencerede.
 
 **Karar (2):** pencere varken sohbetteki panel KALKAR (tek yer: bakım ve karışıklık). Eski masaüstü uygulaması (köprüsü yok, `window.ipchat.getFoldersOn` yok) için yedek olarak eski gömülü panel çalışır. Yönetim (Klasör yönetimi, Kayıtlarım) aynı panelin içindedir, yani pencerede.
 

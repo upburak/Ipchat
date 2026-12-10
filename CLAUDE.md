@@ -91,9 +91,13 @@ Tüm sohbetlerde ve geliştirme işlerinde **Superpowers, Truth Mode ve Caveman*
 - Dosyalar GitHub Release üzerinden verilir (yukarıdaki etiket yöntemi). Kullanıcıdan bilgisayarında klasör açmasını/Terminal kullanmasını beklememeye çalış.
 - Public işlemlerden önce (Release, `main`'e push) kısa bilgi ver; repo herkese açık, içine gizli bilgi, parola, hesap verisi koyma.
 
-## Güncel durum (2026-12-10, 0.9.8)
+## Güncel durum (2026-12-10, 0.9.9)
 
-**0.9.8 (10 Aralık): `main`'e alındı; ortak klasörlerde alt klasör (spec `2026-12-09-ortak-klasorler-design.md` §13), Yardım menüsü güncellendi; gerçek Electron/Windows/Mac ve iki bilgisayar DENENMEDİ, bağımsız güvenlik incelemesi YOK.** Testler: sunucu 396, web 310, masaüstü 436 geçti. Bekleyen: klasörlerin ayrı pencerede açılması (tasarım onayı bekliyor; sorular: tepsi/sohbet düğmesi bu pencereyi mi açsın, sohbetteki panel kalsın mı, yükleme/sürükle-bırak orada mı).
+**0.9.9 (10 Aralık): `main`'e alındı; Klasörler ayrı pencerede (spec `2026-12-09-ortak-klasorler-design.md` §14): `desktop/src/folders-window.js`, `main.js` `openFolders`/`closeFolders`, IPC `folders:get/set` ve `folders:session-set/get` (oturum belirteci ana süreçte bellekte, `cleanFoldersSession`), web `pages/FoldersWindow.jsx` (`/?view=folders`), tepside "Klasörler penceresi". Sohbetteki gömülü panel yalnızca köprüsü olmayan eski uygulama için yedek. Yardım menüsü güncellendi. Testler: sunucu 396, web 311, masaüstü 440 geçti; gerçek Electron/Windows/Mac DENENMEDİ, bağımsız güvenlik incelemesi YOK. Pencere boyutu/konumu kaydedilmez.**
+
+## Önceki durum (0.9.8)
+
+**0.9.8 (10 Aralık): `main`'e alındı; ortak klasörlerde alt klasör (spec `2026-12-09-ortak-klasorler-design.md` §13), Yardım menüsü güncellendi; gerçek Electron/Windows/Mac ve iki bilgisayar DENENMEDİ, bağımsız güvenlik incelemesi YOK.** Testler: sunucu 396, web 310, masaüstü 436 geçti. (Ayrı klasör penceresi 0.9.9'da yapıldı.)
 
 ## Önceki durum (0.9.7)
 

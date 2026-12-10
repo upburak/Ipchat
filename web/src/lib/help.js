@@ -30,7 +30,7 @@ export const HELP_SECTIONS = [
   {
     title: 'Klasörler',
     items: [
-      'Soldaki Klasörler (sarı klasör simgeli), ortak klasörlerdir: sunucuda ya da bir bilgisayarda durur. Yönetici klasör açar ve kimin ne yapabileceğini belirler.',
+      'Soldaki Klasörler düğmesi (sarı klasör simgeli) ortak klasörleri ayrı bir pencerede açar; düğmeye yeniden basınca ya da pencereyi kapatınca kapanır. Tepsi menüsündeki "Klasörler penceresi" kutusu da aynı işi yapar. Klasörler sunucuda ya da bir bilgisayarda durur; yönetici klasör açar ve kimin ne yapabileceğini belirler.',
       'Yetkiler: okuma (indirir), yazma (dosya ve alt klasör ekler), tam (herkesinkini de siler, alt klasör siler).',
       'Dosya listesi Gezgin gibi bir tablodur: Ad, Tarih, Tür, Boyut, Bırakan. Sütun başlığına tıklayınca sıralanır.',
       'Alt klasör açmak için "Yeni klasör"e bas; klasöre tıklayınca içine girersin, üstteki yoldan geri dönersin. Alt klasörü silmek içindekileri de siler.',
