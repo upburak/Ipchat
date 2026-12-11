@@ -15,6 +15,8 @@ const TMP_ID = /^[0-9a-f]{32}$/;
 export function cleanName(name) {
   if (typeof name !== 'string' || name === '' || name === '.' || name === '..') return null;
   if ([...name].length > NAME_MAX || /[\\/\0:]/.test(name) || name.startsWith(TMP_PREFIX)) return null;
+  // Windows: sondaki nokta/boşluk atılır ve ayrılmış aygıt adları dosya değil aygıt açar; ikisi de başka dosyayla çakışma yolu.
+  if (/[. ]$/.test(name) || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(name)) return null;
   return name;
 }
 
@@ -58,12 +60,7 @@ function filePath(root, name, rel = '') {
 }
 
 export function listDir(root, rel = '') {
-  let base;
-  try {
-    base = dirPath(root, rel);
-  } catch {
-    return [];
-  }
+  const base = dirPath(root, rel); // okunamıyorsa hata: sunucu boş liste sanıp kayıtları silmesin
   const out = [];
   for (const e of fs.readdirSync(base, { withFileTypes: true })) {
     if (!e.isFile() || e.isSymbolicLink() || !cleanName(e.name)) continue;
@@ -151,9 +148,37 @@ export function commitWrite(root, tmpId, name, overwrite, rel = '') {
     const suffix = ext && ext.length <= 11 ? ext : '';
     for (let n = 2; existing.has(final.toLowerCase()); n++) final = `${baseName} (${n})${suffix}`;
   }
-  const dest = path.join(base, existing.get(final.toLowerCase())?.name ?? final);
-  fs.renameSync(p, dest);
-  return { name: path.basename(dest), size: fs.statSync(dest).size };
+  if (overwrite && existing.has(final.toLowerCase())) {
+    const dest = path.join(base, existing.get(final.toLowerCase()).name);
+    fs.renameSync(p, dest);
+    return { name: path.basename(dest), size: fs.statSync(dest).size };
+  }
+  return placeNew(p, base, final);
+}
+
+// Yeni dosyayı ASLA üzerine yazmadan yerleştirir (sabit ad kontrolü yetmez: NTFS 8.3 kısa adları, Unicode katlama).
+// Önce sabit bağ (var olana EEXIST verir), bağ desteklenmiyorsa (FAT/exFAT) COPYFILE_EXCL; çakışmada "ad (n)" denenir.
+export function placeNew(tmp, base, name) {
+  const ext = path.extname(name);
+  const stem = ext && ext.length <= 11 ? name.slice(0, -ext.length) : name;
+  const suffix = ext && ext.length <= 11 ? ext : '';
+  for (let n = 1; n < 1000; n++) {
+    const dest = path.join(base, n === 1 ? name : `${stem} (${n})${suffix}`);
+    try {
+      try {
+        fs.linkSync(tmp, dest);
+      } catch (e) {
+        if (e.code === 'EEXIST') throw e;
+        fs.copyFileSync(tmp, dest, fs.constants.COPYFILE_EXCL);
+      }
+    } catch (e) {
+      if (e.code === 'EEXIST') continue;
+      throw e;
+    }
+    fs.rmSync(tmp, { force: true });
+    return { name: path.basename(dest), size: fs.statSync(dest).size };
+  }
+  return fail('Uygun ad bulunamadı');
 }
 
 export function abortWrite(root, tmpId) {

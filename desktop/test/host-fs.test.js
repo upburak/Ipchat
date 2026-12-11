@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { listDir, readChunk, writeChunk, commitWrite, abortWrite, removeFile, cleanName, MAX_BYTES } from '../src/host-fs.js';
+import { placeNew, listDir, readChunk, writeChunk, commitWrite, abortWrite, removeFile, cleanName, MAX_BYTES } from '../src/host-fs.js';
 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ipchat-hostfs-'));
 after(() => fs.rmSync(base, { recursive: true, force: true }));
@@ -46,7 +46,7 @@ test('readChunk: parça okur, boyutu döner; yol atlatma ve sembolik bağ redded
 test('klasörün kendisi sembolik bağsa içine dalınmaz', () => {
   const link = path.join(base, 'link-kok');
   fs.symlinkSync(outside, link);
-  assert.deepEqual(listDir(link), []);
+  assert.throws(() => listDir(link));
   assert.throws(() => readChunk(link, 'gizli.txt', 0, 10));
 });
 
@@ -112,10 +112,25 @@ test('alt klasör: listeler, içine yazar/okur/siler, sembolik bağ ve yol atlat
   assert.deepEqual(makeDir(root, 'alt', 'yeni'), { name: 'yeni' });
   assert.throws(() => makeDir(root, 'alt', 'YENI'));
   assert.throws(() => makeDir(root, 'alt', '..'));
-  assert.deepEqual(listDir(root, '../'), []); // yol atlatma: hata yerine boş
+  assert.throws(() => listDir(root, '../')); // yol atlatma reddedilir
   assert.throws(() => readChunk(root, 'gizli.txt', 0, 5, '../disarisi'));
   assert.throws(() => readChunk(root, 'x', 0, 5, 'baglanti-klasor'));
   removeDir(root, 'alt/ic');
   assert.equal(fs.existsSync(path.join(root, 'alt', 'ic')), false);
   assert.throws(() => removeDir(root, ''));
+});
+
+test('güvenlik: placeNew var olan dosyanın üzerine yazmaz, (n) ile yanına koyar', () => {
+  fs.writeFileSync(path.join(root, 'z.txt'), 'eski');
+  const tmp = path.join(root, '.ipchat-tmp-' + 'e'.repeat(32));
+  fs.writeFileSync(tmp, 'yeni');
+  assert.equal(placeNew(tmp, root, 'z.txt').name, 'z (2).txt');
+  assert.equal(fs.readFileSync(path.join(root, 'z.txt'), 'utf8'), 'eski');
+  assert.equal(fs.readFileSync(path.join(root, 'z (2).txt'), 'utf8'), 'yeni');
+  assert.equal(fs.existsSync(tmp), false);
+});
+
+test('güvenlik: Windows\'ta çakışmaya yol açan adlar reddedilir', () => {
+  for (const n of ['a.txt.', 'a.txt ', 'CON', 'nul.txt', 'com1', 'LPT9.log']) assert.equal(cleanName(n), null, n);
+  assert.equal(cleanName('console.txt'), 'console.txt');
 });
