@@ -93,7 +93,7 @@ Tüm sohbetlerde ve geliştirme işlerinde **Superpowers, Truth Mode ve Caveman*
 
 ## Güncel durum (2026-12-10, 0.9.9)
 
-**0.9.9 (10 Aralık): `main`'e alındı; Klasörler ayrı pencerede (spec `2026-12-09-ortak-klasorler-design.md` §14): `desktop/src/folders-window.js`, `main.js` `openFolders`/`closeFolders`, IPC `folders:get/set` ve `folders:session-set/get` (oturum belirteci ana süreçte bellekte, `cleanFoldersSession`), web `pages/FoldersWindow.jsx` (`/?view=folders`), tepside "Klasörler penceresi". Sohbetteki gömülü panel yalnızca köprüsü olmayan eski uygulama için yedek. Yardım menüsü güncellendi. Testler: sunucu 396, web 311, masaüstü 440 geçti; gerçek Electron/Windows/Mac DENENMEDİ, bağımsız güvenlik incelemesi YOK. Pencere boyutu/konumu kaydedilmez.**
+**0.9.9 (10 Aralık): `main`'e alındı; Klasörler ayrı pencerede (spec `2026-12-09-ortak-klasorler-design.md` §14): `desktop/src/folders-window.js`, `main.js` `openFolders`/`closeFolders`, IPC `folders:get/set` ve `folders:session-set/get` (oturum belirteci ana süreçte bellekte, `cleanFoldersSession`), web `pages/FoldersWindow.jsx` (`/?view=folders`), tepside "Klasörler penceresi". Sohbetteki gömülü panel yalnızca köprüsü olmayan eski uygulama için yedek. Yardım menüsü güncellendi. Testler: sunucu 396, web 311, masaüstü 440 geçti; **11 Aralık: kullanıcı gerçek bilgisayarda 6 maddelik kontrol listesinin (pencere aç/kapa, tepsi kutusu, alt klasör, yükleme, sürükle-bırak, çıkışta kapanma) hepsi için "çalışıyor" dedi (genel söz; cihaz ve ayrıntı belirtilmedi; Mac denenmedi).** Bağımsız güvenlik incelemesi YOK. Pencere boyutu/konumu kaydedilmez.**
 
 ## Önceki durum (0.9.8)
 
