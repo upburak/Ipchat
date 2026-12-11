@@ -4,7 +4,7 @@ import { useStore } from '../state/store.js';
 import { api } from '../lib/api.js';
 import { identityOf } from '../lib/upload-guard.js';
 import { sameSession } from '../lib/messages.js';
-import { LEVEL_LABELS, LEVEL_ORDER, hostLabel, accessRows, describeLog, entriesFromRows, whenText, toggleLevel, masterState, setAll } from '../lib/folders.js';
+import { LEVEL_LABELS, LEVEL_ORDER, hostLabel, creatorLabel, folderTooltip, accessRows, describeLog, entriesFromRows, whenText, toggleLevel, masterState, setAll } from '../lib/folders.js';
 import { FOLDER_BACK, FOLDER_FRONT } from '../lib/folder-icon.js';
 import { useDialogFocus } from './useDialogFocus.js';
 
@@ -261,6 +261,7 @@ export default function FolderAdminDialog({ returnFocusTo, onClose }) {
                   type="button"
                   className={`folder-item${f.id === selectedId ? ' active' : ''}`}
                   aria-current={f.id === selectedId ? 'true' : undefined}
+                  title={folderTooltip(f)}
                   onClick={() => pick(f)}
                 >
                   <span className="folder-item-head">
@@ -274,6 +275,9 @@ export default function FolderAdminDialog({ returnFocusTo, onClose }) {
                   </span>
                   <span className="folder-item-meta">
                     {f.fileCount} dosya{hostLabel(f) && ` · ${hostLabel(f)}`}
+                  </span>
+                  <span className="folder-item-meta">
+                    {creatorLabel(f)}
                   </span>
                 </button>
               ))}

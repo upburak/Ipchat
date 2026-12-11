@@ -11,6 +11,8 @@ import {
   entriesFromRows,
   toggleLevel,
   parentPath,
+  creatorLabel,
+  folderTooltip,
   masterState,
   setAll,
 } from '../src/lib/folders.js';
@@ -160,4 +162,12 @@ test('parentPath: alt klasörden bir üste, kökte boş', () => {
   assert.equal(parentPath('a/b/c'), 'a/b');
   assert.equal(parentPath('a'), '');
   assert.equal(parentPath(''), '');
+});
+
+test('creatorLabel ve folderTooltip: oluşturan yazılır, bilinmiyorsa "bilinmiyor"', () => {
+  assert.equal(creatorLabel({ createdBy: 'Ali' }), 'Oluşturan: Ali');
+  assert.equal(creatorLabel({}), 'Oluşturan: bilinmiyor');
+  const tip = folderTooltip({ name: 'Taramalar', createdBy: 'Ali', createdAt: '2026-12-09 10:20:00', host: { name: 'Ayşe', online: true } });
+  assert.match(tip, /Taramalar\nOluşturan: Ali/);
+  assert.match(tip, /PC: Ayşe/);
 });

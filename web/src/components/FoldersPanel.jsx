@@ -19,6 +19,8 @@ import {
   describeLog,
   whenText,
   hostLabel,
+  creatorLabel,
+  folderTooltip,
 } from '../lib/folders.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import FolderAdminDialog from './FolderAdminDialog.jsx';
@@ -269,6 +271,7 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
               type="button"
               className={`folder-item${f.id === selectedId && view === 'files' ? ' active' : ''}`}
               aria-current={f.id === selectedId && view === 'files' ? 'true' : undefined}
+              title={folderTooltip(f)}
               onClick={() => {
                 setView('files');
                 select(f.id);
@@ -287,6 +290,9 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
               <span className="folder-item-meta">
                 {LEVEL_LABELS[f.level] || ''} · {f.fileCount} dosya
                 {hostLabel(f) && ` · ${hostLabel(f)}`}
+              </span>
+              <span className="folder-item-meta">
+                {creatorLabel(f)}
               </span>
             </button>
           ))}

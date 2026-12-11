@@ -85,6 +85,9 @@ test('yönetici uçları: oluştur, çakışma 409, yeniden adlandır, erişim, 
   assert.equal((await call('POST', '/api/admin/folders', adm, { name: '' })).status, 400);
   assert.deepEqual((await call('PATCH', `/api/admin/folders/${id}`, adm, { name: 'Yeni' })).body, { id, name: 'Yeni' });
   const acc = await call('PUT', `/api/admin/folders/${id}/access`, adm, { entries: [{ userId: 0, level: 'read' }, { userId: aliId, level: 'write' }] });
+  assert.equal(acc.body.createdBy, 'yonetici');
+  delete acc.body.createdBy;
+  delete acc.body.createdAt;
   assert.deepEqual(acc.body, { id, name: 'Yeni', fileCount: 0, access: [{ userId: 0, level: 'read' }, { userId: aliId, level: 'write' }] });
   assert.equal((await call('PUT', `/api/admin/folders/${id}/access`, adm, { entries: [{ userId: aliId, level: 'tanri' }] })).status, 400);
   assert.equal((await call('PUT', `/api/admin/folders/999/access`, adm, { entries: [] })).status, 404);
@@ -115,7 +118,9 @@ test('read: listeler ve indirir (bayt bayta), yükleyemez ve silemez', async () 
   assert.equal(up.body.file.size, 8);
   const fid = up.body.file.id;
 
-  assert.deepEqual((await call('GET', '/api/folders', veli)).body, [{ id, name: 'K', level: 'read', fileCount: 1 }]);
+  const listed = (await call('GET', '/api/folders', veli)).body;
+  assert.equal(listed[0].createdBy, 'yonetici');
+  assert.deepEqual(listed.map(({ createdBy, createdAt, ...r }) => r), [{ id, name: 'K', level: 'read', fileCount: 1 }]);
   const ls = await call('GET', `/api/folders/${id}/files`, veli);
   assert.deepEqual(ls.body.folder, { id, name: 'K', level: 'read' });
   assert.equal(ls.body.files.length, 1);

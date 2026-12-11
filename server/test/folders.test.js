@@ -227,3 +227,17 @@ test('alt klasör (sunucu klasörü): açılır, içine dosya girer, aynı ad ay
   assert.deepEqual(f.listDirs(id, ''), []);
   assert.throws(() => f.deleteDir(id, ''), /silinemez/);
 });
+
+test('oluşturan: sunucu klasöründe oluşturan, PC klasöründe sahip, eski kayıtta null', () => {
+  const a = f.createFolder('Duyurular', ali).id;
+  const eski = f.createFolder('Eski').id; // oluşturan kaydedilmemiş (eski sürüm gibi)
+  const pc = f.createHostFolder(veli, 'b'.repeat(32), 'Taramalar').id;
+  const adminList = f.adminFolders();
+  const by = (id) => adminList.find((x) => x.id === id);
+  assert.equal(by(a).createdBy, 'ali');
+  assert.equal(by(eski).createdBy, null);
+  assert.equal(by(pc).createdBy, 'veli');
+  assert.ok(by(a).createdAt);
+  f.setAccess(a, [{ userId: f.EVERYONE, level: 'read' }]);
+  assert.equal(f.listFoldersFor(veli, false).find((x) => x.id === a).createdBy, 'ali');
+});

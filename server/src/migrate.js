@@ -232,6 +232,10 @@ export function migrate(db) {
     );
     CREATE UNIQUE INDEX IF NOT EXISTS idx_folder_dirs_path ON folder_dirs (folder_id, path_key);
   `);
+  // Klasörü kimin oluşturduğu (eski sunucu klasörlerinde NULL = bilinmiyor; PC klasöründe sahip kullanılır).
+  if (!db.prepare('PRAGMA table_info(shared_folders)').all().some((c) => c.name === 'created_by')) {
+    db.exec('ALTER TABLE shared_folders ADD COLUMN created_by INTEGER');
+  }
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_shared_folders_host ON shared_folders (host_user_id, host_key) WHERE host_user_id IS NOT NULL');
 
   const hasAdmin = db.prepare('SELECT 1 FROM users WHERE is_admin = 1 LIMIT 1').get();

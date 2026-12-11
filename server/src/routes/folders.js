@@ -339,7 +339,7 @@ export function createFoldersRouter(io) {
   router.get('/admin/folders', ...admin, (req, res) => res.json(adminFolders()));
   router.get('/admin/folders/log', ...admin, (req, res) => res.json(listLog({ limit: req.query.limit })));
 
-  router.post('/admin/folders', ...admin, wrap((req, res) => res.json(createFolder(req.body?.name))));
+  router.post('/admin/folders', ...admin, wrap((req, res) => res.json(createFolder(req.body?.name, req.user.id))));
 
   const adminId = (req, res) => {
     const id = parseId(req.params.id);

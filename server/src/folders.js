@@ -94,10 +94,10 @@ const folderRow = (id) =>
 const taken = (name, exceptId = -1) =>
   !!db.prepare('SELECT 1 FROM shared_folders WHERE lower(name) = lower(?) AND id != ?').get(name, exceptId);
 
-export function createFolder(rawName) {
+export function createFolder(rawName, creatorId = null) {
   const name = cleanFolderName(rawName);
   if (taken(name)) throw new FolderError(409, 'Bu adda bir klasör zaten var');
-  const info = db.prepare('INSERT INTO shared_folders (name) VALUES (?)').run(name);
+  const info = db.prepare('INSERT INTO shared_folders (name, created_by) VALUES (?, ?)').run(name, creatorId);
   return { id: Number(info.lastInsertRowid), name };
 }
 
@@ -113,7 +113,7 @@ export function createHostFolder(hostUserId, hostKey, rawName) {
     name = base;
     for (let n = 2; taken(name); n++) name = `${base} ${n}`;
   }
-  const info = db.prepare('INSERT INTO shared_folders (name, host_user_id, host_key) VALUES (?, ?, ?)').run(name, hostUserId, hostKey);
+  const info = db.prepare('INSERT INTO shared_folders (name, host_user_id, host_key, created_by) VALUES (?, ?, ?, ?)').run(name, hostUserId, hostKey, hostUserId);
   return { id: Number(info.lastInsertRowid), name };
 }
 
@@ -279,6 +279,9 @@ export function setAccess(folderId, entries) {
   }
 }
 
+// Oluşturan kişinin adı: kayıtlı oluşturan, yoksa PC klasörünün sahibi; ikisi de yoksa null (eski sunucu klasörü).
+const CREATOR = `(SELECT CASE WHEN u.status = 'deleted' THEN 'Silinmiş kullanıcı' ELSE COALESCE(u.display_name, u.username) END
+  FROM users u WHERE u.id = COALESCE(f.created_by, f.host_user_id)) AS createdBy, f.created_at AS createdAt`;
 const COUNT = '(SELECT COUNT(*) FROM folder_files ff WHERE ff.folder_id = f.id)';
 
 // Sunan kişi ve çevrimiçi durumu (yalnızca PC klasöründe).
@@ -289,11 +292,11 @@ function hostInfo(hostUserId) {
 }
 
 export function listFoldersFor(userId, isAdmin) {
-  const rows = db.prepare(`SELECT f.id, f.name, f.host_user_id AS hostUserId, ${COUNT} AS fileCount FROM shared_folders f ORDER BY lower(f.name), f.id`).all();
+  const rows = db.prepare(`SELECT f.id, f.name, f.host_user_id AS hostUserId, ${COUNT} AS fileCount, ${CREATOR} FROM shared_folders f ORDER BY lower(f.name), f.id`).all();
   const out = [];
   for (const r of rows) {
     const level = effectiveLevel(userId, isAdmin, r.id);
-    if (level) out.push({ id: r.id, name: r.name, level, fileCount: r.fileCount, ...hostInfo(r.hostUserId) });
+    if (level) out.push({ id: r.id, name: r.name, level, fileCount: r.fileCount, createdBy: r.createdBy ?? null, createdAt: r.createdAt, ...hostInfo(r.hostUserId) });
   }
   return out;
 }
@@ -302,12 +305,14 @@ export function adminFolders() {
   const access = db.prepare('SELECT folder_id, user_id, level FROM folder_access ORDER BY user_id');
   const all = access.all();
   return db
-    .prepare(`SELECT f.id, f.name, f.host_user_id AS hostUserId, ${COUNT} AS fileCount FROM shared_folders f ORDER BY lower(f.name), f.id`)
+    .prepare(`SELECT f.id, f.name, f.host_user_id AS hostUserId, ${COUNT} AS fileCount, ${CREATOR} FROM shared_folders f ORDER BY lower(f.name), f.id`)
     .all()
     .map((r) => ({
       id: r.id,
       name: r.name,
       fileCount: r.fileCount,
+      createdBy: r.createdBy ?? null,
+      createdAt: r.createdAt,
       ...hostInfo(r.hostUserId),
       access: all.filter((a) => a.folder_id === r.id).map((a) => ({ userId: a.user_id, level: a.level })),
     }));
