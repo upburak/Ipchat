@@ -11,7 +11,7 @@ import {
   entriesFromRows,
   toggleLevel,
   parentPath,
-  creatorLabel,
+  locationLabel,
   folderTooltip,
   masterState,
   setAll,
@@ -164,10 +164,8 @@ test('parentPath: alt klasörden bir üste, kökte boş', () => {
   assert.equal(parentPath(''), '');
 });
 
-test('creatorLabel ve folderTooltip: oluşturan yazılır, bilinmiyorsa "bilinmiyor"', () => {
-  assert.equal(creatorLabel({ createdBy: 'Ali' }), 'Oluşturan: Ali');
-  assert.equal(creatorLabel({}), 'Oluşturan: bilinmiyor');
-  const tip = folderTooltip({ name: 'Taramalar', createdBy: 'Ali', createdAt: '2026-12-09 10:20:00', host: { name: 'Ayşe', online: true } });
-  assert.match(tip, /Taramalar\nOluşturan: Ali/);
-  assert.match(tip, /PC: Ayşe/);
+test('locationLabel ve folderTooltip: sunucu klasöründe "sunucu", PC klasöründe kullanıcı adı', () => {
+  assert.equal(locationLabel({}), 'Konumu: sunucu');
+  assert.equal(locationLabel({ host: { name: 'Ayşe', online: true } }), 'Konumu: Ayşe');
+  assert.equal(folderTooltip({ name: 'Taramalar', host: { name: 'Ayşe' } }), 'Taramalar\nKonumu: Ayşe');
 });

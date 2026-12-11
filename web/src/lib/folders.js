@@ -13,12 +13,9 @@ export function hostLabel(folder) {
   return `PC: ${h.name}${h.online ? '' : ' · çevrimdışı'}`;
 }
 
-// "Oluşturan: Ali" (bilinmiyorsa "Oluşturan: bilinmiyor"); fare ipucu için tarihle birlikte.
-export const creatorLabel = (folder) => `Oluşturan: ${folder?.createdBy || 'bilinmiyor'}`;
-export function folderTooltip(folder) {
-  const when = whenText(folder?.createdAt);
-  return `${folder?.name || ''}\n${creatorLabel(folder)}${when ? ` · ${when}` : ''}${hostLabel(folder) ? `\n${hostLabel(folder)}` : ''}`;
-}
+// "Konumu: sunucu" ya da PC klasöründe "Konumu: <kullanıcı adı>".
+export const locationLabel = (folder) => `Konumu: ${folder?.host?.name || 'sunucu'}`;
+export const folderTooltip = (folder) => `${folder?.name || ''}\n${locationLabel(folder)}`;
 
 export function canUpload(level) {
   return level === 'write' || level === 'full';

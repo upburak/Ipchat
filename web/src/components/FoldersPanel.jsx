@@ -19,7 +19,7 @@ import {
   describeLog,
   whenText,
   hostLabel,
-  creatorLabel,
+  locationLabel,
   folderTooltip,
 } from '../lib/folders.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
@@ -292,7 +292,7 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
                 {hostLabel(f) && ` · ${hostLabel(f)}`}
               </span>
               <span className="folder-item-meta">
-                {creatorLabel(f)}
+                {locationLabel(f)}
               </span>
             </button>
           ))}

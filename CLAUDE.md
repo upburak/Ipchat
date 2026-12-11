@@ -91,7 +91,11 @@ Tüm sohbetlerde ve geliştirme işlerinde **Superpowers, Truth Mode ve Caveman*
 - Dosyalar GitHub Release üzerinden verilir (yukarıdaki etiket yöntemi). Kullanıcıdan bilgisayarında klasör açmasını/Terminal kullanmasını beklememeye çalış.
 - Public işlemlerden önce (Release, `main`'e push) kısa bilgi ver; repo herkese açık, içine gizli bilgi, parola, hesap verisi koyma.
 
-## Güncel durum (2026-12-11, 0.9.11)
+## Güncel durum (2026-12-11, 0.9.12)
+
+**0.9.12 (11 Aralık): klasörde "Oluşturan" yerine "Konumu: sunucu / <PC sahibinin adı>" (`locationLabel`, `folderTooltip`); Yardım menüsü 0.9.10-0.9.11 değişiklikleriyle güncellendi (kullanıcı onayladı). Testler sunucu 400, web 315, masaüstü 444. Gerçek bilgisayarda DENENMEDİ. `created_by` sütunu ve API alanları durur, arayüz kullanmıyor.**
+
+## Önceki durum (0.9.11)
 
 **0.9.11 (11 Aralık): `main`'e alındı, pre-release derlendi; kullanıcı gerçek bilgisayarda denedi, kontrol listesi için "hepsi düzgün çalışıyor" dedi (genel söz; cihaz/ayrıntı belirtilmedi; başkasının dosyasını silme maddesinde Sil düğmesi görünmediği için bu yol fiilen denenemedi, sunucu tarafı testle doğrulandı); Mac DENENMEDİ.** 0.9.10 denemesinde kullanıcı bulguları: PC klasörüne aynı adlı yükleme tam yetkide mevcut dosyayı eziyordu (`hostUpload` artık hep `overwrite:false`); kişiye özel yetki "herkes" satırının önüne geçer (`effectiveLevel`). Yeni: yönetici penceresinde kutucuklu yetki (`FolderAdminDialog.jsx`, `lib/folders.js` `toggleLevel/masterState/setAll`; "Herkes" kaydedilmez, eski userId 0 kayıtları açılışta kişilere açıkça yazılır; sonradan açılan hesaba yetki otomatik gelmez), IPC `folders:share` + "Bu bilgisayardan paylaş…" (tepsiyle aynı akış), Gezgin yoğunluğunda liste/yönetim CSS'i, alt klasörde ↑ (`parentPath`), `shared_folders.created_by` göçü ve "Oluşturan" (eski sunucu klasörlerinde null = bilinmiyor; PC klasöründe sahip). Testler: sunucu 400, web 315, masaüstü 444. **Yardım menüsü güncellenmedi (kullanıcıya soruldu, yanıt yok).** Denenmedi: gerçek Electron'da klasör seçme, PC klasörü oluşturanı, yetki değişikliğinin yönetici olmayan hesaba yansıması (testle doğrulandı, arayüzde görülmedi).
 
