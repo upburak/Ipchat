@@ -8,7 +8,7 @@ import { contentDisposition } from '../content-disposition.js';
 import {
   FOLDER_MAX_BYTES, FolderError, can, effectiveLevel, folderDir, newStoredName, getFolder, createFolder, renameFolder,
   deleteFolder, setAccess, listFoldersFor, adminFolders, listFiles, addFile, getFile, removeFile, fileView, logAction, listLog,
-  syncHostFiles, recordHostFile, cleanDirPath, dirExists, listDirs, createDir, deleteDir,
+  syncHostFiles, recordHostFile, cleanDirPath, dirExists, listDirs, createDir, checkNewDir, cleanFileName, deleteDir,
 } from '../folders.js';
 import { db, dataDir } from '../db.js';
 import { HostError, hostRequest } from '../host-registry.js';
@@ -109,8 +109,10 @@ async function hostUpload(req, res) {
       await hostRequest(folder.hostUserId, 'host:write', { key, tmpId, offset: off, data: Buffer.from(buf.subarray(0, n)) });
       off += n;
     }
-    const sameName = db.prepare('SELECT 1 FROM folder_files WHERE folder_id = ? AND name_key = ?').get(id, (dir ? `${dir}/${req.file.originalname}` : String(req.file.originalname)).toLowerCase());
-    const done = await hostRequest(folder.hostUserId, 'host:commit', { key, tmpId, dir, name: req.file.originalname, overwrite: req.folderCtx.level === 'full' && !!sameName });
+    // Ajana da kayda da AYNI temizlenmiş ad gider: aksi halde görünmez karakterli ad, kayıtta başkasının dosyasını sahiplenirdi.
+    const cleanName = cleanFileName(req.file.originalname);
+    const sameName = db.prepare('SELECT 1 FROM folder_files WHERE folder_id = ? AND name_key = ?').get(id, (dir ? `${dir}/${cleanName}` : cleanName).toLowerCase());
+    const done = await hostRequest(folder.hostUserId, 'host:commit', { key, tmpId, dir, name: cleanName, overwrite: req.folderCtx.level === 'full' && !!sameName });
     const file = recordHostFile(id, { name: done.name, size: done.size, ownerId: req.user.id, dir });
     logAction({ ...entry, action: 'birakma', fileName: file.name, size: file.size, result: 'basarili' });
     res.json({ file, overwritten: false });
@@ -213,8 +215,9 @@ export function createFoldersRouter(io) {
     if (!a) return;
     const dir = cleanDirPath(req.body?.path);
     try {
-      if (a.folder.hostUserId != null) await hostRequest(a.folder.hostUserId, 'host:mkdir', { key: a.folder.hostKey, dir, name: req.body?.name });
-      const made = createDir(a.id, dir, req.body?.name, req.user.id);
+      const ok = checkNewDir(a.id, dir, req.body?.name); // ajandan ÖNCE doğrula: geçersiz ad PC diskinde klasör oluşturmasın
+      if (a.folder.hostUserId != null) await hostRequest(a.folder.hostUserId, 'host:mkdir', { key: a.folder.hostKey, dir: ok.dir, name: ok.name });
+      const made = createDir(a.id, ok.dir, ok.name, req.user.id);
       logAction({ ...a.entry, fileName: made.path, result: 'basarili' });
       res.json(made);
     } catch (err) {

@@ -147,13 +147,19 @@ const nameBusy = (folderId, dir, name) =>
   !!db.prepare('SELECT 1 FROM folder_dirs WHERE folder_id = ? AND path_key = ?').get(folderId, joinPath(dir, name).toLowerCase());
 
 // Klasör satırını ekler (yol yoksa/dolu ise hata). Sunucu klasöründe ve ajan başarılı olduktan sonra PC klasöründe kullanılır.
-export function createDir(folderId, rawDir, rawName, ownerId) {
+// Yeni klasör adı/yolu geçerli mi? Diske (PC ajanına) dokunmadan ÖNCE çağrılır; temizlenmiş {dir, name} döner.
+export function checkNewDir(folderId, rawDir, rawName) {
   const dir = cleanDirPath(rawDir);
   const name = cleanSeg(typeof rawName === 'string' ? rawName.trim() : rawName);
   if (!name) throw new FolderError(400, 'Klasör adı geçersiz. Yol ayırıcı ve : karakteri kullanılamaz.');
   if (dir.split('/').filter(Boolean).length >= DEPTH_MAX) throw new FolderError(400, 'Klasör çok derine iniyor');
   if (!dirExists(folderId, dir)) throw new FolderError(404, 'Klasör bulunamadı');
   if (nameBusy(folderId, dir, name)) throw new FolderError(409, 'Bu adda bir dosya ya da klasör zaten var');
+  return { dir, name };
+}
+
+export function createDir(folderId, rawDir, rawName, ownerId) {
+  const { dir, name } = checkNewDir(folderId, rawDir, rawName);
   const p = joinPath(dir, name);
   db.prepare('INSERT INTO folder_dirs (folder_id, path, path_key, parent, name, owner_id) VALUES (?, ?, ?, ?, ?, ?)').run(folderId, p, p.toLowerCase(), dir, name, ownerId);
   return { name, path: p };
@@ -322,7 +328,7 @@ export function fileView(folderId, fileId) {
 }
 
 // Özgün ad: yol parçaları, görünmez/denetim karakterleri atılır, en çok 200 karakter (uzantı korunur).
-function cleanFileName(raw) {
+export function cleanFileName(raw) {
   let name = cleanGroupName(String(raw ?? '').split(/[\\/]/).pop());
   if (name.replace(/[.\s]/g, '') === '') name = 'dosya';
   const chars = [...name];

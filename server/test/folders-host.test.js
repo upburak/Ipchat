@@ -225,3 +225,23 @@ test('PC klasöründe alt klasör: listelenir, içine bırakılır, indirilir, s
   assert.equal(fs.existsSync(path.join(dir, 'Rapor')), false);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM folder_files').get().n, 0);
 });
+
+test('güvenlik: görünmez karakterli ad başkasının dosyasını sahiplenip silmeye yol açmaz', async () => {
+  grant([{ userId: 0, level: 'write' }]);
+  const orijinal = (await upload(`/api/folders/${folderId}/files`, veli, 'veli-icerik', 'odev.txt')).body.file;
+  const sinsi = await upload(`/api/folders/${folderId}/files`, ali, 'ali-icerik', 'odev.txt​');
+  assert.equal(sinsi.status, 200);
+  // ajana temizlenmiş ad gider: diskte görünmez karakterli dosya yok, veli'nin dosyası ezilmedi
+  assert.equal(fs.readFileSync(path.join(dir, 'odev.txt'), 'utf8'), 'veli-icerik');
+  assert.ok(fs.readdirSync(dir).every((n) => !/[​­]/.test(n)));
+  assert.equal((await call('DELETE', `/api/folders/${folderId}/files/${orijinal.id}`, ali)).status, 403);
+  assert.ok(fs.existsSync(path.join(dir, 'odev.txt')));
+});
+
+test('güvenlik: geçersiz alt klasör adı ajana hiç gitmez (PC diskinde klasör oluşmaz)', async () => {
+  grant([{ userId: 0, level: 'write' }]);
+  const r = await call('POST', `/api/folders/${folderId}/dirs`, ali, { path: '', name: 'gizli​' });
+  assert.equal(r.status, 400);
+  assert.deepEqual(fs.readdirSync(dir), []);
+  assert.ok(!agent.calls.includes('host:mkdir'));
+});
