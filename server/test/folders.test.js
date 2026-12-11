@@ -43,13 +43,16 @@ test('levelRank sırası', () => {
   assert.equal(f.levelRank(null), -1);
 });
 
-test('effectiveLevel: yok, herkes+kişi büyüğü, yönetici', () => {
+test('effectiveLevel: yok, kişi satırı herkesin önüne geçer (düşük de olabilir), yönetici', () => {
   const { id } = f.createFolder('Taramalar');
   assert.equal(f.effectiveLevel(ali, false, id), null);
   f.setAccess(id, [{ userId: f.EVERYONE, level: 'read' }, { userId: ali, level: 'write' }]);
   assert.equal(f.effectiveLevel(ali, false, id), 'write');
   assert.equal(f.effectiveLevel(veli, false, id), 'read');
   assert.equal(f.effectiveLevel(veli, true, id), 'full');
+  f.setAccess(id, [{ userId: f.EVERYONE, level: 'full' }, { userId: ali, level: 'read' }]);
+  assert.equal(f.effectiveLevel(ali, false, id), 'read'); // kişiye özel, herkesten düşük
+  assert.equal(f.effectiveLevel(veli, false, id), 'full');
 });
 
 test('can matrisi', () => {

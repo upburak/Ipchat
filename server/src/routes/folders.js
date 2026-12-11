@@ -111,8 +111,8 @@ async function hostUpload(req, res) {
     }
     // Ajana da kayda da AYNI temizlenmiş ad gider: aksi halde görünmez karakterli ad, kayıtta başkasının dosyasını sahiplenirdi.
     const cleanName = cleanFileName(req.file.originalname);
-    const sameName = db.prepare('SELECT 1 FROM folder_files WHERE folder_id = ? AND name_key = ?').get(id, (dir ? `${dir}/${cleanName}` : cleanName).toLowerCase());
-    const done = await hostRequest(folder.hostUserId, 'host:commit', { key, tmpId, dir, name: cleanName, overwrite: req.folderCtx.level === 'full' && !!sameName });
+    // Aynı adlı dosya HİÇ üzerine yazılmaz (sunucu klasörüyle aynı kural): ajan "ad (2)" verir.
+    const done = await hostRequest(folder.hostUserId, 'host:commit', { key, tmpId, dir, name: cleanName, overwrite: false });
     const file = recordHostFile(id, { name: done.name, size: done.size, ownerId: req.user.id, dir });
     logAction({ ...entry, action: 'birakma', fileName: file.name, size: file.size, result: 'basarili' });
     res.json({ file, overwritten: false });

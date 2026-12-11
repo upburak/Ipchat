@@ -245,3 +245,11 @@ test('güvenlik: geçersiz alt klasör adı ajana hiç gitmez (PC diskinde klas�
   assert.deepEqual(fs.readdirSync(dir), []);
   assert.ok(!agent.calls.includes('host:mkdir'));
 });
+
+test('aynı ad: tam yetkili de ezmez, ad (2) alır', async () => {
+  grant([{ userId: aliId, level: 'full' }]);
+  await upload(`/api/folders/${folderId}/files`, ali, 'ilk', 'r.txt');
+  const r = await upload(`/api/folders/${folderId}/files`, ali, 'ikinci', 'r.txt');
+  assert.equal(r.body.file.name, 'r (2).txt');
+  assert.equal(fs.readFileSync(path.join(dir, 'r.txt'), 'utf8'), 'ilk');
+});

@@ -27,11 +27,10 @@ export const levelRank = (level) => LEVELS.indexOf(level);
 export function effectiveLevel(userId, isAdmin, folderId) {
   if (isAdmin) return 'full';
   const rows = db
-    .prepare('SELECT level FROM folder_access WHERE folder_id = ? AND user_id IN (?, ?)')
+    .prepare('SELECT user_id, level FROM folder_access WHERE folder_id = ? AND user_id IN (?, ?)')
     .all(folderId, userId, EVERYONE);
-  let best = null;
-  for (const r of rows) if (levelRank(r.level) > levelRank(best)) best = r.level;
-  return best;
+  // Kişiye özel satır "herkes" satırının önüne geçer (yönetici bir kişiyi "herkes"ten düşük de ayarlayabilsin).
+  return rows.find((r) => r.user_id === userId)?.level ?? rows.find((r) => r.user_id === EVERYONE)?.level ?? null;
 }
 
 export function can(level, action, { ownerId, userId } = {}) {
