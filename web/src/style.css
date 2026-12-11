@@ -4039,3 +4039,38 @@ button:not(:disabled):active,
 .folder-crumb-sep {
   margin: 0 var(--space-1);
 }
+
+/* Gezgin yoğunluğunda dosya listesi: ~24 px satır, 16 px simge, küçük eylem düğmeleri */
+.folder-table .file-icon,
+.folder-table td.col-name > svg {
+  width: 16px;
+  height: 16px;
+}
+
+.folder-table th,
+.folder-table td {
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 24px;
+}
+
+.folder-table td.col-name {
+  min-height: 24px;
+}
+
+.folder-table .col-actions button {
+  min-height: 20px;
+  padding: 0 var(--space-2);
+  font-size: 0.75rem;
+  line-height: 18px;
+}
+
+.folder-table .col-actions {
+  align-items: center;
+}
+
+.folder-newdir {
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  font-size: 0.8125rem;
+}
