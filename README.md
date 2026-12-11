@@ -8,6 +8,18 @@ Bir bilgisayar **sunucu** olur, diğerleri ona bağlanır. Sunucu olan bilgisaya
 
 ---
 
+## Ekran görüntüleri
+
+Aşağıdaki görüntüler, demo verisiyle (uydurma kullanıcılar) çalışan bir sunucunun web arayüzünden alındı; gerçek bir Windows ya da Mac penceresi değildir, pencere çerçevesi ve tepsi simgesi görünmez.
+
+| | |
+|---|---|
+| ![Giriş](docs/ekran-goruntuleri/giris.png) **Giriş** | ![Sohbet](docs/ekran-goruntuleri/sohbet.png) **Kişiyle sohbet** |
+| ![Grup](docs/ekran-goruntuleri/grup.png) **Grup sohbeti** | ![Klasörler](docs/ekran-goruntuleri/klasorler.png) **Ortak klasörler** |
+| ![Hesaplar](docs/ekran-goruntuleri/hesaplar.png) **Hesaplar (yönetici)** | ![Tema menüsü](docs/ekran-goruntuleri/tema-menu.png) **Temalar** |
+
+---
+
 ## Kurulum
 
 ### Masaüstü uygulaması (önerilen)
@@ -43,6 +55,64 @@ Dosyalar [Releases](https://github.com/upburak/Ipchat/releases) sayfasındadır.
 ---
 
 ## Kullanım
+
+### Kısa kullanım kılavuzu
+
+Uygulamadaki **Yardım (?)** menüsünün aynısıdır.
+
+**Mesajlaşma**
+
+- Soldan bir kişiye ya da gruba tıkla, altta yazıp Enter ya da Gönder ile yolla.
+- Mesajın üstüne gelince Yanıtla çıkar; alıntılı yanıt yazarsın. Alıntıya tıklayınca asıl mesaja gidersin.
+- Yüz simgesi emoji panelini açar (arama, kategoriler, son kullanılanlar).
+- Sohbetin üstündeki büyüteç, o konuşmada arama yapar.
+- Soldaki kırmızı nokta okunmamış mesaj demektir; uygulama kapalıyken gelenler de görünür.
+
+**Dosya gönderme**
+
+- Ataç simgesiyle bir ya da birden çok dosya seç; dosyalar sırayla gider. Dosyayı pencereye sürükleyip bırakmak da olur.
+- Sınır 25 MB. Gönderim sürerken İptal ile o dosyayı durdurabilirsin.
+- Resme tıklayınca büyür; İndir ile özgün adıyla kaydedersin. İlet, dosyayı başka kişiye ya da gruba tekrar yüklemeden yollar.
+
+**Gruplar**
+
+- Yeni grup: kenar çubuğundaki grup düğmesinden ad ve üyeleri seç.
+- Grup ayarlarında ad değiştirme, üye ekleme ve üye çıkarma, grubu silme vardır; bunları grubu kuran kişi ve yönetici yapar. Sonradan eklenen üye eski mesajları görmez.
+- Grup silinince içindeki tüm mesajlar herkes için silinir; geri alınamaz.
+- Kurucu olmayan herkes Grup ayarlarından Gruptan ayrıl diyebilir; ayrılınca grubu ve eski mesajları göremez.
+
+**Klasörler**
+
+- Soldaki Klasörler düğmesi (sarı klasör simgeli) ortak klasörleri ayrı bir pencerede açar; düğmeye yeniden basınca ya da pencereyi kapatınca kapanır. Tepsi menüsündeki "Klasörler penceresi" kutusu da aynı işi yapar. Klasörler sunucuda ya da bir bilgisayarda durur; yönetici klasör açar ve kimin ne yapabileceğini belirler.
+- Yetkiler: okuma (indirir), yazma (dosya ve alt klasör ekler), tam (herkesinkini de siler, alt klasör siler).
+- Dosya listesi Gezgin gibi bir tablodur: Ad, Tarih, Tür, Boyut, Bırakan. Sütun başlığına tıklayınca sıralanır.
+- Alt klasör açmak için "Yeni klasör"e bas; klasöre tıklayınca içine girersin, üstteki yoldan geri dönersin. Alt klasörü silmek içindekileri de siler.
+- Yönetici penceresinde yetkiler kutucuklarla verilir: her kişi için Okuma, Yazma, Tam yetki. En üstteki "Herkes" satırı yalnızca toplu seçim içindir, kaydedilmez; sonradan açılan hesaplara yetki otomatik gelmez.
+- Yönetici, kendi bilgisayarındaki bir klasörü "Bu bilgisayardan paylaş…" düğmesiyle de paylaşabilir (tepsideki menüyle aynı).
+- Alt klasördeyken ↑ düğmesi üst klasöre çıkarır. Klasörün üzerine gelince ve listede "Konumu" yazar: sunucuda duruyorsa "sunucu", bir bilgisayardaysa o kişinin adı.
+- Yazma yetkisi yalnızca kendi bıraktığın dosyayı silmeye yeter; başkasının dosyasını silmek için tam yetki gerekir.
+- Aynı adlı dosya yüklenirse hiçbiri ezilmez; yenisi "ad (2).uzantı" adıyla eklenir. Sınır 200 MB.
+
+**Durum ve bildirim**
+
+- Başlıktaki Durum düğmesinden Çevrimiçi, Meşgul gibi bir durum ve kısa bir yazı seçersin; herkes görür.
+- Masaüstü uygulamasında aynı panelden bildirimleri sessize alabilirsin.
+- Kişinin yanındaki dolu nokta çevrimiçi, boş halka çevrimdışı demektir.
+
+**Profil ve tema**
+
+- Adına tıklayınca Profilim açılır: görünen ad, ünvan ve resim (hazır avatarlar da var).
+- Tema düğmesi renk temasını değiştirir (koyu, açık, cam ve daha fazlası; Otomatik sistemi izler). Takvim de aynı temayı kullanır.
+
+**Takvim ve hatırlatıcı (masaüstü)**
+
+- Kenar çubuğundaki Takvim anahtarı takvimi ve hatırlatıcıları açar ya da kapatır; kapalıyken hatırlatıcı çalmaz.
+- Tepsi simgesinden Takvimi göster: iş ekler, saatli hatırlatıcı kurarsın. Yapıldı işareti onay ister; yapılanlar alta iner.
+- Hatırlatıcılar yalnızca Ipchat çalışırken çalar.
+
+**Yönetici**
+
+- Hesaplar: yeni kayıtları onaylar ya da reddeder, hesap kapatır, kullanıcıyı siler, eski dosya temizliğini yönetir.
 
 ### İlk açılış
 
@@ -310,3 +380,7 @@ Kurulum dosyaları [Releases](https://github.com/upburak/Ipchat/releases) sayfas
 - Mac uygulaması Apple tarafından onaylı (notarized) değil; her indirmede karantina adımı gerekir.
 - Mesaj geçmişi yalnızca sunucu bilgisayarındadır ve kendiliğinden yedeklenmez — yedeği elle alman gerekir (yukarıdaki "Yedek almak").
 - Giriş ekranı kayıtlı kullanıcıları listelemez; herkes kendi kullanıcı adını yazar. Kaldırma cihaz kaydını da sildiği için PIN'le hızlı giriş sıfırlanır: yeniden kurulumdan sonra herkes bir kez kullanıcı adı + şifreyle girip yeni PIN belirler.
+
+## Lisans
+
+[MIT](LICENSE)
