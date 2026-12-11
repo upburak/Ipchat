@@ -15,6 +15,7 @@ import {
   fileTypeLabel,
   sortFiles,
   crumbs,
+  parentPath,
   describeLog,
   whenText,
   hostLabel,
@@ -348,6 +349,16 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
                 )}
               </div>
               <nav className="folder-crumbs" aria-label="Klasör yolu">
+                <button
+                  type="button"
+                  className="folder-up"
+                  onClick={() => openDir(parentPath(path))}
+                  disabled={path === ''}
+                  aria-label="Üst klasöre çık"
+                  title="Üst klasöre çık"
+                >
+                  ↑
+                </button>
                 <button type="button" onClick={() => openDir('')} disabled={path === ''}>
                   {selected.name}
                 </button>

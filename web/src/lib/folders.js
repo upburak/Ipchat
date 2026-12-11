@@ -136,6 +136,9 @@ export function sortFiles(files, key, dir = 'asc') {
 }
 
 // Alt klasör yolundan gezinti parçaları: 'a/b' -> [{ name: 'a', path: 'a' }, { name: 'b', path: 'a/b' }].
+// Üst klasörün yolu ('' = kök).
+export const parentPath = (path) => String(path || '').split('/').slice(0, -1).join('/');
+
 export function crumbs(path) {
   const parts = typeof path === 'string' && path ? path.split('/') : [];
   return parts.map((name, i) => ({ name, path: parts.slice(0, i + 1).join('/') }));

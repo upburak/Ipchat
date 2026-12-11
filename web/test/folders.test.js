@@ -10,6 +10,7 @@ import {
   accessRows,
   entriesFromRows,
   toggleLevel,
+  parentPath,
   masterState,
   setAll,
 } from '../src/lib/folders.js';
@@ -153,4 +154,10 @@ test('isFoldersView: yalnızca ?view=folders', async () => {
   assert.equal(isFoldersView('?view=folders'), true);
   assert.equal(isFoldersView('?a=1&view=folders'), true);
   for (const s of ['', '?view=chat', '?view=folders2', null, undefined, 5]) assert.equal(isFoldersView(s), false);
+});
+
+test('parentPath: alt klasörden bir üste, kökte boş', () => {
+  assert.equal(parentPath('a/b/c'), 'a/b');
+  assert.equal(parentPath('a'), '');
+  assert.equal(parentPath(''), '');
 });

@@ -4128,3 +4128,14 @@ button:not(:disabled):active,
 .folder-log-when {
   flex: none;
 }
+
+.folder-crumbs .folder-up {
+  margin-right: var(--space-2);
+  padding: 0 var(--space-2);
+  font-size: 1rem;
+  line-height: 22px;
+}
+
+.folder-crumbs .folder-up:disabled {
+  opacity: 0.4;
+}
