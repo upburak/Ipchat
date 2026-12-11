@@ -4074,3 +4074,57 @@ button:not(:disabled):active,
   padding: 0 var(--space-2);
   font-size: 0.8125rem;
 }
+
+/* Klasör yönetimi: aynı Gezgin yoğunluğu (küçük düğme/alan, çerçevesiz satırlar) */
+.modal.folder-admin button {
+  min-height: 26px;
+  padding: 0 var(--space-3);
+  font-size: 0.875rem;
+}
+
+.modal.folder-admin .folder-admin-side > button {
+  width: 100%;
+}
+
+.modal .folder-new,
+.modal .folder-rename {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.modal .folder-new label,
+.modal .folder-rename label {
+  grid-column: 1 / -1;
+}
+
+.modal .folder-new input,
+.modal .folder-rename input {
+  min-height: 26px;
+  padding: 2px var(--space-2);
+  font-size: 0.875rem;
+}
+
+.folder-admin-tabs button {
+  min-height: 26px;
+  padding: 0 var(--space-3);
+}
+
+.folder-log {
+  gap: 0;
+}
+
+.folder-log li {
+  flex-direction: row;
+  gap: var(--space-3);
+  padding: 2px var(--space-2);
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  line-height: 22px;
+}
+
+.folder-log-when {
+  flex: none;
+}

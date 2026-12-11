@@ -249,7 +249,7 @@ export default function FolderAdminDialog({ returnFocusTo, onClose }) {
               </form>
               {window.ipchat?.shareFolder && (
                 <button type="button" className="btn-secondary" disabled={busy} onClick={shareFromHere}>
-                  Bu bilgisayardan klasör paylaş…
+                  Bu bilgisayardan paylaş…
                 </button>
               )}
               {folders === null && <p className="subtitle">Yükleniyor…</p>}
