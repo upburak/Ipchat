@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Notification, dialog, ipcMain, nativeTheme, session, shell } from 'electron';
+import { app, BrowserWindow, Notification, dialog, ipcMain, nativeTheme, screen, session, shell } from 'electron';
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -26,7 +26,7 @@ import { themeFromConfig, withTheme, themeSourceFor, resolveDesktopTheme, isThem
 import { isTrustedSender, isServerSender, shouldAllowNavigation } from './navigation.js';
 import { io as ioClient } from 'socket.io-client';
 import { createFolderAgent } from './folder-agent.js';
-import { foldersWindowOptions, foldersWindowUrl, cleanFoldersSession } from './folders-window.js';
+import { foldersWindowOptions, foldersWindowUrl, cleanFoldersSession, foldersBoundsFromConfig, withFoldersBounds } from './folders-window.js';
 import { createPinnedAgent } from './pinned-agent.js';
 import { createTray } from './tray.js';
 import { mutedFromConfig, withMuted } from './notifications.js';
@@ -869,7 +869,11 @@ function openFolders() {
   const url = foldersWindowUrl(serverUrl);
   if (!url) return false;
   const w = new BrowserWindow({
-    ...foldersWindowOptions(backgroundFor(resolvedTheme())),
+    ...foldersWindowOptions(
+      backgroundFor(resolvedTheme()),
+      foldersBoundsFromConfig(loadConfig(configDir())),
+      screen.getAllDisplays().map((d) => d.workArea)
+    ),
     icon: path.join(here, '..', 'assets', 'icon.png'),
     webPreferences: webPreferences(path.join(here, 'preload.cjs')),
   });
@@ -893,6 +897,14 @@ function openFolders() {
   };
   wc.on('will-navigate', guard);
   wc.on('will-redirect', guard);
+  w.on('close', () => {
+    // Kapanırken boyut/konum kaydedilir; yazılamazsa sessiz (sonraki açılış varsayılan).
+    try {
+      saveConfig(configDir(), withFoldersBounds(loadConfig(configDir()), w.getBounds()));
+    } catch {
+      /* kayıt yazılamadı */
+    }
+  });
   w.on('closed', () => {
     if (foldersWin === w) foldersWin = null;
     notifyFoldersState();

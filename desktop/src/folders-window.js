@@ -2,7 +2,32 @@
 // `?view=folders` ile açar (FoldersPanel tek başına); oturum ana pencereyle aynı origin'de paylaşılır.
 // Tasarım: docs/superpowers/specs/2026-12-09-ortak-klasorler-design.md §14
 
-// shortcut: pencere boyutu/konumu kaydedilmez, her açılışta varsayılan; istenirse config.json'a eklenir.
+import { visibleBounds } from './calendar-window.js';
+
+const DEFAULT_SIZE = { width: 960, height: 620 };
+const MIN = { width: 640, height: 420 };
+const num = (v) => (Number.isFinite(v) ? Math.round(v) : null);
+const clamp = (v, min, max, fallback) => {
+  const n = num(v);
+  return n === null ? fallback : Math.min(max, Math.max(min, n));
+};
+
+// Kayıtlı boyut/konum (config.json `foldersWindow`); bozuk değerler varsayılana ya da sınıra çekilir.
+export function foldersBoundsFromConfig(config) {
+  const raw = config && typeof config === 'object' && config.foldersWindow && typeof config.foldersWindow === 'object' ? config.foldersWindow : {};
+  return {
+    width: clamp(raw.width, MIN.width, 4000, DEFAULT_SIZE.width),
+    height: clamp(raw.height, MIN.height, 4000, DEFAULT_SIZE.height),
+    x: num(raw.x),
+    y: num(raw.y),
+  };
+}
+
+export function withFoldersBounds(config, bounds) {
+  const base = config && typeof config === 'object' ? config : {};
+  return { ...base, foldersWindow: foldersBoundsFromConfig({ foldersWindow: bounds }) };
+}
+
 export function foldersWindowUrl(serverUrl) {
   try {
     const u = new URL(serverUrl);
@@ -13,12 +38,11 @@ export function foldersWindowUrl(serverUrl) {
   }
 }
 
-export function foldersWindowOptions(backgroundColor) {
+export function foldersWindowOptions(backgroundColor, bounds = foldersBoundsFromConfig(null), areas = []) {
   return {
-    width: 960,
-    height: 620,
-    minWidth: 640,
-    minHeight: 420,
+    ...visibleBounds(bounds, areas),
+    minWidth: MIN.width,
+    minHeight: MIN.height,
     resizable: true,
     autoHideMenuBar: true,
     show: false,

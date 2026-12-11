@@ -28,3 +28,16 @@ test('cleanFoldersSession: geçerli oturumu temizleyip döndürür, bozuk her ş
     assert.equal(cleanFoldersSession(bad), null);
   }
 });
+
+test('foldersBoundsFromConfig / withFoldersBounds: kayıt, bozuk değer ve görünür alana çekme', async () => {
+  const { foldersBoundsFromConfig, withFoldersBounds, foldersWindowOptions: opts } = await import('../src/folders-window.js');
+  assert.deepEqual(foldersBoundsFromConfig({}), { width: 960, height: 620, x: null, y: null });
+  assert.deepEqual(foldersBoundsFromConfig({ foldersWindow: { x: 'a', y: 5.4, width: 10, height: 99999 } }), { width: 640, height: 4000, x: null, y: 5 });
+  const next = withFoldersBounds({ theme: 'acik', foldersWindow: { x: 1 } }, { x: 10, y: 20, width: 800, height: 500 });
+  assert.equal(next.theme, 'acik');
+  assert.deepEqual(next.foldersWindow, { x: 10, y: 20, width: 800, height: 500 });
+  // kayıtlı konum ekran dışındaysa görünür alana çekilir
+  const o = opts('#000', { x: 5000, y: 5000, width: 800, height: 500 }, [{ x: 0, y: 0, width: 1920, height: 1080 }]);
+  assert.ok(o.x + o.width <= 1920 && o.y + o.height <= 1080);
+  assert.equal(o.width, 800);
+});
