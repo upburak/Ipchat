@@ -9,6 +9,9 @@ import {
   whenText,
   accessRows,
   entriesFromRows,
+  toggleLevel,
+  masterState,
+  setAll,
 } from '../src/lib/folders.js';
 
 test('LEVEL_LABELS: üç seviye Türkçe etiketli', () => {
@@ -71,11 +74,10 @@ const USERS = [
   { id: 5, username: 'kapali', status: 'disabled' },
 ];
 
-test('accessRows: Herkes ilk, kişiler ada göre, seviyesiz null, bekleyen hesap yok', () => {
+test('accessRows: yalnız kişiler ada göre; eski Herkes kaydı kişilere açıkça yazılır, kendi satırı önceliklidir', () => {
   const rows = accessRows([{ userId: 0, level: 'read' }, { userId: 3, level: 'write' }], USERS);
   assert.deepEqual(rows, [
-    { userId: 0, label: 'Herkes', level: 'read' },
-    { userId: 2, label: 'Ali', level: null },
+    { userId: 2, label: 'Ali', level: 'read' },
     { userId: 3, label: 'Zeynep', level: 'write' },
   ]);
 });
@@ -83,14 +85,32 @@ test('accessRows: Herkes ilk, kişiler ada göre, seviyesiz null, bekleyen hesap
 test('accessRows: erişimi olan kapalı hesap görünür kalır, bozuk girdi çökertmez', () => {
   const rows = accessRows([{ userId: 5, level: 'read' }], USERS);
   assert.ok(rows.some((r) => r.userId === 5 && r.level === 'read'));
-  assert.deepEqual(accessRows(null, null), [{ userId: 0, label: 'Herkes', level: null }]);
+  assert.deepEqual(accessRows(null, null), []);
 });
 
-test('entriesFromRows: seviyesizler çıkar, Herkes userId 0; gidiş-dönüş eşit', () => {
-  const access = [{ userId: 0, level: 'read' }, { userId: 3, level: 'full' }];
-  const entries = entriesFromRows(accessRows(access, USERS));
-  assert.deepEqual(entries, access);
+test('entriesFromRows: seviyesizler çıkar, Herkes (0) hiç yazılmaz', () => {
+  const rows = accessRows([{ userId: 0, level: 'read' }, { userId: 3, level: 'full' }], USERS);
+  assert.deepEqual(entriesFromRows(rows), [{ userId: 2, level: 'read' }, { userId: 3, level: 'full' }]);
+  assert.deepEqual(entriesFromRows([{ userId: 0, level: 'full' }]), []);
   assert.deepEqual(entriesFromRows(null), []);
+});
+
+test('kutucuklar: üstü işaretlemek alttakileri, altı kaldırmak üsttekileri getirir/götürür', () => {
+  assert.equal(toggleLevel(null, 'full', true), 'full');
+  assert.equal(toggleLevel('read', 'write', true), 'write');
+  assert.equal(toggleLevel('full', 'read', false), null);
+  assert.equal(toggleLevel('full', 'full', false), 'write');
+  assert.equal(toggleLevel('write', 'full', false), 'write');
+  assert.equal(toggleLevel('read', 'read', true), 'read');
+});
+
+test('Herkes ana kutusu: hepsi/bazısı/hiçbiri; toplu seçim kişilerin seviyesini ayarlar', () => {
+  const rows = [{ userId: 2, level: 'read' }, { userId: 3, level: null }];
+  assert.equal(masterState(rows, 'read'), 'some');
+  assert.equal(masterState(setAll(rows, 'read', true), 'read'), 'all');
+  assert.equal(masterState(setAll(rows, 'read', false), 'read'), 'none');
+  assert.equal(masterState([], 'read'), 'none');
+  assert.deepEqual(setAll(rows, 'write', true).map((r) => r.level), ['write', 'write']);
 });
 
 test('ChatApp: Klasörler görünümü Hesaplar ile aynı anda açılmaz ve sohbet bırakmasını almaz', () => {

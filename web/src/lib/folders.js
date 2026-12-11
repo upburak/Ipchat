@@ -65,20 +65,37 @@ export function describeLog(entry) {
   return `${who}, ${target}: ${noun} ${word}${entry.reason ? `: ${entry.reason}` : ''}`;
 }
 
-// Yonetici erisim tablosu satirlari: once "Herkes", sonra kisiler (ada gore).
+// Yonetici erisim tablosu satirlari (yalniz kisiler, ada gore). Eski "Herkes" kaydi (userId 0) her kisiye kendi
+// satiri yoksa o seviyeyi acikca verir; kaydedilirken Herkes satiri yazilmaz (Herkes yalnizca toplu secim araci).
 // access: [{ userId, level }], users: adminListUsers yaniti. level null = erisim yok.
 export function accessRows(access, users) {
   const byId = new Map((Array.isArray(access) ? access : []).map((e) => [e.userId, e.level]));
-  const rows = (Array.isArray(users) ? users : [])
+  const everyone = byId.get(EVERYONE) ?? null;
+  return (Array.isArray(users) ? users : [])
     .filter((u) => u.status === 'active' || byId.has(u.id))
-    .map((u) => ({ userId: u.id, label: displayNameOf(u), level: byId.get(u.id) ?? null }))
+    .map((u) => ({ userId: u.id, label: displayNameOf(u), level: byId.has(u.id) ? byId.get(u.id) : everyone }))
     .sort((a, b) => a.label.localeCompare(b.label, 'tr'));
-  return [{ userId: EVERYONE, label: 'Herkes', level: byId.get(EVERYONE) ?? null }, ...rows];
 }
 
 export function entriesFromRows(rows) {
-  return (Array.isArray(rows) ? rows : []).filter((r) => r.level).map((r) => ({ userId: r.userId, level: r.level }));
+  return (Array.isArray(rows) ? rows : []).filter((r) => r.level && r.userId !== EVERYONE).map((r) => ({ userId: r.userId, level: r.level }));
 }
+
+// Kutucuklar: Okuma < Yazma < Tam. Ust kutuyu isaretlemek alttakileri de isaretler, alti kaldirmak ustleri de kaldirir.
+export const LEVEL_ORDER = ['read', 'write', 'full'];
+export const hasLevel = (level, box) => LEVEL_ORDER.indexOf(level) >= LEVEL_ORDER.indexOf(box);
+export function toggleLevel(level, box, checked) {
+  if (checked) return hasLevel(level, box) ? level : box;
+  const i = LEVEL_ORDER.indexOf(box);
+  return hasLevel(level, box) ? (i === 0 ? null : LEVEL_ORDER[i - 1]) : level;
+}
+// "Herkes" ana kutusu: 'all' | 'some' | 'none' (kutu icin).
+export function masterState(rows, box) {
+  const list = Array.isArray(rows) ? rows : [];
+  const n = list.filter((r) => r.level && hasLevel(r.level, box)).length;
+  return n === 0 ? 'none' : n === list.length ? 'all' : 'some';
+}
+export const setAll = (rows, box, checked) => rows.map((r) => ({ ...r, level: toggleLevel(r.level, box, checked) }));
 
 export const FOLDER_MAX_BYTES = 200 * 1024 * 1024;
 export const NO_FOLDER_UPLOAD_NOTE = 'Dosya bırakmak için yazma yetkisi olan bir klasör seç.';

@@ -224,7 +224,7 @@ async function shareFolderFromTray() {
     title: 'Paylaşılacak klasörü seç',
     properties: ['openDirectory'],
   });
-  if (r.canceled || !r.filePaths[0]) return;
+  if (r.canceled || !r.filePaths[0]) return false;
   const dir = r.filePaths[0];
   const ok = await dialog.showMessageBox(...parent, {
     type: 'question',
@@ -235,13 +235,21 @@ async function shareFolderFromTray() {
     message: 'Bu klasör paylaşılsın mı?',
     detail: `${dir}\n\nSunucudaki yönetici kimlerin göreceğini ve ne yapabileceğini (okuma, dosya bırakma, silme) belirler; onay verene kadar kimse göremez. Bu bilgisayar açık ve Ipchat çalışırken erişilir. İstediğin an paylaşımı kaldırabilirsin.`,
   });
-  if (ok.response !== 1) return;
+  if (ok.response !== 1) return false;
   try {
     folderAgent.addFolder(dir, path.basename(dir));
+    return true;
   } catch {
     dialog.showMessageBox({ type: 'warning', title: 'Ipchat', message: 'Klasör paylaşılamadı.', detail: 'Klasörü seçip tekrar dene.' });
+    return false;
   }
 }
+
+// Yönetici klasör penceresinden de aynı seçim: klasör BU bilgisayardan paylaşılır (tepsideki "Klasör paylaş…" ile aynı akış).
+ipcMain.handle('folders:share', (event) => {
+  if (!isServerSender(event.senderFrame?.url, serverUrl)) return false;
+  return shareFolderFromTray();
+});
 
 ipcMain.handle('app:badge', (event, count) => {
   if (!isServerSender(event.senderFrame?.url, serverUrl)) return;

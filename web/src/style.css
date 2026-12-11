@@ -3396,17 +3396,19 @@ button.quote:focus-visible {
   background: var(--accent-soft);
 }
 
+/* Explorer tarzı sade liste: kutu/çerçeve yok, yalnızca üzerine gelince ve seçilince zemin rengi */
 .folder-item {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: 0;
   width: 100%;
-  min-height: 40px;
-  padding: var(--space-2) var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
+  min-height: 32px;
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
   color: var(--text);
   text-align: left;
 }
@@ -3416,7 +3418,7 @@ button.quote:focus-visible {
 }
 
 .folder-item.active {
-  border-color: var(--accent);
+  border-left-color: var(--accent);
   background: var(--accent-soft);
 }
 
@@ -3513,11 +3515,12 @@ button.quote:focus-visible {
   accent-color: var(--accent);
 }
 
+/* Çerçevesiz, yalnızca üstte ince başlık çizgisi (Windows Gezgini ayrıntılar görünümü gibi) */
 .folder-table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
+  border: none;
+  border-radius: 0;
+  background: transparent;
 }
 
 .folder-table {
@@ -3530,7 +3533,7 @@ button.quote:focus-visible {
 
 .folder-table th,
 .folder-table td {
-  padding: var(--space-1) var(--space-2);
+  padding: 2px var(--space-2);
   text-align: left;
   white-space: nowrap;
 }
@@ -3742,47 +3745,58 @@ button.quote:focus-visible {
   font-size: 1rem;
 }
 
+/* Yetki tablosu: çerçevesiz, ince satır araları, kutucuklar */
 .folder-access-scroll {
   flex: none;
-  max-height: 240px;
+  max-height: 280px;
   overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
 }
 
-.folder-access-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-2);
-  border-bottom: 1px solid var(--border);
+.folder-access-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
   color: var(--text);
 }
 
-.folder-access-row:last-child {
-  border-bottom: none;
+.folder-access-table th,
+.folder-access-table td {
+  padding: 2px var(--space-2);
+  text-align: center;
+  font-weight: 400;
 }
 
-.folder-access-row.everyone {
-  font-weight: 600;
+.folder-access-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
 }
 
-.folder-access-name {
-  min-width: 0;
+.folder-access-table th[scope='row'],
+.folder-access-table thead th:first-child {
+  max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-align: left;
 }
 
-.folder-access-row select {
-  min-height: 32px;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--input-border);
-  border-radius: 8px;
-  background: var(--input-bg);
-  color: var(--text);
+.folder-access-table tbody tr:hover {
+  background: var(--accent-wash);
+}
+
+.folder-access-table tr.everyone th,
+.folder-access-table tr.everyone td {
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+
+.folder-access-table input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
 }
 
 .folder-confirm {

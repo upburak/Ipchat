@@ -4,7 +4,7 @@ import { useStore } from '../state/store.js';
 import { api } from '../lib/api.js';
 import { identityOf } from '../lib/upload-guard.js';
 import { sameSession } from '../lib/messages.js';
-import { EVERYONE, LEVEL_LABELS, hostLabel, accessRows, describeLog, entriesFromRows, whenText } from '../lib/folders.js';
+import { LEVEL_LABELS, LEVEL_ORDER, hostLabel, accessRows, describeLog, entriesFromRows, whenText, toggleLevel, masterState, setAll } from '../lib/folders.js';
 import { useDialogFocus } from './useDialogFocus.js';
 
 // Yonetici klasor penceresi (tasarim 2026-12-09): klasor olustur/adlandir/sil, kisi bazli yetki, tum kayitlar.
@@ -101,6 +101,19 @@ export default function FolderAdminDialog({ returnFocusTo, onClose }) {
       busyRef.current = false;
       if (mounted.current) setBusy(false);
     }
+  }
+
+  // Klasör BU bilgisayardan paylaşılır (seçim ve onay masaüstü uygulamasında); ajan sunucuya kaydolunca liste yenilenir.
+  function shareFromHere() {
+    run(async () => {
+      const ok = live();
+      const done = await window.ipchat.shareFolder();
+      if (!done || !ok()) return;
+      await new Promise((r) => setTimeout(r, 1500));
+      if (!ok()) return;
+      await reload(selectedId);
+      setResult({ type: 'ok', text: 'Klasör paylaşıldı. Yetki vermedikçe kimse göremez. Listede yoksa birkaç saniye sonra pencereyi kapatıp aç.' });
+    });
   }
 
   function create(e) {
@@ -234,6 +247,11 @@ export default function FolderAdminDialog({ returnFocusTo, onClose }) {
                   Oluştur
                 </button>
               </form>
+              {window.ipchat?.shareFolder && (
+                <button type="button" className="btn-secondary" disabled={busy} onClick={shareFromHere}>
+                  Bu bilgisayardan klasör paylaş…
+                </button>
+              )}
               {folders === null && <p className="subtitle">Yükleniyor…</p>}
               {folders && folders.length === 0 && <p className="subtitle">Henüz klasör yok.</p>}
               {(folders || []).map((f) => (
@@ -267,33 +285,66 @@ export default function FolderAdminDialog({ returnFocusTo, onClose }) {
                   </form>
                   <h3 className="folder-access-title">Kim ne yapabilir</h3>
                   <p className="subtitle">
-                    Erişimi olmayan klasörü görmez. Okuma: görür ve indirir. Okuma ve yazma: dosya bırakır, yalnızca
-                    kendi bıraktığını siler. Tam yetki: herkesinkini siler. Kişinin etkin
-                    yetkisi, kendi satırı ile "Herkes" satırının büyüğüdür.
+                    Kutuları işaretleyerek yetki ver. Hiçbiri işaretli değilse kişi klasörü görmez. Okuma: görür ve
+                    indirir. Yazma: dosya bırakır, yalnızca kendi bıraktığını siler. Tam yetki: herkesinkini siler.
+                    "Herkes" kutusu hepsini bir kerede işaretler; sonra tek tek değiştirebilirsin. Sonradan açılan
+                    hesaplara yetki otomatik verilmez.
                   </p>
                   <div className="folder-access-scroll">
-                    {rows.map((r) => (
-                      <div key={r.userId} className={`folder-access-row${r.userId === EVERYONE ? ' everyone' : ''}`}>
-                        <span className="folder-access-name" title={r.label}>
-                          {r.label}
-                        </span>
-                        <select
-                          aria-label={`${r.label} yetkisi`}
-                          value={r.level || ''}
-                          disabled={busy}
-                          onChange={(e) =>
-                            setRows((list) => list.map((x) => (x.userId === r.userId ? { ...x, level: e.target.value || null } : x)))
-                          }
-                        >
-                          <option value="">Erişim yok</option>
-                          {Object.entries(LEVEL_LABELS).map(([value, label]) => (
-                            <option key={value} value={value}>
-                              {label}
-                            </option>
+                    <table className="folder-access-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Kişi</th>
+                          {LEVEL_ORDER.map((box) => (
+                            <th key={box} scope="col">
+                              {box === 'full' ? 'Tam yetki' : box === 'write' ? 'Yazma' : LEVEL_LABELS[box]}
+                            </th>
                           ))}
-                        </select>
-                      </div>
-                    ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr className="everyone">
+                          <th scope="row">Herkes</th>
+                          {LEVEL_ORDER.map((box) => {
+                            const st = masterState(rows, box);
+                            return (
+                              <td key={box}>
+                                <input
+                                  type="checkbox"
+                                  aria-label={`Herkes: ${LEVEL_LABELS[box]}`}
+                                  checked={st === 'all'}
+                                  ref={(el) => el && (el.indeterminate = st === 'some')}
+                                  disabled={busy}
+                                  onChange={(e) => setRows((list) => setAll(list, box, e.target.checked))}
+                                />
+                              </td>
+                            );
+                          })}
+                        </tr>
+                        {rows.map((r) => (
+                          <tr key={r.userId}>
+                            <th scope="row" title={r.label}>
+                              {r.label}
+                            </th>
+                            {LEVEL_ORDER.map((box) => (
+                              <td key={box}>
+                                <input
+                                  type="checkbox"
+                                  aria-label={`${r.label}: ${LEVEL_LABELS[box]}`}
+                                  checked={Boolean(r.level) && LEVEL_ORDER.indexOf(r.level) >= LEVEL_ORDER.indexOf(box)}
+                                  disabled={busy}
+                                  onChange={(e) =>
+                                    setRows((list) =>
+                                      list.map((x) => (x.userId === r.userId ? { ...x, level: toggleLevel(x.level, box, e.target.checked) } : x)),
+                                    )
+                                  }
+                                />
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                   {confirmDelete ? (
                     <div className="folder-confirm" role="alertdialog" aria-label="Klasör silme onayı">
