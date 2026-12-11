@@ -134,3 +134,19 @@ test('güvenlik: Windows\'ta çakışmaya yol açan adlar reddedilir', () => {
   for (const n of ['a.txt.', 'a.txt ', 'CON', 'nul.txt', 'com1', 'LPT9.log']) assert.equal(cleanName(n), null, n);
   assert.equal(cleanName('console.txt'), 'console.txt');
 });
+
+test('güvenlik: geçici yola konan sembolik bağ üzerinden dışarı yazılmaz; eski geçici dosya temizlenir', { skip: process.platform === 'win32' }, () => {
+  const id = 'f'.repeat(32);
+  const tmp = path.join(root, '.ipchat-tmp-' + id);
+  const target = path.join(outside, 'hedef.txt');
+  fs.writeFileSync(target, 'x');
+  fs.symlinkSync(target, tmp);
+  assert.throws(() => writeChunk(root, id, fs.lstatSync(tmp).size, Buffer.from('zz')));
+  assert.equal(fs.readFileSync(target, 'utf8'), 'x');
+  fs.rmSync(tmp);
+  const old = path.join(root, '.ipchat-tmp-' + 'a'.repeat(32));
+  fs.writeFileSync(old, 'y');
+  fs.utimesSync(old, new Date(Date.now() - 7200e3), new Date(Date.now() - 7200e3));
+  listDir(root);
+  assert.equal(fs.existsSync(old), false);
+});

@@ -91,7 +91,11 @@ Tüm sohbetlerde ve geliştirme işlerinde **Superpowers, Truth Mode ve Caveman*
 - Dosyalar GitHub Release üzerinden verilir (yukarıdaki etiket yöntemi). Kullanıcıdan bilgisayarında klasör açmasını/Terminal kullanmasını beklememeye çalış.
 - Public işlemlerden önce (Release, `main`'e push) kısa bilgi ver; repo herkese açık, içine gizli bilgi, parola, hesap verisi koyma.
 
-## Güncel durum (2026-12-10, 0.9.9)
+## Güncel durum (2026-12-11, 0.9.10)
+
+**0.9.10 (11 Aralık): `main`'e alındı; PC klasörü güvenlik düzeltmeleri + klasör penceresi boyut/konum hatırlama; gerçek Windows/Mac DENENMEDİ.** Bağımsız (opus) inceleme bulguları: görünmez karakterli adla sahiplenme (`cleanFileName` artık ajana ve kayda aynı adı verir), `checkNewDir` ajandan önce doğrular, `placeNew` (sabit bağ + `COPYFILE_EXCL`) üzerine yazmaz, `cleanName` sonda nokta/boşluk ve Windows aygıt adlarını reddeder, `listDir` okunamayınca hata verir (sunucu kayıtları silmez), `writeChunk` `O_NOFOLLOW`, 1 saatten eski `.ipchat-tmp-*` temizlenir. Testler: sunucu 398, web 311, masaüstü 444. **Açık:** PC diski kotası yok; oturum silinince açık ajan soketi kopmuyor; NTFS 8.3/APFS katlama gerçek ortamda denenmedi; XSS olursa `setAgentToken` saldırgan hesaba bağlanabilir (bilgi). Yardım menüsü değişmedi (kullanıcıya görünen yeni şey yok).
+
+## Önceki durum (2026-12-10, 0.9.9)
 
 **0.9.9 (10 Aralık): `main`'e alındı; Klasörler ayrı pencerede (spec `2026-12-09-ortak-klasorler-design.md` §14): `desktop/src/folders-window.js`, `main.js` `openFolders`/`closeFolders`, IPC `folders:get/set` ve `folders:session-set/get` (oturum belirteci ana süreçte bellekte, `cleanFoldersSession`), web `pages/FoldersWindow.jsx` (`/?view=folders`), tepside "Klasörler penceresi". Sohbetteki gömülü panel yalnızca köprüsü olmayan eski uygulama için yedek. Yardım menüsü güncellendi. Testler: sunucu 396, web 311, masaüstü 440 geçti; **11 Aralık: kullanıcı gerçek bilgisayarda 6 maddelik kontrol listesinin (pencere aç/kapa, tepsi kutusu, alt klasör, yükleme, sürükle-bırak, çıkışta kapanma) hepsi için "çalışıyor" dedi (genel söz; cihaz ve ayrıntı belirtilmedi; Mac denenmedi).** Bağımsız güvenlik incelemesi YOK. Pencere boyutu/konumu kaydedilmez.**
 

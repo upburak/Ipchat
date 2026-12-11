@@ -63,6 +63,14 @@ export function listDir(root, rel = '') {
   const base = dirPath(root, rel); // okunamıyorsa hata: sunucu boş liste sanıp kayıtları silmesin
   const out = [];
   for (const e of fs.readdirSync(base, { withFileTypes: true })) {
+    // Yarım kalmış yüklemelerin 1 saatten eski geçici dosyalarını temizle (iptal ajana ulaşmıyor).
+    if (e.name.startsWith(TMP_PREFIX) && e.isFile()) {
+      try {
+        const f = path.join(base, e.name);
+        if (Date.now() - fs.lstatSync(f).mtimeMs > 3600e3) fs.rmSync(f, { force: true });
+      } catch {}
+      continue;
+    }
     if (!e.isFile() || e.isSymbolicLink() || !cleanName(e.name)) continue;
     out.push({ name: e.name, size: fs.statSync(path.join(base, e.name)).size });
   }
@@ -127,7 +135,13 @@ export function writeChunk(root, tmpId, offset, data) {
     fs.rmSync(p, { force: true });
     fail('Dosya çok büyük');
   }
-  fs.appendFileSync(p, buf);
+  // O_NOFOLLOW: geçici yola konmuş sembolik bağ klasör dışına yazdırmasın (Windows'ta sabit tanımsızdır, 0 olur).
+  const fd = fs.openSync(p, fs.constants.O_WRONLY | fs.constants.O_APPEND | fs.constants.O_CREAT | (fs.constants.O_NOFOLLOW ?? 0), 0o600);
+  try {
+    fs.writeSync(fd, buf);
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 // Geçici dosyayı son adına taşır. Aynı ad (büyük/küçük harf farksız) varsa overwrite değilse "ad (2).uzantı"; sembolik bağa asla yazılmaz.
