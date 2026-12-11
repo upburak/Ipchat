@@ -91,7 +91,11 @@ Tüm sohbetlerde ve geliştirme işlerinde **Superpowers, Truth Mode ve Caveman*
 - Dosyalar GitHub Release üzerinden verilir (yukarıdaki etiket yöntemi). Kullanıcıdan bilgisayarında klasör açmasını/Terminal kullanmasını beklememeye çalış.
 - Public işlemlerden önce (Release, `main`'e push) kısa bilgi ver; repo herkese açık, içine gizli bilgi, parola, hesap verisi koyma.
 
-## Güncel durum (2026-12-11, 0.9.10)
+## Güncel durum (2026-12-11, 0.9.11)
+
+**0.9.11 (11 Aralık): `main`'e alındı, pre-release derlendi; gerçek Windows/Mac DENENMEDİ.** 0.9.10 denemesinde kullanıcı bulguları: PC klasörüne aynı adlı yükleme tam yetkide mevcut dosyayı eziyordu (`hostUpload` artık hep `overwrite:false`); kişiye özel yetki "herkes" satırının önüne geçer (`effectiveLevel`). Yeni: yönetici penceresinde kutucuklu yetki (`FolderAdminDialog.jsx`, `lib/folders.js` `toggleLevel/masterState/setAll`; "Herkes" kaydedilmez, eski userId 0 kayıtları açılışta kişilere açıkça yazılır; sonradan açılan hesaba yetki otomatik gelmez), IPC `folders:share` + "Bu bilgisayardan paylaş…" (tepsiyle aynı akış), Gezgin yoğunluğunda liste/yönetim CSS'i, alt klasörde ↑ (`parentPath`), `shared_folders.created_by` göçü ve "Oluşturan" (eski sunucu klasörlerinde null = bilinmiyor; PC klasöründe sahip). Testler: sunucu 400, web 315, masaüstü 444. **Yardım menüsü güncellenmedi (kullanıcıya soruldu, yanıt yok).** Denenmedi: gerçek Electron'da klasör seçme, PC klasörü oluşturanı, yetki değişikliğinin yönetici olmayan hesaba yansıması (testle doğrulandı, arayüzde görülmedi).
+
+## Önceki durum (0.9.10)
 
 **0.9.10 (11 Aralık): `main`'e alındı; PC klasörü güvenlik düzeltmeleri + klasör penceresi boyut/konum hatırlama; gerçek Windows/Mac DENENMEDİ.** Bağımsız (opus) inceleme bulguları: görünmez karakterli adla sahiplenme (`cleanFileName` artık ajana ve kayda aynı adı verir), `checkNewDir` ajandan önce doğrular, `placeNew` (sabit bağ + `COPYFILE_EXCL`) üzerine yazmaz, `cleanName` sonda nokta/boşluk ve Windows aygıt adlarını reddeder, `listDir` okunamayınca hata verir (sunucu kayıtları silmez), `writeChunk` `O_NOFOLLOW`, 1 saatten eski `.ipchat-tmp-*` temizlenir. Testler: sunucu 398, web 311, masaüstü 444. **Açık:** PC diski kotası yok; oturum silinince açık ajan soketi kopmuyor; NTFS 8.3/APFS katlama gerçek ortamda denenmedi; XSS olursa `setAgentToken` saldırgan hesaba bağlanabilir (bilgi). Yardım menüsü değişmedi (kullanıcıya görünen yeni şey yok).
 
