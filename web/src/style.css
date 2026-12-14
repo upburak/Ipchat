@@ -3557,6 +3557,15 @@ button.quote:focus-visible {
   color: var(--text);
 }
 
+/* Sıralanabilir olduğunu gösterir: etkin olmayan başlıkta soluk çift ok. */
+.folder-table th button .sort-idle {
+  opacity: 0.5;
+}
+
+.folder-table th button:hover .sort-idle {
+  opacity: 1;
+}
+
 .folder-table tbody tr:hover {
   background: var(--accent-wash);
 }

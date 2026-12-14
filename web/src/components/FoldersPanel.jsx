@@ -442,7 +442,7 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
                               }
                             >
                               {label}
-                              {sort.key === key && <span aria-hidden="true">{sort.dir === 'asc' ? ' ▲' : ' ▼'}</span>}
+                              <span aria-hidden="true" className={sort.key === key ? '' : 'sort-idle'}>{sort.key !== key ? ' ↕' : sort.dir === 'asc' ? ' ▲' : ' ▼'}</span>
                             </button>
                           </th>
                         ))}
