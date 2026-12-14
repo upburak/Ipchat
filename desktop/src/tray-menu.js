@@ -22,17 +22,20 @@ export function buildTrayTemplate({ state, version, platform, autoStart, reminde
     );
     settings.push({ label: 'Başka bir sunucuya bağlan…', click: handlers.changeServer });
   }
-  settings.push(
-    { type: 'separator' },
-    {
-      label: 'Bilgisayar açılınca kendiliğinden başlat',
-      type: 'checkbox',
-      checked: autoStart,
-      click: (item) => handlers.setAutoStart(item.checked),
-    },
-    { type: 'separator' },
-    { label: platform === 'win32' ? "Ipchat'i kaldır…" : "Ipchat'i tamamen kaldır…", click: handlers.uninstall }
-  );
+  // Linux'ta otomatik başlatma çalışmaz, kaldırma apt ile yapılır: iki madde de gösterilmez.
+  if (platform !== 'linux') {
+    settings.push(
+      { type: 'separator' },
+      {
+        label: 'Bilgisayar açılınca kendiliğinden başlat',
+        type: 'checkbox',
+        checked: autoStart,
+        click: (item) => handlers.setAutoStart(item.checked),
+      },
+      { type: 'separator' },
+      { label: platform === 'win32' ? "Ipchat'i kaldır…" : "Ipchat'i tamamen kaldır…", click: handlers.uninstall }
+    );
+  }
 
   return [
     { label: connectionLine(state), enabled: false },

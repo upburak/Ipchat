@@ -150,3 +150,33 @@ test('güvenlik: geçici yola konan sembolik bağ üzerinden dışarı yazılmaz
   listDir(root);
   assert.equal(fs.existsSync(old), false);
 });
+
+// Güvenlik incelemesi D1: Windows'ta aygıt açan adlar ve yasak karakterler.
+test('güvenlik: Windows aygıt adları (boşluklu, üst simgeli, CONIN$/CONOUT$) ve < > : " | ? * reddedilir', () => {
+  for (const n of ['con .txt', 'CON  .txt', 'COM¹', 'LPT².txt', 'com³', 'CONIN$', 'conout$.txt', 'a<b>.txt', 'a?.txt', 'a*.txt', 'a|b', 'a"b', 'a\x01b', '.IPCHAT-TMP-' + 'a'.repeat(32)])
+    assert.equal(cleanName(n), null, n);
+  for (const ok of ['console.txt', 'conin.txt', 'com10.txt', 'Ödev (2).pdf']) assert.equal(cleanName(ok), ok);
+});
+
+// D2: temizlik yalnızca kökte, yalnızca ipchat'in kendi geçici ad desenine uyan eski dosyalarda.
+test('güvenlik: listeleme sahibin .ipchat-tmp- ile başlayan kendi dosyalarına dokunmaz; yalnızca kökteki eski ipchat geçici dosyasını siler', () => {
+  const old = (p) => fs.utimesSync(p, new Date(Date.now() - 7200e3), new Date(Date.now() - 7200e3));
+  fs.mkdirSync(path.join(root, 'alt'));
+  const own = [
+    path.join(root, 'alt', '.ipchat-tmp-yedek-notlarim.txt'),
+    path.join(root, 'alt', '.ipchat-tmp-' + 'a'.repeat(32)),
+    path.join(root, '.ipchat-tmp-yedek.txt'),
+    path.join(root, '.IPCHAT-TMP-' + 'b'.repeat(32)),
+  ];
+  for (const p of own) {
+    fs.writeFileSync(p, 'benim');
+    old(p);
+  }
+  const ours = path.join(root, '.ipchat-tmp-' + 'd'.repeat(32));
+  fs.writeFileSync(ours, 'yarim');
+  old(ours);
+  assert.deepEqual(listDir(root), []);
+  assert.deepEqual(listDir(root, 'alt'), []);
+  for (const p of own) assert.equal(fs.existsSync(p), true, p);
+  assert.equal(fs.existsSync(ours), false);
+});

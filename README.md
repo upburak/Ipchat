@@ -28,6 +28,8 @@ xattr -cr /Applications/Ipchat.app
 
 İlk bağlantıda çıkan "yerel ağdaki cihazları bulmak istiyor" penceresinde **İzin ver**'e bas.
 
+**Pardus 25 (XFCE/GNOME, 64 bit):** `ipchat-desktop_x.y.z_amd64.deb` dosyasına çift tıkla, Yazılım Merkezi'nde **Kur**'a bas (yönetici parolası ister). Uygulamalar menüsünde *Ipchat* çıkar. Güvenlik duvarı (`ufw`) açıksa TCP 3000 ve UDP 41234 kuralları kendiliğinden eklenir. GNOME'da tepsi simgesi olmadığı için pencereyi kapatmak onu simge durumuna küçültür; tamamen çıkmak için **Ctrl+Q**.
+
 Tarayıcıdan giriş engellidir; yalnızca masaüstü uygulaması bağlanır.
 
 ## Kullanım
@@ -101,10 +103,11 @@ Tarayıcıdan giriş engellidir; yalnızca masaüstü uygulaması bağlanır.
 - **İstemci bilgisayarda** her şey silinir (program, ayarlar, veri klasörü, takvim hatırlatıcıları). Kaldırma soru sormaz ve geri alınamaz.
 - **Sunucu bilgisayarında** hesaplar ve mesajlar (`server-data` klasörü) korunur; gerisi silinir.
 - Güncelleme hiçbir şeye dokunmaz.
-- `server-data`: Windows `%APPDATA%\ipchat-desktop\server-data`, Mac `~/Library/Application Support/ipchat-desktop/server-data`.
+- `server-data`: Windows `%APPDATA%\ipchat-desktop\server-data`, Mac `~/Library/Application Support/ipchat-desktop/server-data`, Pardus `~/.config/ipchat-desktop/server-data`.
 - **Yedek:** uygulama kapalıyken `server-data` klasörünün **tamamını** kopyala (yalnızca `ipchat.db` yetmez). Yedek sunucu kimlik anahtarını da içerir, güvende tut.
 - Windows: Ayarlar → Uygulamalar → Ipchat → Kaldır. Mac: tepsi menüsünden "Ipchat'i tamamen kaldır…".
   - Mac'te uygulamayı yalnızca Çöp Kutusu'na atmak sunucu sürecini ve veriyi geride bırakır; tepsideki kaldırmayı kullan.
+  - Pardus: Yazılım Merkezi'nden kaldır ya da `sudo apt remove ipchat`. **Pardus'ta veri silinmez** (ayarlar, hatırlatıcılar, sunucuysa hesaplar ve mesajlar `~/.config/ipchat-desktop` içinde kalır). Hepsini silmek için, uygulama kapalıyken: `rm -rf ~/.config/ipchat-desktop` (sunucu bilgisayarında hesaplar ve mesajlar da gider, geri alınamaz).
   - Birkaç kişinin kullandığı Windows bilgisayarında kaldırıcı yalnızca kendi profilini temizler; diğer kullanıcılar `%APPDATA%\ipchat-desktop` klasörünü elle silmeli.
 - **Sunucuyu yeni bilgisayara taşırken** `server-data` klasörünün tamamını taşı; yoksa yeni kimlik üretilir ve herkes bir kez "Bu sunucu daha önce bağlandığın sunucu değil" uyarısını görür.
 
@@ -112,7 +115,7 @@ Tarayıcıdan giriş engellidir; yalnızca masaüstü uygulaması bağlanır.
 
 - **Cihazlar birbirini görmüyor:** çoğu zaman ağ sorunudur (modemde "istemci yalıtımı", farklı mesh düğümleri). İki cihazı bir telefon hotspot'una bağlayıp dene.
 - **Kurum bilgisayarlarında** grup ilkesi güvenlik duvarı kurallarını engelleyebilir; bu bilgisayarlar istemci olarak çalışır, sunucuyu güvenlik duvarını yönetebildiğin bir bilgisayarda aç.
-- **Sunucu adresi:** Windows `ipconfig`, Mac `ipconfig getifaddr en0`.
+- **Sunucu adresi:** Windows `ipconfig`, Mac `ipconfig getifaddr en0`, Pardus `hostname -I`.
 
 ## Geliştirme
 
@@ -126,13 +129,14 @@ npm start -w desktop    # masaüstü uygulaması (önce sunucu gerekir)
 npm test -w server      # ayrıca -w web, -w desktop
 ```
 
-`server/` (Express, Socket.IO, `node:sqlite`), `web/` (React, Vite), `desktop/` (Electron), `docs/superpowers/` (tasarım belgeleri). Yayın: `desktop/package.json`'da sürümü artır, GitHub'da **Releases → Draft a new release** ile `test-0.9.13` gibi bir etiket yayınla; Actions `.exe` ve Mac zip'ini derleyip ekler.
+`server/` (Express, Socket.IO, `node:sqlite`), `web/` (React, Vite), `desktop/` (Electron), `docs/superpowers/` (tasarım belgeleri). Yayın: `desktop/package.json`'da sürümü artır, GitHub'da **Releases → Draft a new release** ile `test-0.9.13` gibi bir etiket yayınla; Actions `.exe`, Mac zip'i ve Pardus `.deb`'ini derleyip ekler (`npm run dist:linux -w desktop` ile yerelde de derlenir).
 
 ## Sınırlar
 
 - Yalnızca yerel ağ; sunucu bilgisayarı açık olmalı. Kimlik doğrulama basittir.
 - Otomatik güncelleme yok; yeni sürümler elle kurulur.
 - Mac uygulaması Apple tarafından onaylı değildir; her indirmede karantina komutu gerekir.
+- Pardus sürümünde otomatik başlatma ve uygulama içinden kaldırma yoktur; Pardus'ta gerçek bilgisayarda henüz denenmedi.
 - Yüklenen dosyalar sunucuda otomatik silinmez (yönetici eski dosya temizliğini onayla yapabilir).
 - Mesaj geçmişi yalnızca sunucudadır ve kendiliğinden yedeklenmez.
 - Bazı özellikler yalnızca testlerle ve Linux'ta doğrulandı; Mac'te çoğu hiç denenmedi.

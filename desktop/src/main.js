@@ -21,7 +21,7 @@ import {
 } from './connect-policy.js';
 import { loadConfig, saveConfig } from './config.js';
 import { normalizeServerUrl } from './normalize-url.js';
-import { windowOptions, webPreferences, backgroundFor } from './window-options.js';
+import { windowOptions, webPreferences, backgroundFor, closeAction, isQuitShortcut } from './window-options.js';
 import { themeFromConfig, withTheme, themeSourceFor, resolveDesktopTheme, isThemeSender } from './theme.js';
 import { isTrustedSender, isServerSender, shouldAllowNavigation } from './navigation.js';
 import { io as ioClient } from 'socket.io-client';
@@ -677,8 +677,17 @@ function createWindow() {
     }
     if (!quitting) {
       event.preventDefault();
-      win.hide();
+      if (closeAction(process.platform, process.env.XDG_CURRENT_DESKTOP) === 'minimize') win.minimize();
+      else win.hide();
     }
+  });
+
+  // Linux'ta (tepsisiz GNOME) çıkışın yedek yolu; tepsideki "Çık" ile aynı iş.
+  win.webContents.on('before-input-event', (event, input) => {
+    if (!isQuitShortcut(process.platform, input)) return;
+    event.preventDefault();
+    quitting = true;
+    app.quit();
   });
 
   const wc = win.webContents;

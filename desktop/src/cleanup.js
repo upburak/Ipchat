@@ -17,6 +17,13 @@ export function removalRule(platform) {
       SERVER_KEPT_SENTENCE
     );
   }
+  if (platform === 'linux') {
+    return (
+      'Ipchat Yazılım Merkezi\'nden ya da Terminal\'de "sudo apt remove ipchat" ile kaldırılır; program ve (eklendiyse) güvenlik duvarı kuralları silinir. ' +
+      'Ayarlar ve takvimdeki hatırlatıcılar ~/.config/ipchat-desktop klasöründe kalır; istersen bu klasörü elle sil. ' +
+      SERVER_KEPT_SENTENCE
+    );
+  }
   return (
     'Ipchat kaldırıldığında bu bilgisayarda iz bırakmaz: program, ayarlar, otomatik başlatma ve güvenlik duvarı kuralları silinir. ' +
     `${REMINDERS_SENTENCE} ` +

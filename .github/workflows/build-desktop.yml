@@ -1,4 +1,4 @@
-name: Masaustu uygulamasi (Windows ve Mac)
+name: Masaustu uygulamasi (Windows, Mac ve Pardus)
 
 # Kullanim:
 # - Actions > bu is akisi > Run workflow: yalnizca derler. "tag" alanina bir ad yazarsan (ornek: test-0.2.3)
@@ -48,8 +48,24 @@ jobs:
           path: desktop/dist/*.zip
           if-no-files-found: error
 
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npm run dist:linux -w desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ipchat-Pardus
+          path: desktop/dist/*.deb
+          if-no-files-found: error
+
   publish:
-    needs: [windows, mac]
+    needs: [windows, mac, linux]
     if: github.event_name == 'push' || github.event.inputs.tag != ''
     runs-on: ubuntu-latest
     permissions:
@@ -68,6 +84,7 @@ jobs:
 
           - Windows: `Ipchat Setup x.y.z.exe` — kurulum bir kez yönetici izni ister ("Bilinmeyen yayıncı" uyarısında Yine de çalıştır).
           - Mac (Apple Silicon): zip'i aç, `Ipchat.app`'i Uygulamalar'a at, aç. İlk bağlanmada çıkan Yerel Ağ iznine İzin ver de.
+          - Pardus 25 (XFCE/GNOME, 64 bit): `.deb` dosyasına çift tıkla, Yazılım Merkezi ile kur (yönetici parolası ister). Kaldırma: Yazılım Merkezi ya da `sudo apt remove ipchat`.
 
           Ayrıntılar için README'ye bak.
           NOTES

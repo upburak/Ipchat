@@ -164,7 +164,7 @@ test('removalRule says the server data is kept on every platform', () => {
 });
 
 test('removalRule falls back to the Windows text for unknown platforms', () => {
-  assert.equal(removalRule('linux'), removalRule('win32'));
+  assert.equal(removalRule('freebsd'), removalRule('win32'));
   assert.equal(removalRule(undefined), removalRule('win32'));
 });
 

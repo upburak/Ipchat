@@ -10,13 +10,16 @@ const NAME_MAX = 200;
 const DEPTH_MAX = 8;
 const TMP_PREFIX = '.ipchat-tmp-';
 const TMP_ID = /^[0-9a-f]{32}$/;
+const TMP_FILE = /^\.ipchat-tmp-[0-9a-f]{32}$/; // yalnızca ajanın kendi açtığı geçici dosyalar
+// Windows: ayrılmış aygıt adları (ardından boşluk/uzantı gelse de, COM¹ gibi üst simgeliler dahil) dosya değil aygıt açar.
+const WIN_DEVICE = /^(con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])\s*(\.|$)/i;
 
 // Güvenli dosya adı ya da null.
 export function cleanName(name) {
   if (typeof name !== 'string' || name === '' || name === '.' || name === '..') return null;
-  if ([...name].length > NAME_MAX || /[\\/\0:]/.test(name) || name.startsWith(TMP_PREFIX)) return null;
+  if ([...name].length > NAME_MAX || /[\\/\0:<>"|?*\x01-\x1f]/.test(name) || name.toLowerCase().startsWith(TMP_PREFIX)) return null;
   // Windows: sondaki nokta/boşluk atılır ve ayrılmış aygıt adları dosya değil aygıt açar; ikisi de başka dosyayla çakışma yolu.
-  if (/[. ]$/.test(name) || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(name)) return null;
+  if (/[. ]$/.test(name) || WIN_DEVICE.test(name)) return null;
   return name;
 }
 
@@ -64,7 +67,8 @@ export function listDir(root, rel = '') {
   const out = [];
   for (const e of fs.readdirSync(base, { withFileTypes: true })) {
     // Yarım kalmış yüklemelerin 1 saatten eski geçici dosyalarını temizle (iptal ajana ulaşmıyor).
-    if (e.name.startsWith(TMP_PREFIX) && e.isFile()) {
+    // Yalnızca kökte (tmpPath orada açar) ve tam desene uyan dosya: sahibin benzer adlı kendi dosyasına dokunulmaz.
+    if (rel === '' && TMP_FILE.test(e.name) && e.isFile()) {
       try {
         const f = path.join(base, e.name);
         if (Date.now() - fs.lstatSync(f).mtimeMs > 3600e3) fs.rmSync(f, { force: true });

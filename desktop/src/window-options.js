@@ -43,3 +43,23 @@ export function webPreferences(preloadPath) {
     backgroundThrottling: false,
   };
 }
+
+// Pencere kapatılınca: tepsi varsa gizle. Linux'ta tepsi yalnızca XFCE'de garanti (GNOME'da yok);
+// orada gizlenen pencereye ulaşılamaz, bu yüzden simge durumuna küçültülür.
+export function closeAction(platform, xdgCurrentDesktop) {
+  if (platform !== 'linux') return 'hide';
+  const desktops = String(xdgCurrentDesktop ?? '').toUpperCase().split(':');
+  return desktops.includes('XFCE') ? 'hide' : 'minimize';
+}
+
+// Linux'ta gerçek çıkışın yedek yolu: Ctrl+Q (tepsisiz masaüstünde "Çık" menüsü yok).
+export function isQuitShortcut(platform, input) {
+  return (
+    platform === 'linux' &&
+    input?.type === 'keyDown' &&
+    Boolean(input.control) &&
+    !input.alt &&
+    !input.meta &&
+    String(input.key).toLowerCase() === 'q'
+  );
+}
