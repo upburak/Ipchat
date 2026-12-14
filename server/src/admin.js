@@ -44,6 +44,7 @@ export function revokeUser(userId, io) {
   db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
   db.prepare('DELETE FROM devices WHERE user_id = ?').run(userId);
   io?.in(`user:${userId}`).disconnectSockets(true);
+  io?.in(`agent:${userId}`).disconnectSockets(true); // PC klasörü ajanı da kopsun (klasörler çevrimdışı olur)
 }
 
 function activeAdminCount() {

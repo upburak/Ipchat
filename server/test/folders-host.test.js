@@ -267,3 +267,61 @@ test('kota: PC klasöründe de dolunca 413; ajana hiçbir şey gitmez', async ()
   assert.deepEqual(fs.existsSync(path.join(tmp, 'host-tmp')) ? fs.readdirSync(path.join(tmp, 'host-tmp')) : [], []);
   assert.equal(logOf().at(-1).reason, 'Klasör dolu');
 });
+
+// Güvenlik incelemesi D1: Windows aygıt adları ve yasak karakterler PC'ye hiç gitmez.
+const WIN_BAD = ['con .txt', 'CON  .txt', 'COM¹', 'LPT².txt', 'CONIN$', 'CONOUT$', 'a<b>.txt', 'a?.txt', 'a*.txt', 'a|b.txt', 'a"b.txt', 'nul.tar.gz'];
+test('güvenlik: Windows aygıt adı/yasak karakterli dosya ve klasör adı ajana gitmeden 400', async () => {
+  grant([{ userId: 0, level: 'write' }]);
+  for (const n of WIN_BAD) {
+    assert.equal(f.cleanSeg(n), null, n);
+    // FormData dosya adındaki " işaretini %22 yapar; sunucuya o ad ulaşmaz, yalnızca klasör adında denenir.
+    if (!n.includes('"')) assert.equal((await upload(`/api/folders/${folderId}/files`, ali, 'x', n)).status, 400, n);
+    assert.equal((await call('POST', `/api/folders/${folderId}/dirs`, ali, { path: '', name: n })).status, 400, n);
+  }
+  assert.ok(!agent.calls.includes('host:write') && !agent.calls.includes('host:commit') && !agent.calls.includes('host:mkdir'));
+  assert.deepEqual(fs.readdirSync(dir), []);
+  assert.equal(f.cleanSeg('console'), 'console');
+  assert.equal((await upload(`/api/folders/${folderId}/files`, ali, 'x', 'console.txt')).status, 200);
+});
+
+// D3: host-tmp'deki yarım dosyalar açılışta ve periyodik temizlenir; eşzamanlı PC yüklemesi sınırlı.
+test('güvenlik: host-tmp içindeki 1 saatten eski yarım dosyalar açılışta silinir, yenisi kalır', async () => {
+  const hostTmp = path.join(tmp, 'host-tmp');
+  fs.mkdirSync(hostTmp, { recursive: true });
+  const old = path.join(hostTmp, 'eski.bin');
+  const fresh = path.join(hostTmp, 'yeni.bin');
+  fs.writeFileSync(old, 'x');
+  fs.writeFileSync(fresh, 'y');
+  fs.utimesSync(old, new Date(Date.now() - 7200e3), new Date(Date.now() - 7200e3));
+  createFoldersRouter(null); // açılış
+  assert.equal(fs.existsSync(old), false);
+  assert.equal(fs.existsSync(fresh), true);
+  fs.rmSync(fresh);
+});
+
+test('güvenlik: eşzamanlı PC yüklemesi sınırı aşılınca 503; diske ve ajana bir şey gitmez, iş bitince yer açılır', async () => {
+  const { HOST_UPLOAD_MAX } = await import('../src/routes/folders.js');
+  grant([{ userId: 0, level: 'write' }]);
+  let release;
+  const gate = new Promise((r) => (release = r));
+  const writes = { n: 0 };
+  const orig = agent.request;
+  agent.request = async (ev, p) => {
+    if (ev === 'host:write') {
+      writes.n++;
+      await gate;
+    }
+    return orig(ev, p);
+  };
+  const pending = Array.from({ length: HOST_UPLOAD_MAX }, (_, i) => upload(`/api/folders/${folderId}/files`, ali, 'x', `p${i}.txt`));
+  for (let i = 0; i < 100 && writes.n < HOST_UPLOAD_MAX; i++) await new Promise((r) => setTimeout(r, 20));
+  assert.equal(writes.n, HOST_UPLOAD_MAX);
+  const over = await upload(`/api/folders/${folderId}/files`, ali, 'x', 'fazla.txt');
+  assert.equal(over.status, 503);
+  assert.match(over.body.error, /yükleme/);
+  assert.equal(writes.n, HOST_UPLOAD_MAX);
+  release();
+  for (const r of await Promise.all(pending)) assert.equal(r.status, 200);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal((await upload(`/api/folders/${folderId}/files`, ali, 'x', 'sonra.txt')).status, 200);
+});

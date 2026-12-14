@@ -8,7 +8,7 @@ import { contentDisposition } from '../content-disposition.js';
 import {
   FOLDER_MAX_BYTES, FolderError, can, effectiveLevel, folderDir, newStoredName, getFolder, createFolder, renameFolder,
   deleteFolder, setAccess, listFoldersFor, adminFolders, listFiles, addFile, getFile, removeFile, fileView, logAction, listLog,
-  syncHostFiles, recordHostFile, cleanDirPath, dirExists, listDirs, createDir, checkNewDir, cleanFileName, deleteDir,
+  syncHostFiles, recordHostFile, cleanDirPath, dirExists, listDirs, createDir, checkNewDir, cleanFileName, deleteDir, winUnsafeName,
   folderUsage, quotaExceeded, quotaMessage, setQuota,
 } from '../folders.js';
 import { db, dataDir } from '../db.js';
@@ -16,6 +16,25 @@ import { HostError, hostRequest } from '../host-registry.js';
 
 const CHUNK = 512 * 1024;
 const hostTmpDir = path.join(dataDir, 'host-tmp'); // PC klasörüne giden yüklemenin geçici yeri; iş bitince silinir
+export const HOST_UPLOAD_MAX = 8; // aynı anda PC'ye akan yükleme (sunucu diski host-tmp'de en çok 8 x 200 MB tutar)
+let hostUploads = 0;
+const TMP_MAX_AGE_MS = 3600e3;
+
+// Çökme/kapanmada yarım kalan host-tmp dosyalarını sil (1 saatten eski; sürmekte olan yükleme bu kadar sürmez).
+export function cleanHostTmp() {
+  let names = [];
+  try {
+    names = fs.readdirSync(hostTmpDir);
+  } catch {
+    return;
+  }
+  for (const n of names) {
+    try {
+      const p = path.join(hostTmpDir, n);
+      if (Date.now() - fs.lstatSync(p).mtimeMs > TMP_MAX_AGE_MS) fs.rmSync(p, { force: true, recursive: true });
+    } catch {}
+  }
+}
 
 // Ajan hatası: yanıtı yaz ve kaydı düş (reddedilmedi, başarısız).
 function hostFail(res, entry, err) {
@@ -109,8 +128,13 @@ async function hostUpload(req, res) {
   const { id, entry, folder, dir } = req.folderCtx;
   const key = folder.hostKey;
   const tmpId = path.basename(req.file.path).replace(/\.[^.]*$/, '');
+  // Ajana da kayda da AYNI temizlenmiş ad gider: aksi halde görünmez karakterli ad, kayıtta başkasının dosyasını sahiplenirdi.
+  const cleanName = cleanFileName(req.file.originalname);
   const fd = fs.openSync(req.file.path, 'r');
   try {
+    if (winUnsafeName(cleanName)) {
+      throw new FolderError(400, 'Bu dosya adı PC klasöründe kullanılamaz. Adı değiştir: < > " | ? * karakterleri ve CON, PRN, AUX, NUL, COM1, LPT1 gibi adlar olmasın.');
+    }
     const buf = Buffer.alloc(CHUNK);
     for (let off = 0; off < req.file.size; ) {
       const n = fs.readSync(fd, buf, 0, CHUNK, off);
@@ -118,16 +142,14 @@ async function hostUpload(req, res) {
       await hostRequest(folder.hostUserId, 'host:write', { key, tmpId, offset: off, data: Buffer.from(buf.subarray(0, n)) });
       off += n;
     }
-    // Ajana da kayda da AYNI temizlenmiş ad gider: aksi halde görünmez karakterli ad, kayıtta başkasının dosyasını sahiplenirdi.
-    const cleanName = cleanFileName(req.file.originalname);
     // Aynı adlı dosya HİÇ üzerine yazılmaz (sunucu klasörüyle aynı kural): ajan "ad (2)" verir.
     const done = await hostRequest(folder.hostUserId, 'host:commit', { key, tmpId, dir, name: cleanName, overwrite: false });
     const file = recordHostFile(id, { name: done.name, size: done.size, ownerId: req.user.id, dir });
     logAction({ ...entry, action: 'birakma', fileName: file.name, size: file.size, result: 'basarili' });
     res.json({ file, overwritten: false });
   } catch (err) {
-    await hostRequest(folder.hostUserId, 'host:abort', { key, tmpId }).catch(() => {});
-    logAction({ ...entry, fileName: req.file.originalname, result: 'basarisiz', reason: err instanceof HostError ? err.message : 'Dosya kaydedilemedi' });
+    if (!(err instanceof FolderError)) await hostRequest(folder.hostUserId, 'host:abort', { key, tmpId }).catch(() => {});
+    logAction({ ...entry, fileName: req.file.originalname, result: 'basarisiz', reason: err instanceof HostError || err instanceof FolderError ? err.message : 'Dosya kaydedilemedi' });
     if (err instanceof HostError) return res.status(err.status).json({ error: err.message });
     throw err;
   } finally {
@@ -195,6 +217,8 @@ const uploader = multer({ storage, defParamCharset: 'utf8', limits: { fileSize: 
 
 export function createFoldersRouter(io) {
   const router = Router();
+  cleanHostTmp();
+  setInterval(cleanHostTmp, TMP_MAX_AGE_MS).unref();
 
   router.get('/folders', requireAuth, (req, res) => res.json(listFoldersFor(req.user.id, req.user.isAdmin)));
 
@@ -268,6 +292,15 @@ export function createFoldersRouter(io) {
       // Kota gövde okunmadan denetlenir (Content-Length çok parçalı gövdenin tamamıdır, dosyadan biraz büyüktür).
       const len = Number(req.headers['content-length']);
       if (Number.isSafeInteger(len) && len >= 0 && rejectIfFull(res, a, len)) return;
+      // PC'ye giden yükleme önce sunucu diskine (host-tmp) iner: aynı anda en çok HOST_UPLOAD_MAX.
+      if (a.folder.hostUserId != null) {
+        if (hostUploads >= HOST_UPLOAD_MAX) {
+          logAction({ ...a.entry, result: 'basarisiz', reason: 'Çok fazla eşzamanlı yükleme' });
+          return res.status(503).json({ error: 'Şu an çok fazla yükleme sürüyor. Biraz sonra tekrar dene.' });
+        }
+        hostUploads++;
+        res.once('close', () => hostUploads--);
+      }
       req.folderCtx = a;
       // İstek yarıda kesilir ya da hata olursa yarım dosya kalmasın.
       res.on('close', () => {

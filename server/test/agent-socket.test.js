@@ -87,3 +87,44 @@ test('bir kullanıcının ajanı başkasının klasörünü kaydedemez/silemez',
   await emit(v, 'agent:unshare', { key: KEY });
   assert.equal(db.prepare('SELECT COUNT(*) n FROM shared_folders').get().n, 1);
 });
+
+// Güvenlik incelemesi O1: hesap kapatılınca/silinince ajan soketi kopmalı, PC klasörü çevrimdışı olmalı.
+async function activeUser(name) {
+  auth.register(name, 'sifre123');
+  db.prepare("UPDATE users SET status = 'active' WHERE username = ?").run(name);
+  return { token: auth.login(name, 'sifre123').token, id: db.prepare('SELECT id FROM users WHERE username = ?').get(name).id };
+}
+for (const action of ['disable', 'delete']) {
+  test(`güvenlik: hesap ${action} edilince ajan soketi kopar, PC çevrimdışı olur`, async () => {
+    const { applyAction } = await import('../src/admin.js');
+    const v = await activeUser('veli');
+    const s = await open({ token: v.token, agent: true });
+    assert.equal(reg.isHostOnline(v.id), true);
+    applyAction(userId, v.id, action, io);
+    await wait(150);
+    assert.equal(s.connected, false);
+    assert.equal(reg.isHostOnline(v.id), false);
+  });
+}
+
+test('güvenlik: kapalı hesabın açık kalmış ajanı klasör paylaşamaz', async () => {
+  const v = await activeUser('veli');
+  const s = await open({ token: v.token, agent: true });
+  db.prepare("UPDATE users SET status = 'disabled' WHERE id = ?").run(v.id);
+  assert.equal((await emit(s, 'agent:share', { key: KEY, name: 'Yeni' })).ok, false);
+  assert.equal((await emit(s, 'agent:hello', { folders: [{ key: KEY, name: 'Yeni' }] })).ok, false);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM shared_folders').get().n, 0);
+});
+
+// O2: kullanıcı başına en çok 20 PC klasörü.
+test('güvenlik: bir kullanıcı en çok 20 PC klasörü paylaşabilir; 21. anlamlı hatayla reddedilir', async () => {
+  const s = await open({ token, agent: true });
+  const key = (i) => i.toString(16).padStart(32, '0');
+  for (let i = 0; i < 20; i++) assert.equal((await emit(s, 'agent:share', { key: key(i), name: 'Ödevler' })).ok, true);
+  const r = await emit(s, 'agent:share', { key: key(20), name: 'Ödevler' });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /en çok 20/);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM shared_folders').get().n, 20);
+  // Zaten paylaşılmış klasörü yeniden bildirmek sınıra takılmaz.
+  assert.equal((await emit(s, 'agent:share', { key: key(3), name: 'Ödevler' })).ok, true);
+});

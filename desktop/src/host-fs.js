@@ -68,7 +68,7 @@ export function listDir(root, rel = '') {
   for (const e of fs.readdirSync(base, { withFileTypes: true })) {
     // Yarım kalmış yüklemelerin 1 saatten eski geçici dosyalarını temizle (iptal ajana ulaşmıyor).
     // Yalnızca kökte (tmpPath orada açar) ve tam desene uyan dosya: sahibin benzer adlı kendi dosyasına dokunulmaz.
-    if (rel === '' && TMP_FILE.test(e.name) && e.isFile()) {
+    if (base === root && TMP_FILE.test(e.name) && e.isFile()) {
       try {
         const f = path.join(base, e.name);
         if (Date.now() - fs.lstatSync(f).mtimeMs > 3600e3) fs.rmSync(f, { force: true });

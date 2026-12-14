@@ -54,7 +54,7 @@ test('disable deletes sessions and devices and disconnects sockets', async () =>
   assert.equal(r.status, 200);
   assert.equal(auth.verifySession(u.token), null);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM devices WHERE user_id = ?').get(pendingId).n, 0);
-  assert.deepEqual(disconnected, [`user:${pendingId}`]);
+  assert.deepEqual(disconnected, [`user:${pendingId}`, `agent:${pendingId}`]);
 });
 
 test('unknown id returns 404', async () => {

@@ -102,10 +102,14 @@ export function createFolder(rawName, creatorId = null) {
 }
 
 // PC klasörü: aynı (sahip, anahtar) için tek kayıt; ad çakışırsa "ad (sahip)" ve gerekirse sayı eklenir.
+export const HOST_FOLDERS_MAX = 20; // kullanıcı başına; sınırsız paylaşım tabloyu ve ad döngüsünü şişirirdi
 export function createHostFolder(hostUserId, hostKey, rawName) {
   const had = db.prepare('SELECT id, name FROM shared_folders WHERE host_user_id = ? AND host_key = ?').get(hostUserId, hostKey);
   if (had) return { id: had.id, name: had.name };
   if (typeof hostKey !== 'string' || !/^[0-9a-f]{32}$/.test(hostKey)) throw new FolderError(400, 'Klasör kimliği geçersiz');
+  if (db.prepare('SELECT COUNT(*) AS n FROM shared_folders WHERE host_user_id = ?').get(hostUserId).n >= HOST_FOLDERS_MAX) {
+    throw new FolderError(400, `Bilgisayarından en çok ${HOST_FOLDERS_MAX} klasör paylaşabilirsin. Yenisi için önce kullanmadığın bir paylaşımı kaldır.`);
+  }
   let name = cleanFolderName(rawName);
   if (taken(name)) {
     const owner = db.prepare('SELECT COALESCE(display_name, username) AS n FROM users WHERE id = ?').get(hostUserId)?.n ?? 'PC';
@@ -125,9 +129,12 @@ export function removeHostFolder(hostUserId, hostKey) {
 
 // Alt klasör yolu ('' = kök, 'a/b'): her parça güvenli bir ad olmalı; en çok 8 derinlik.
 export const DEPTH_MAX = 8;
+// PC klasörü Windows olabilir: orada aygıt açan adlar (CON, COM¹, "con .txt", CONIN$…) ve < > " | ? * yasak.
+const WIN_DEVICE = /^(con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])\s*(\.|$)/i;
+export const winUnsafeName = (name) => WIN_DEVICE.test(name) || /[<>"|?*\x00-\x1f]/.test(name);
 export function cleanSeg(raw) {
   if (typeof raw !== 'string' || raw === '' || raw === '.' || raw === '..') return null;
-  if ([...raw].length > FILE_NAME_MAX || /[\\/\0:]/.test(raw) || raw.startsWith('.ipchat-tmp-')) return null;
+  if ([...raw].length > FILE_NAME_MAX || /[\\/\0:]/.test(raw) || raw.toLowerCase().startsWith('.ipchat-tmp-') || winUnsafeName(raw)) return null;
   return cleanGroupName(raw) === raw ? raw : null;
 }
 export function cleanDirPath(raw) {
