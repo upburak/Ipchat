@@ -104,6 +104,9 @@ Tarayıcıdan giriş engellidir; yalnızca masaüstü uygulaması bağlanır.
 - `server-data`: Windows `%APPDATA%\ipchat-desktop\server-data`, Mac `~/Library/Application Support/ipchat-desktop/server-data`.
 - **Yedek:** uygulama kapalıyken `server-data` klasörünün **tamamını** kopyala (yalnızca `ipchat.db` yetmez). Yedek sunucu kimlik anahtarını da içerir, güvende tut.
 - Windows: Ayarlar → Uygulamalar → Ipchat → Kaldır. Mac: tepsi menüsünden "Ipchat'i tamamen kaldır…".
+  - Mac'te uygulamayı yalnızca Çöp Kutusu'na atmak sunucu sürecini ve veriyi geride bırakır; tepsideki kaldırmayı kullan.
+  - Birkaç kişinin kullandığı Windows bilgisayarında kaldırıcı yalnızca kendi profilini temizler; diğer kullanıcılar `%APPDATA%\ipchat-desktop` klasörünü elle silmeli.
+- **Sunucuyu yeni bilgisayara taşırken** `server-data` klasörünün tamamını taşı; yoksa yeni kimlik üretilir ve herkes bir kez "Bu sunucu daha önce bağlandığın sunucu değil" uyarısını görür.
 
 ## Sorun giderme
 
