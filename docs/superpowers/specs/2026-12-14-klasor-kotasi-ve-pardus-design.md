@@ -1,6 +1,6 @@
 # Klasör kotası ve Pardus (Linux) sürümü: tasarım
 
-**Durum:** onay bekliyor (14 Aralık 2026). Kaynak: kullanıcı isteği. Bağımsız güvenlik incelemesi ayrı iştir (rapor çıkınca bulgular bu belgeden bağımsız, testle düzeltilir).
+**Durum:** onaylandı ve uygulandı, 0.9.13 (14 Aralık 2026). Kaynak: kullanıcı isteği. Bağımsız güvenlik incelemesi ayrı iştir (rapor çıkınca bulgular bu belgeden bağımsız, testle düzeltilir).
 
 ## 1. Klasör kotası
 

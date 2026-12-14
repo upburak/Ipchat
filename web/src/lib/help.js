@@ -39,6 +39,7 @@ export const HELP_SECTIONS = [
       'Alt klasördeyken ↑ düğmesi üst klasöre çıkarır. Klasörün üzerine gelince ve listede "Konumu" yazar: sunucuda duruyorsa "sunucu", bir bilgisayardaysa o kişinin adı.',
       'Yazma yetkisi yalnızca kendi bıraktığın dosyayı silmeye yeter; başkasının dosyasını silmek için tam yetki gerekir.',
       'Aynı adlı dosya yüklenirse hiçbiri ezilmez; yenisi "ad (2).uzantı" adıyla eklenir. Sınır 200 MB.',
+      'Yönetici her klasöre bir kota (GB) koyar, başlangıçta 1 GB. Klasör dolunca yeni dosya "Klasör dolu" uyarısıyla reddedilir; kota artırılınca yeniden yüklenebilir. Kullanılan alan klasör listesinde "X / Y GB" olarak görünür.',
     ],
   },
   {

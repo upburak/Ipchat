@@ -80,7 +80,7 @@ jobs:
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           cat > notes.md <<'NOTES'
-          Ipchat masaüstü uygulaması test sürümü (Apple/Microsoft tarafından onaylı değil).
+          Ipchat masaüstü uygulaması (Apple/Microsoft tarafından onaylı değil).
 
           - Windows: `Ipchat Setup x.y.z.exe` — kurulum bir kez yönetici izni ister ("Bilinmeyen yayıncı" uyarısında Yine de çalıştır).
           - Mac (Apple Silicon): zip'i aç, `Ipchat.app`'i Uygulamalar'a at, aç. İlk bağlanmada çıkan Yerel Ağ iznine İzin ver de.
@@ -89,7 +89,7 @@ jobs:
           Ayrıntılar için README'ye bak.
           NOTES
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Test sürümü $TAG" --notes-file notes.md
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Ipchat $TAG" --notes-file notes.md
           find artifacts -type f | while read -r f; do
             gh release upload "$TAG" "$f" --clobber --repo "$GITHUB_REPOSITORY"
           done

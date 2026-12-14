@@ -91,7 +91,11 @@ Tüm sohbetlerde ve geliştirme işlerinde **Superpowers, Truth Mode ve Caveman*
 - Dosyalar GitHub Release üzerinden verilir (yukarıdaki etiket yöntemi). Kullanıcıdan bilgisayarında klasör açmasını/Terminal kullanmasını beklememeye çalış.
 - Public işlemlerden önce (Release, `main`'e push) kısa bilgi ver; repo herkese açık, içine gizli bilgi, parola, hesap verisi koyma.
 
-## Güncel durum (2026-12-11, 0.9.12)
+## Güncel durum (2026-12-14, 0.9.13)
+
+**0.9.13 (14 Aralık): klasör kotası + Pardus (.deb) + güvenlik düzeltmeleri; ilk NORMAL (pre-release olmayan) sürüm: iş akışı artık `--latest` ile Release açar, başlık "Ipchat <etiket>".** Spec `2026-12-14-klasor-kotasi-ve-pardus-design.md` (kullanıcı onayladı). Kota: `shared_folders.quota_bytes` (varsayılan 1 GB, yönetici `PATCH /api/admin/folders/:id {quotaGb}`, 0,1–1000), sunucu ve PC klasörlerinde yüklemede 413 "Klasör dolu"; PC klasöründe eşzamanlı iki yükleme kotayı az aşabilir. Pardus 25 (XFCE+GNOME): `npm run dist:linux -w desktop` → `.deb` (burada derlendi, dpkg ile kurulup kaldırıldı; GERÇEK Pardus'ta DENENMEDİ: bağımlılık çözümü, XFCE/GNOME tepsi, Wayland, ufw); XFCE dışında kapatınca simge durumuna küçülür, Ctrl+Q çıkış; `ufw` etkinse 3000/tcp ve 41234/udp eklenir; bakımcı e-postası yer tutucu. Bağımsız (opus) güvenlik incelemesi YAPILDI (PC klasörü, 0.9.4+): kritik/yüksek yok; O1 (kapatılan hesabın ajan soketi kopmuyordu), O2 (kullanıcı başına en çok 20 PC klasörü), D1 (Windows aygıt adları), D2 (listeleme yalnızca `.ipchat-tmp-<32hex>` siler), D3 (`host-tmp` temizliği, en çok 8 eşzamanlı PC yüklemesi) düzeltildi; düzeltmeler ayrıca bağımsız incelenmedi. Açık: D4 (`folder_log` sınırsız büyür), 8'lik yükleme sınırı sunucu geneli, Windows/Mac'te aygıt adı/harf katlama denenmedi. Yardım menüsü kota satırıyla güncellendi (kullanıcı onayladı). Testler: sunucu 415, web 318, masaüstü 456. Gerçek bilgisayarda DENENMEDİ.
+
+## Önceki durum (0.9.12)
 
 **0.9.12 (11 Aralık): klasörde "Oluşturan" yerine "Konumu: sunucu / <PC sahibinin adı>" (`locationLabel`, `folderTooltip`); Yardım menüsü 0.9.10-0.9.11 değişiklikleriyle güncellendi (kullanıcı onayladı). Testler sunucu 400, web 315, masaüstü 444. Gerçek bilgisayarda DENENMEDİ. `created_by` sütunu ve API alanları durur, arayüz kullanmıyor.**
 
