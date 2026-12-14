@@ -253,3 +253,17 @@ test('aynı ad: tam yetkili de ezmez, ad (2) alır', async () => {
   assert.equal(r.body.file.name, 'r (2).txt');
   assert.equal(fs.readFileSync(path.join(dir, 'r.txt'), 'utf8'), 'ilk');
 });
+
+test('kota: PC klasöründe de dolunca 413; ajana hiçbir şey gitmez', async () => {
+  grant([{ userId: 0, level: 'write' }]);
+  db.prepare('UPDATE shared_folders SET quota_bytes = 2000 WHERE id = ?').run(folderId);
+  assert.equal((await upload(`/api/folders/${folderId}/files`, ali, 'x'.repeat(1500), 'a.txt')).status, 200);
+  agent.calls.length = 0;
+  const r = await upload(`/api/folders/${folderId}/files`, ali, 'y'.repeat(1000), 'b.txt');
+  assert.equal(r.status, 413);
+  assert.match(r.body.error, /^Klasör dolu/);
+  assert.deepEqual(agent.calls, []);
+  assert.deepEqual(fs.readdirSync(dir), ['a.txt']);
+  assert.deepEqual(fs.existsSync(path.join(tmp, 'host-tmp')) ? fs.readdirSync(path.join(tmp, 'host-tmp')) : [], []);
+  assert.equal(logOf().at(-1).reason, 'Klasör dolu');
+});

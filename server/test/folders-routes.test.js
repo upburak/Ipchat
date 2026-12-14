@@ -88,7 +88,7 @@ test('yönetici uçları: oluştur, çakışma 409, yeniden adlandır, erişim, 
   assert.equal(acc.body.createdBy, 'yonetici');
   delete acc.body.createdBy;
   delete acc.body.createdAt;
-  assert.deepEqual(acc.body, { id, name: 'Yeni', fileCount: 0, access: [{ userId: 0, level: 'read' }, { userId: aliId, level: 'write' }] });
+  assert.deepEqual(acc.body, { id, name: 'Yeni', fileCount: 0, quotaBytes: 1073741824, usedBytes: 0, access: [{ userId: 0, level: 'read' }, { userId: aliId, level: 'write' }] });
   assert.equal((await call('PUT', `/api/admin/folders/${id}/access`, adm, { entries: [{ userId: aliId, level: 'tanri' }] })).status, 400);
   assert.equal((await call('PUT', `/api/admin/folders/999/access`, adm, { entries: [] })).status, 404);
   assert.equal((await call('GET', '/api/admin/folders', adm)).body.length, 1);
@@ -120,7 +120,7 @@ test('read: listeler ve indirir (bayt bayta), yükleyemez ve silemez', async () 
 
   const listed = (await call('GET', '/api/folders', veli)).body;
   assert.equal(listed[0].createdBy, 'yonetici');
-  assert.deepEqual(listed.map(({ createdBy, createdAt, ...r }) => r), [{ id, name: 'K', level: 'read', fileCount: 1 }]);
+  assert.deepEqual(listed.map(({ createdBy, createdAt, ...r }) => r), [{ id, name: 'K', level: 'read', fileCount: 1, quotaBytes: 1073741824, usedBytes: 8 }]);
   const ls = await call('GET', `/api/folders/${id}/files`, veli);
   assert.deepEqual(ls.body.folder, { id, name: 'K', level: 'read' });
   assert.equal(ls.body.files.length, 1);
@@ -295,4 +295,65 @@ test('kapatılan hesabın oturumu düşer', async () => {
   const adminId = db.prepare("SELECT id FROM users WHERE username = 'yonetici'").get().id;
   applyAction(adminId, aliId, 'disable', null);
   assert.equal((await call('GET', `/api/folders/${id}/files`, ali)).status, 401);
+});
+
+// ---- Kota (tasarım 2026-12-14 §1) ----
+const setQuotaBytes = (id, n) => db.prepare('UPDATE shared_folders SET quota_bytes = ? WHERE id = ?').run(n, id);
+
+test('kota: dolunca 413 "Klasör dolu", diske yazılmaz, kayıtta basarisiz; yükseltince geçer', async () => {
+  const id = await mkFolder('K', [{ userId: aliId, level: 'write' }]);
+  setQuotaBytes(id, 2000);
+  assert.equal((await upload(`/api/folders/${id}/files`, ali, Buffer.alloc(1500, 1), 'a.bin')).status, 200);
+  const full = await upload(`/api/folders/${id}/files`, ali, Buffer.alloc(1000, 2), 'b.bin');
+  assert.equal(full.status, 413);
+  assert.match(full.body.error, /^Klasör dolu \(kota: /);
+  assert.equal(diskFiles(id).length, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM folder_files').get().n, 1);
+  const last = logOf("WHERE result = 'basarisiz'").at(-1);
+  assert.equal(last.action, 'birakma');
+  assert.equal(last.reason, 'Klasör dolu');
+  const patched = await call('PATCH', `/api/admin/folders/${id}`, adm, { quotaGb: 0.1 });
+  assert.equal(patched.status, 200);
+  assert.equal(patched.body.quotaBytes, Math.round(0.1 * 1073741824));
+  assert.equal((await upload(`/api/folders/${id}/files`, ali, Buffer.alloc(1000, 2), 'b.bin')).status, 200);
+  const listed = (await call('GET', '/api/folders', ali)).body.find((x) => x.id === id);
+  assert.equal(listed.usedBytes, 2500);
+  assert.equal(listed.quotaBytes, Math.round(0.1 * 1073741824));
+});
+
+test('kota: Content-Length yoksa yazımdan sonra denetlenir, geçici dosya silinir', async () => {
+  const id = await mkFolder('K', [{ userId: aliId, level: 'write' }]);
+  setQuotaBytes(id, 2000);
+  assert.equal((await upload(`/api/folders/${id}/files`, ali, Buffer.alloc(1500, 1), 'a.bin')).status, 200);
+  const status = await new Promise((resolve, reject) => {
+    const boundary = 'xxBOUNDARYxx';
+    const req = http.request(base + `/api/folders/${id}/files`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${ali}`, 'Content-Type': `multipart/form-data; boundary=${boundary}`, 'Transfer-Encoding': 'chunked' },
+    }, (res) => {
+      res.resume();
+      res.on('end', () => resolve(res.statusCode));
+    });
+    req.on('error', reject);
+    req.write(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="c.bin"\r\nContent-Type: application/octet-stream\r\n\r\n`);
+    req.write('c'.repeat(1000));
+    req.end(`\r\n--${boundary}--\r\n`);
+  });
+  assert.equal(status, 413);
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(diskFiles(id).length, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM folder_files').get().n, 1);
+});
+
+test('kota ayarı: yönetici dışı 403, geçersiz 400, yeniden adlandırma bozulmaz', async () => {
+  const id = await mkFolder('K');
+  assert.equal((await call('PATCH', `/api/admin/folders/${id}`, ali, { quotaGb: 5 })).status, 403);
+  for (const bad of [0, 0.05, 1001, 'abc', null, -2]) {
+    assert.equal((await call('PATCH', `/api/admin/folders/${id}`, adm, { quotaGb: bad })).status, 400, String(bad));
+  }
+  assert.equal((await call('PATCH', '/api/admin/folders/999', adm, { quotaGb: 1 })).status, 404);
+  assert.deepEqual((await call('PATCH', `/api/admin/folders/${id}`, adm, { name: 'Yeni' })).body, { id, name: 'Yeni' });
+  const both = await call('PATCH', `/api/admin/folders/${id}`, adm, { name: 'Üç', quotaGb: 3 });
+  assert.deepEqual(both.body, { id, name: 'Üç', quotaBytes: 3 * 1073741824 });
+  assert.equal((await call('GET', '/api/admin/folders', adm)).body[0].quotaBytes, 3 * 1073741824);
 });

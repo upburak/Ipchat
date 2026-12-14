@@ -102,6 +102,18 @@ export function masterState(rows, box) {
 export const setAll = (rows, box, checked) => rows.map((r) => ({ ...r, level: toggleLevel(r.level, box, checked) }));
 
 export const FOLDER_MAX_BYTES = 200 * 1024 * 1024;
+
+// Klasör kotası (tasarım 2026-12-14 §1): sunucu bayt verir, arayüz GB gösterir (Türkçe ondalık).
+const GB = 1073741824;
+export const formatGb = (bytes) => String(Math.round((Number(bytes) / GB) * 100) / 100).replace('.', ',');
+export const quotaText = (folder) =>
+  Number.isFinite(folder?.quotaBytes) ? `${formatGb(folder.usedBytes || 0)} / ${formatGb(folder.quotaBytes)} GB` : '';
+export function parseQuotaGb(text) {
+  const t = String(text ?? '').trim().replace(',', '.');
+  if (!/^\d+(\.\d+)?$/.test(t)) return null;
+  const n = Number(t);
+  return n >= 0.1 && n <= 1000 ? n : null;
+}
 export const NO_FOLDER_UPLOAD_NOTE = 'Dosya bırakmak için yazma yetkisi olan bir klasör seç.';
 
 // Explorer tarzı "Tür" sütunu: bilinen türlerde Türkçe ad, diğerlerinde "UZANTI dosyası".

@@ -241,3 +241,59 @@ test('oluşturan: sunucu klasöründe oluşturan, PC klasöründe sahip, eski ka
   f.setAccess(a, [{ userId: f.EVERYONE, level: 'read' }]);
   assert.equal(f.listFoldersFor(veli, false).find((x) => x.id === a).createdBy, 'ali');
 });
+
+// ---- Kota (tasarım 2026-12-14 §1) ----
+const GB = 1073741824;
+
+test('kota: yeni klasör 1 GB; kullanılan alt klasörler dahil toplamdır; listelerde görünür', () => {
+  const { id } = f.createFolder('Kota');
+  f.setAccess(id, [{ userId: ali, level: 'write' }]);
+  put(id, 'a.txt', { content: 'x'.repeat(10) });
+  f.createDir(id, '', 'alt', ali);
+  fs.mkdirSync(f.folderDir(id), { recursive: true });
+  const sp = path.join(f.folderDir(id), f.newStoredName('b.txt'));
+  fs.writeFileSync(sp, 'y'.repeat(5));
+  f.addFile(id, { originalName: 'b.txt', storedPath: sp, size: 5, ownerId: ali, level: 'write', dir: 'alt' });
+  assert.deepEqual(f.folderUsage(id), { quotaBytes: GB, usedBytes: 15 });
+  const mine = f.listFoldersFor(ali, false).find((x) => x.id === id);
+  assert.equal(mine.quotaBytes, GB);
+  assert.equal(mine.usedBytes, 15);
+  const adm = f.adminFolders().find((x) => x.id === id);
+  assert.equal(adm.quotaBytes, GB);
+  assert.equal(adm.usedBytes, 15);
+});
+
+test('kota: setQuota 0,1–1000 GB kabul eder, geçersizi 400 ile reddeder', () => {
+  const { id } = f.createFolder('Kota');
+  assert.equal(f.setQuota(id, 0.1).quotaBytes, Math.round(0.1 * GB));
+  assert.equal(f.setQuota(id, 1000).quotaBytes, 1000 * GB);
+  assert.equal(f.setQuota(id, 2.5).quotaBytes, 2.5 * GB);
+  for (const bad of [0, 0.09, 1000.1, -1, NaN, Infinity, '1', null, undefined, {}]) {
+    assert.throws(() => f.setQuota(id, bad), (e) => e instanceof f.FolderError && e.status === 400, String(bad));
+  }
+  assert.equal(f.folderUsage(id).quotaBytes, 2.5 * GB);
+  assert.throws(() => f.setQuota(99999, 1), (e) => e.status === 404);
+});
+
+test('kota: quotaExceeded kullanılan + gelen > kota ise true', () => {
+  const { id } = f.createFolder('Kota');
+  put(id, 'a.txt', { content: 'x'.repeat(100) });
+  db.prepare('UPDATE shared_folders SET quota_bytes = 150 WHERE id = ?').run(id);
+  assert.equal(f.quotaExceeded(id, 50), false);
+  assert.equal(f.quotaExceeded(id, 51), true);
+  assert.match(f.quotaMessage(GB), /^Klasör dolu \(kota: 1 GB\)$/);
+  assert.match(f.quotaMessage(2.5 * GB), /^Klasör dolu \(kota: 2,5 GB\)$/);
+});
+
+test('kota göçü: eski shared_folders satırları 1 GB alır; tekrar çalıştırma bozmaz', () => {
+  const old = new DatabaseSync(':memory:');
+  old.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, pin_hash TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')), status TEXT NOT NULL DEFAULT 'active', is_admin INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE shared_folders (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')));
+    INSERT INTO shared_folders (name) VALUES ('Eski');`);
+  migrate(old);
+  migrate(old);
+  assert.equal(old.prepare("SELECT quota_bytes q FROM shared_folders WHERE name = 'Eski'").get().q, GB);
+  old.exec("INSERT INTO shared_folders (name) VALUES ('Yeni')");
+  assert.equal(old.prepare("SELECT quota_bytes q FROM shared_folders WHERE name = 'Yeni'").get().q, GB);
+});

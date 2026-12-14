@@ -4,7 +4,7 @@ import { useStore } from '../state/store.js';
 import { api } from '../lib/api.js';
 import { identityOf } from '../lib/upload-guard.js';
 import { sameSession } from '../lib/messages.js';
-import { LEVEL_LABELS, LEVEL_ORDER, hostLabel, locationLabel, folderTooltip, accessRows, describeLog, entriesFromRows, whenText, toggleLevel, masterState, setAll } from '../lib/folders.js';
+import { LEVEL_LABELS, LEVEL_ORDER, hostLabel, locationLabel, folderTooltip, accessRows, describeLog, entriesFromRows, whenText, toggleLevel, masterState, setAll, formatGb, quotaText, parseQuotaGb } from '../lib/folders.js';
 import { FOLDER_BACK, FOLDER_FRONT } from '../lib/folder-icon.js';
 import { useDialogFocus } from './useDialogFocus.js';
 
@@ -20,6 +20,7 @@ export default function FolderAdminDialog({ returnFocusTo, onClose }) {
   const titleId = useId();
   const newNameId = useId();
   const renameId = useId();
+  const quotaId = useId();
   const [tab, setTab] = useState('folders'); // 'folders' | 'log'
   const [folders, setFolders] = useState(null);
   const [users, setUsers] = useState([]);
@@ -27,6 +28,7 @@ export default function FolderAdminDialog({ returnFocusTo, onClose }) {
   const [rows, setRows] = useState([]);
   const [newName, setNewName] = useState('');
   const [renameTo, setRenameTo] = useState('');
+  const [quotaTo, setQuotaTo] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [log, setLog] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -52,6 +54,7 @@ export default function FolderAdminDialog({ returnFocusTo, onClose }) {
     setSelectedId(folder ? folder.id : null);
     setRows(folder ? accessRows(folder.access, users) : []);
     setRenameTo(folder ? folder.name : '');
+    setQuotaTo(folder?.quotaBytes ? formatGb(folder.quotaBytes) : '');
     setConfirmDelete(false);
     setResult(null);
   }
@@ -63,6 +66,7 @@ export default function FolderAdminDialog({ returnFocusTo, onClose }) {
     setSelectedId(f ? f.id : null);
     setRows(f ? accessRows(f.access, usersOverride || users) : []);
     setRenameTo(f ? f.name : '');
+    setQuotaTo(f?.quotaBytes ? formatGb(f.quotaBytes) : '');
     return list;
   }
 
@@ -142,6 +146,22 @@ export default function FolderAdminDialog({ returnFocusTo, onClose }) {
       await api.adminRenameFolder(selected.id, name);
       if (ok()) await reload(selected.id);
     }, 'Ad değiştirildi.');
+  }
+
+  function saveQuota(e) {
+    e.preventDefault();
+    if (!selected) return;
+    const gb = parseQuotaGb(quotaTo);
+    if (gb === null) {
+      setResult({ type: 'error', text: 'Kotayı 0,1 ile 1000 arasında bir sayı olarak yaz (örn. 2,5).' });
+      return;
+    }
+    const id = selected.id;
+    run(async () => {
+      const ok = live();
+      await api.adminSetFolderQuota(id, gb);
+      if (ok()) await reload(id);
+    }, 'Kota kaydedildi.');
   }
 
   function saveAccess() {
@@ -274,7 +294,7 @@ export default function FolderAdminDialog({ returnFocusTo, onClose }) {
                     </span>
                   </span>
                   <span className="folder-item-meta">
-                    {f.fileCount} dosya{hostLabel(f) && ` · ${hostLabel(f)}`}
+                    {f.fileCount} dosya{quotaText(f) && ` · ${quotaText(f)}`}{hostLabel(f) && ` · ${hostLabel(f)}`}
                   </span>
                   <span className="folder-item-meta">
                     {locationLabel(f)}
@@ -294,6 +314,15 @@ export default function FolderAdminDialog({ returnFocusTo, onClose }) {
                       Adı değiştir
                     </button>
                   </form>
+                  {Number.isFinite(selected.quotaBytes) && (
+                    <form className="folder-rename" onSubmit={saveQuota}>
+                      <label htmlFor={quotaId}>Kota (GB) · kullanılan {quotaText(selected)}</label>
+                      <input id={quotaId} type="text" inputMode="decimal" value={quotaTo} onChange={(e) => setQuotaTo(e.target.value)} />
+                      <button className="btn-secondary" disabled={busy || !quotaTo.trim() || quotaTo.trim() === formatGb(selected.quotaBytes)}>
+                        Kotayı kaydet
+                      </button>
+                    </form>
+                  )}
                   <h3 className="folder-access-title">Kim ne yapabilir</h3>
                   <p className="subtitle">
                     Kutuları işaretleyerek yetki ver. Hiçbiri işaretli değilse kişi klasörü görmez. Okuma: görür ve

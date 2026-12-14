@@ -236,6 +236,10 @@ export function migrate(db) {
   if (!db.prepare('PRAGMA table_info(shared_folders)').all().some((c) => c.name === 'created_by')) {
     db.exec('ALTER TABLE shared_folders ADD COLUMN created_by INTEGER');
   }
+  // Klasör kotası (tasarım 2026-12-14 §1): mevcut klasörler de varsayılan 1 GB alır.
+  if (!db.prepare('PRAGMA table_info(shared_folders)').all().some((c) => c.name === 'quota_bytes')) {
+    db.exec('ALTER TABLE shared_folders ADD COLUMN quota_bytes INTEGER NOT NULL DEFAULT 1073741824');
+  }
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_shared_folders_host ON shared_folders (host_user_id, host_key) WHERE host_user_id IS NOT NULL');
 
   const hasAdmin = db.prepare('SELECT 1 FROM users WHERE is_admin = 1 LIMIT 1').get();

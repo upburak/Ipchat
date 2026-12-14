@@ -20,6 +20,7 @@ import {
   whenText,
   hostLabel,
   locationLabel,
+  quotaText,
   folderTooltip,
 } from '../lib/folders.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
@@ -289,6 +290,7 @@ export default function FoldersPanel({ dragActive = false, dropHandlerRef }) {
               </span>
               <span className="folder-item-meta">
                 {LEVEL_LABELS[f.level] || ''} · {f.fileCount} dosya
+                {quotaText(f) && ` · ${quotaText(f)}`}
                 {hostLabel(f) && ` · ${hostLabel(f)}`}
               </span>
               <span className="folder-item-meta">

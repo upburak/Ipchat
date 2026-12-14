@@ -15,6 +15,9 @@ import {
   folderTooltip,
   masterState,
   setAll,
+  formatGb,
+  quotaText,
+  parseQuotaGb,
 } from '../src/lib/folders.js';
 
 test('LEVEL_LABELS: üç seviye Türkçe etiketli', () => {
@@ -168,4 +171,27 @@ test('locationLabel ve folderTooltip: sunucu klasöründe "sunucu", PC klasörü
   assert.equal(locationLabel({}), 'Konumu: sunucu');
   assert.equal(locationLabel({ host: { name: 'Ayşe', online: true } }), 'Konumu: Ayşe');
   assert.equal(folderTooltip({ name: 'Taramalar', host: { name: 'Ayşe' } }), 'Taramalar\nKonumu: Ayşe');
+});
+
+const GB = 1073741824;
+test('formatGb: Türkçe ondalık, en çok iki basamak', () => {
+  assert.equal(formatGb(GB), '1');
+  assert.equal(formatGb(2.5 * GB), '2,5');
+  assert.equal(formatGb(0.1 * GB), '0,1');
+  assert.equal(formatGb(0.125 * GB), '0,13');
+  assert.equal(formatGb(0), '0');
+});
+
+test('quotaText: "X / Y GB"; kota bilgisi yoksa (eski sunucu) boş', () => {
+  assert.equal(quotaText({ usedBytes: 0.25 * GB, quotaBytes: GB }), '0,25 / 1 GB');
+  assert.equal(quotaText({ usedBytes: 0, quotaBytes: 10 * GB }), '0 / 10 GB');
+  assert.equal(quotaText({ fileCount: 3 }), '');
+  assert.equal(quotaText(null), '');
+});
+
+test('parseQuotaGb: virgül ya da nokta; 0,1–1000 dışı ve sayı olmayan null', () => {
+  assert.equal(parseQuotaGb('2,5'), 2.5);
+  assert.equal(parseQuotaGb(' 0.1 '), 0.1);
+  assert.equal(parseQuotaGb('1000'), 1000);
+  for (const bad of ['', '0', '0,05', '1000,5', 'abc', '1,2,3', '-1', '1e3x', null]) assert.equal(parseQuotaGb(bad), null, String(bad));
 });

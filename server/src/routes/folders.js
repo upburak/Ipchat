@@ -9,6 +9,7 @@ import {
   FOLDER_MAX_BYTES, FolderError, can, effectiveLevel, folderDir, newStoredName, getFolder, createFolder, renameFolder,
   deleteFolder, setAccess, listFoldersFor, adminFolders, listFiles, addFile, getFile, removeFile, fileView, logAction, listLog,
   syncHostFiles, recordHostFile, cleanDirPath, dirExists, listDirs, createDir, checkNewDir, cleanFileName, deleteDir,
+  folderUsage, quotaExceeded, quotaMessage, setQuota,
 } from '../folders.js';
 import { db, dataDir } from '../db.js';
 import { HostError, hostRequest } from '../host-registry.js';
@@ -94,6 +95,14 @@ function accessFile(req, res, action, logName) {
 }
 
 const rmQuiet = (p) => p && fs.rmSync(p, { force: true });
+
+// Kota aşılırsa 413 ve kayıt; true döner (yanıt yazıldı).
+function rejectIfFull(res, a, incomingBytes) {
+  if (!quotaExceeded(a.id, incomingBytes)) return false;
+  logAction({ ...a.entry, result: 'basarisiz', reason: 'Klasör dolu' });
+  res.status(413).json({ error: quotaMessage(folderUsage(a.id).quotaBytes) });
+  return true;
+}
 
 // PC klasörüne bırakma: geçici dosyayı ajana parça parça akıt, sonra kaydettir; geçici dosya hep silinir.
 async function hostUpload(req, res) {
@@ -256,6 +265,9 @@ export function createFoldersRouter(io) {
       } catch (err) {
         return fail(res, err);
       }
+      // Kota gövde okunmadan denetlenir (Content-Length çok parçalı gövdenin tamamıdır, dosyadan biraz büyüktür).
+      const len = Number(req.headers['content-length']);
+      if (Number.isSafeInteger(len) && len >= 0 && rejectIfFull(res, a, len)) return;
       req.folderCtx = a;
       // İstek yarıda kesilir ya da hata olursa yarım dosya kalmasın.
       res.on('close', () => {
@@ -280,6 +292,13 @@ export function createFoldersRouter(io) {
     wrap(async (req, res) => {
       const { id, level, entry, folder } = req.folderCtx;
       if (!req.file) return res.status(400).json({ error: 'Dosya gerekli' });
+      // Content-Length yoksa (ya da eşzamanlı yüklemede) gerçek boyutla yeniden denetle.
+      if (quotaExceeded(id, req.file.size)) {
+        rmQuiet(req.file.path);
+        req.folderDone = true;
+        logAction({ ...entry, fileName: req.file.originalname, result: 'basarisiz', reason: 'Klasör dolu' });
+        return res.status(413).json({ error: quotaMessage(folderUsage(id).quotaBytes) });
+      }
       if (folder.hostUserId != null) return hostUpload(req, res);
       try {
         const r = addFile(id, {
@@ -348,7 +367,13 @@ export function createFoldersRouter(io) {
   };
   router.patch('/admin/folders/:id', ...admin, wrap((req, res) => {
     const id = adminId(req, res);
-    if (id !== null) res.json(renameFolder(id, req.body?.name));
+    if (id === null) return;
+    const body = req.body ?? {};
+    const wantsQuota = 'quotaGb' in body;
+    // Geçersiz kota hiçbir şeyi değiştirmeden 400 döner; ad ve kota birlikte gelirse önce kota yazılır.
+    if (wantsQuota) setQuota(id, body.quotaGb);
+    if (!wantsQuota || 'name' in body) return res.json({ ...renameFolder(id, body.name), ...(wantsQuota ? { quotaBytes: folderUsage(id).quotaBytes } : {}) });
+    res.json({ id, quotaBytes: folderUsage(id).quotaBytes });
   }));
   router.delete('/admin/folders/:id', ...admin, wrap((req, res) => {
     const id = adminId(req, res);

@@ -248,6 +248,35 @@ export function renameFolder(id, rawName) {
   return { id, name };
 }
 
+// ---- Kota (tasarım 2026-12-14 §1): kullanılan = klasördeki (alt klasörler dahil) dosya boyutları toplamı ----
+const GB = 1073741824;
+export const QUOTA_MIN_GB = 0.1;
+export const QUOTA_MAX_GB = 1000;
+const USED = '(SELECT COALESCE(SUM(ff.size), 0) FROM folder_files ff WHERE ff.folder_id = f.id)';
+
+export function folderUsage(folderId) {
+  const r = db.prepare(`SELECT f.quota_bytes AS quotaBytes, ${USED} AS usedBytes FROM shared_folders f WHERE f.id = ?`).get(folderId);
+  return r ? { quotaBytes: r.quotaBytes, usedBytes: r.usedBytes } : null;
+}
+
+export function quotaExceeded(folderId, incomingBytes) {
+  const u = folderUsage(folderId);
+  return !!u && u.usedBytes + incomingBytes > u.quotaBytes;
+}
+
+const gbText = (bytes) => String(Math.round((bytes / GB) * 100) / 100).replace('.', ',');
+export const quotaMessage = (quotaBytes) => `Klasör dolu (kota: ${gbText(quotaBytes)} GB)`;
+
+export function setQuota(id, quotaGb) {
+  if (typeof quotaGb !== 'number' || !Number.isFinite(quotaGb) || quotaGb < QUOTA_MIN_GB || quotaGb > QUOTA_MAX_GB) {
+    throw new FolderError(400, `Kota ${String(QUOTA_MIN_GB).replace('.', ',')} ile ${QUOTA_MAX_GB} GB arasında bir sayı olmalı`);
+  }
+  if (!folderRow(id)) throw new FolderError(404, 'Klasör bulunamadı');
+  const quotaBytes = Math.round(quotaGb * GB);
+  db.prepare('UPDATE shared_folders SET quota_bytes = ? WHERE id = ?').run(quotaBytes, id);
+  return { id, quotaBytes };
+}
+
 export function deleteFolder(id) {
   if (!folderRow(id)) throw new FolderError(404, 'Klasör bulunamadı');
   db.prepare('DELETE FROM shared_folders WHERE id = ?').run(id); // dosya ve erişim satırları CASCADE
@@ -282,7 +311,7 @@ export function setAccess(folderId, entries) {
 // Oluşturan kişinin adı: kayıtlı oluşturan, yoksa PC klasörünün sahibi; ikisi de yoksa null (eski sunucu klasörü).
 const CREATOR = `(SELECT CASE WHEN u.status = 'deleted' THEN 'Silinmiş kullanıcı' ELSE COALESCE(u.display_name, u.username) END
   FROM users u WHERE u.id = COALESCE(f.created_by, f.host_user_id)) AS createdBy, f.created_at AS createdAt`;
-const COUNT = '(SELECT COUNT(*) FROM folder_files ff WHERE ff.folder_id = f.id)';
+const COUNT = `(SELECT COUNT(*) FROM folder_files ff WHERE ff.folder_id = f.id) AS fileCount, f.quota_bytes AS quotaBytes, ${USED} AS usedBytes`;
 
 // Sunan kişi ve çevrimiçi durumu (yalnızca PC klasöründe).
 function hostInfo(hostUserId) {
@@ -292,11 +321,11 @@ function hostInfo(hostUserId) {
 }
 
 export function listFoldersFor(userId, isAdmin) {
-  const rows = db.prepare(`SELECT f.id, f.name, f.host_user_id AS hostUserId, ${COUNT} AS fileCount, ${CREATOR} FROM shared_folders f ORDER BY lower(f.name), f.id`).all();
+  const rows = db.prepare(`SELECT f.id, f.name, f.host_user_id AS hostUserId, ${COUNT}, ${CREATOR} FROM shared_folders f ORDER BY lower(f.name), f.id`).all();
   const out = [];
   for (const r of rows) {
     const level = effectiveLevel(userId, isAdmin, r.id);
-    if (level) out.push({ id: r.id, name: r.name, level, fileCount: r.fileCount, createdBy: r.createdBy ?? null, createdAt: r.createdAt, ...hostInfo(r.hostUserId) });
+    if (level) out.push({ id: r.id, name: r.name, level, fileCount: r.fileCount, quotaBytes: r.quotaBytes, usedBytes: r.usedBytes, createdBy: r.createdBy ?? null, createdAt: r.createdAt, ...hostInfo(r.hostUserId) });
   }
   return out;
 }
@@ -305,12 +334,14 @@ export function adminFolders() {
   const access = db.prepare('SELECT folder_id, user_id, level FROM folder_access ORDER BY user_id');
   const all = access.all();
   return db
-    .prepare(`SELECT f.id, f.name, f.host_user_id AS hostUserId, ${COUNT} AS fileCount, ${CREATOR} FROM shared_folders f ORDER BY lower(f.name), f.id`)
+    .prepare(`SELECT f.id, f.name, f.host_user_id AS hostUserId, ${COUNT}, ${CREATOR} FROM shared_folders f ORDER BY lower(f.name), f.id`)
     .all()
     .map((r) => ({
       id: r.id,
       name: r.name,
       fileCount: r.fileCount,
+      quotaBytes: r.quotaBytes,
+      usedBytes: r.usedBytes,
       createdBy: r.createdBy ?? null,
       createdAt: r.createdAt,
       ...hostInfo(r.hostUserId),

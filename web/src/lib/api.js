@@ -114,6 +114,7 @@ export const api = {
   adminFolders: () => request('/api/admin/folders', { auth: true }),
   adminCreateFolder: (name) => request('/api/admin/folders', { method: 'POST', body: { name }, auth: true }),
   adminRenameFolder: (id, name) => request(`/api/admin/folders/${id}`, { method: 'PATCH', body: { name }, auth: true }),
+  adminSetFolderQuota: (id, quotaGb) => request(`/api/admin/folders/${id}`, { method: 'PATCH', body: { quotaGb }, auth: true }),
   adminDeleteFolder: (id) => request(`/api/admin/folders/${id}`, { method: 'DELETE', auth: true }),
   adminSetFolderAccess: (id, entries) =>
     request(`/api/admin/folders/${id}/access`, { method: 'PUT', body: { entries }, auth: true }),
