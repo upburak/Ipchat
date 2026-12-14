@@ -51,10 +51,10 @@ Tüm sohbetlerde ve geliştirme işlerinde **Superpowers, Truth Mode ve Caveman*
 - Herkese açık işlemler (Release oluşturma, `main`'e push) kullanıcının isteğiyle yapılır; repo public.
 - Doğrulamadığın şeyi doğrulanmış gibi yazma; hangi testin elle/gerçek ortamda yapıldığını söyle.
 - **`main`'e her alıştan sonra belgeler sorulmadan güncellenir** (kullanıcının kalıcı isteği, 26 Kasım 2026). Birleştirmeyle aynı turda, ayrı bir commit olarak:
-  1. **README → Sürüm geçmişi** tablosuna yeni sürümün satırı eklenir: sürüm no, tarih, kullanıcının anlayacağı dille ne geldiği, ve **gerçek bilgisayarda denenip denenmediği**. Denenmeyeni "denenmedi" diye yaz; tahminle "çalışıyor" yazma.
+  1. **(README'den "Sürüm geçmişi" bölümü 14 Aralık'ta kullanıcı isteğiyle kaldırıldı; artık satır eklenmez, sürüm bilgisi yalnızca Release metninde ve bu dosyada tutulur.)** Eski kural: tabloya yeni sürümün satırı eklenirdi: sürüm no, tarih, kullanıcının anlayacağı dille ne geldiği, ve **gerçek bilgisayarda denenip denenmediği**. Denenmeyeni "denenmedi" diye yaz; tahminle "çalışıyor" yazma.
   2. README'nin **eskiyen yerleri** düzeltilir: kullanım ve kaldırma anlatımı, `Yayın` bölümündeki örnek etiket (bir sonraki sürüm no olacak), `Sınırlar`.
   3. CLAUDE.md'deki **"Güncel durum"** ve ilgili tasarım belgesinin **Durum** satırı güncellenir.
-  4. **Release açıklaması metni hazırlanıp kullanıcıya yapıştırması için verilir.** Bu ortamdaki GitHub araçları Release'i okuyabilir ama **metnini değiştiremez** (`gh` yalnızca arama için kullanılabilir). Metin: bu sürümde ne geldiği, denenip denenmediği, Windows/Mac kurulum adımları (Mac'te `xattr -cr /Applications/Ipchat.app` dahil) ve README'nin sürüm geçmişine bağlantı.
+  4. **Release açıklaması metni hazırlanıp kullanıcıya yapıştırması için verilir.** Bu ortamdaki GitHub araçları Release'i okuyabilir ama **metnini değiştiremez** (`gh` yalnızca arama için kullanılabilir). Metin: bu sürümde ne geldiği, denenip denenmediği, Windows/Mac kurulum adımları (Mac'te `xattr -cr /Applications/Ipchat.app` dahil) ve (README sürüm geçmişi kalktığı için bağlantı verilmez).
 
 - **Yardım menüsü (kullanıcının kalıcı isteği, 9 Aralık 2026):** arayüzde Yardım (?) menüsü var; içeriği `web/src/lib/help.js` (`HELP_SECTIONS`), pencere `web/src/components/HelpDialog.jsx`. **Kullanıcıya görünen her değişiklikten sonra yardım menüsünün güncellenip güncellenmeyeceği SORULUR; onay verilirse `help.js` güncellenir.** Sormadan değiştirme.
 
