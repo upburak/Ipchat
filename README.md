@@ -1,16 +1,12 @@
 # Ipchat
 
-Okul/ofis yerel ağında (LAN/WiFi) çalışan, eski MSN Messenger tarzı bir mesajlaşma uygulaması. İnternet gerekmez, veri dışarı çıkmaz.
+Okul/ofis yerel ağında (LAN/WiFi) çalışan, eski MSN Messenger tarzı bir mesajlaşma uygulaması. İnternet gerekmez, veri dışarı çıkmaz. Bir bilgisayar **sunucu** olur, diğerleri ona bağlanır ve sunucuyu ağda kendiliğinden bulur.
 
-Bir bilgisayar **sunucu** olur, diğerleri ona bağlanır. Sunucu olan bilgisayarı ağda kendiliğinden bulur.
-
-> **Yalnızca yerel ağ için tasarlandı.** HTTPS yok, kimlik doğrulama basittir. Sunucuyu internete açmayın.
-
----
+> **Yalnızca yerel ağ için tasarlandı.** Trafik TLS ile şifrelenir ama kimlik doğrulama basittir. Sunucuyu internete açmayın, hassas bilgi (kişisel veri, sınav, banka bilgisi) göndermeyin.
 
 ## Ekran görüntüleri
 
-Aşağıdaki görüntüler, demo verisiyle (uydurma kullanıcılar) çalışan bir sunucunun web arayüzünden alındı; gerçek bir Windows ya da Mac penceresi değildir, pencere çerçevesi ve tepsi simgesi görünmez.
+Demo verisiyle çalışan bir sunucunun web arayüzünden alındı (gerçek pencere çerçevesi ve tepsi simgesi görünmez).
 
 | | |
 |---|---|
@@ -18,47 +14,31 @@ Aşağıdaki görüntüler, demo verisiyle (uydurma kullanıcılar) çalışan b
 | ![Grup](docs/ekran-goruntuleri/grup.png) **Grup sohbeti** | ![Klasörler](docs/ekran-goruntuleri/klasorler.png) **Ortak klasörler** |
 | ![Hesaplar](docs/ekran-goruntuleri/hesaplar.png) **Hesaplar (yönetici)** | ![Tema menüsü](docs/ekran-goruntuleri/tema-menu.png) **Temalar** |
 
----
-
 ## Kurulum
 
-### Masaüstü uygulaması (önerilen)
+Tek program hem istemci hem sunucu olabilir; Node.js ya da terminal gerekmez. Dosyalar [Releases](https://github.com/upburak/Ipchat/releases) sayfasındadır.
 
-Tek program hem **istemci** hem **sunucu** olabilir. Node.js kurmak veya terminal açmak gerekmez.
+**Windows:** `Ipchat.Setup.x.y.z.exe` dosyasını çalıştır ("Bilinmeyen yayıncı" uyarısında *Yine de çalıştır*). Kurulum bir kez yönetici izni ister ve güvenlik duvarına TCP 3000 ile UDP 41234 kurallarını ekler.
 
-Dosyalar [Releases](https://github.com/upburak/Ipchat/releases) sayfasındadır.
+**Mac (Apple Silicon):** Zip'i aç, `Ipchat.app`'i Uygulamalar'a taşı. "Hatalı/zedelenmiş" uyarısı çıkarsa uygulama bozuk değildir, macOS karantinasıdır; şu tek satır kaldırır:
 
-**Windows**
+```bash
+xattr -cr /Applications/Ipchat.app
+```
 
-1. `Ipchat.Setup.x.y.z.exe` dosyasını çalıştır. "Bilinmeyen yayıncı" uyarısında *Yine de çalıştır*.
-2. Kurulum **bir kez yönetici izni** ister; programı tüm kullanıcılar için kurar ve güvenlik duvarına iki kural ekler: TCP 3000 (sohbet) ve UDP 41234 (sunucu keşfi).
+İlk bağlantıda çıkan "yerel ağdaki cihazları bulmak istiyor" penceresinde **İzin ver**'e bas.
 
-**Mac (Apple Silicon)**
-
-1. Zip'i aç, `Ipchat.app`'i **Uygulamalar**'a taşı.
-2. İlk açılışta "hatalı/zedelenmiş, Çöp Sepeti'ne taşı" uyarısı çıkarsa uygulama bozuk değildir — macOS internetten inen imzasız uygulamalara karantina koyar. Terminal'de şu tek satır bunu kaldırır:
-
-   ```bash
-   xattr -cr /Applications/Ipchat.app
-   ```
-
-3. İlk bağlantıda çıkan **"Ipchat yerel ağdaki cihazları bulmak ve bağlanmak istiyor"** penceresinde **İzin ver**'e bas. İzin verilmezse bağlantı sessizce başarısız olur (Sistem Ayarları → Gizlilik ve Güvenlik → Yerel Ağ'dan sonradan açılabilir).
-
-### Tarayıcıdan
-
-**0.7.0'dan beri tarayıcıdan giriş engellidir.** Sunucu yalnızca Ipchat masaüstü uygulamasının kimliğini (`IpchatDesktop/<sürüm>` ifadesi) taşıyan istekleri kabul eder; tarayıcıda sunucu adresini açınca "Ipchat yalnızca masaüstü uygulamasından açılır." sayfası çıkar. Bu **gerçek bir güvenlik kapısı değildir**: bu ifade taklit edilebilir, yalnızca yanlışlıkla tarayıcıdan girmeyi önler. Sunucu bilgisayarında geliştirici ortam değişkeni `IPCHAT_ALLOW_BROWSER=1` tarayıcıya yeniden izin verir (denenmedi).
-
-### Eski yöntem (yalnızca sunucu, Windows)
-
-`kurulum.bat` ile Node.js'i kendisi kurup sunucuyu arka planda çalıştırabilir. Durdurmak `durdur.bat`, elle başlatmak `baslat-gizli.vbs`, kaldırmak `kaldir.bat`. Masaüstü uygulaması varken bu yola gerek yoktur.
-
----
+Tarayıcıdan giriş engellidir; yalnızca masaüstü uygulaması bağlanır.
 
 ## Kullanım
 
-### Kısa kullanım kılavuzu
+- **İlk açılış:** kısa bir bilgilendirme ekranı çıkar; iki kutuyu işaretleyip **Devam et**'e basarsın.
+- **Sunucu olmak:** ağda sunucu yoksa çıkan ekranda **"Bu bilgisayar sunucu olsun"**a tıkla. Sunucu arka planda çalışır; kapatmak için tepsi menüsünde "Sunucu modunu kapat". Ağda zaten sunucu varsa seçenek görünmez.
+- **Hesaplar:** sunucuda ilk kayıt olan yönetici olur. Diğerleri kayıt olur ve yöneticinin onayını bekler. Girişte kullanıcı adı + şifre, sonra o cihaz için 4 haneli PIN.
+- **Yönetici şifresi unutulursa** (sunucu bilgisayarında): `npm run reset-admin -- <kullanici-adi> <yeni-sifre>`
 
-Uygulamadaki **Yardım (?)** menüsünün aynısıdır.
+<details>
+<summary><b>Kısa kullanım kılavuzu</b> (uygulamadaki Yardım menüsüyle aynı)</summary>
 
 **Mesajlaşma**
 
@@ -114,226 +94,47 @@ Uygulamadaki **Yardım (?)** menüsünün aynısıdır.
 
 - Hesaplar: yeni kayıtları onaylar ya da reddeder, hesap kapatır, kullanıcıyı siler, eski dosya temizliğini yönetir.
 
-### İlk açılış
-
-Ipchat'i ilk açtığında sohbet yerine bir **bilgilendirme ekranı** çıkar ("Ipchat'i kullanmaya başlamadan önce"). Ekran kısaca şunu söyler:
-
-- Ipchat yalnızca okulun kendi yerel ağında çalışır; mesajlar ve dosyalar internete ya da bir buluta gitmez, yalnızca sunucu olarak seçilen bilgisayarda durur.
-- Veri aynı ağ içinde **şifrelenmeden (açık) taşınır**; ağa girebilen ve araya girmeyi bilen biri okuyabilir. Kimlik doğrulama basittir (kullanıcı adı, şifre, cihaza bağlı PIN).
-- Mesajlar ve hesaplar sunucu bilgisayarında durur; o bilgisayarı korumak ve yedeğini almak okulun sorumluluğundadır. Sunucu internete açılmamalıdır.
-- Bu yüzden **hassas bilgiyi** (öğrenci kişisel verileri, sağlık ve kimlik bilgileri, sınav soruları, maaş ve banka bilgileri) Ipchat'ten göndermemelisin.
-- Altta Ipchat'in kaldırıldığında ne sileceği yazar (yukarıdaki "Kaldırma ve veri" bölümüyle aynı kural).
-
-**İlerlemek için iki ayrı kutuyu işaretlemen gerekir:** "Yukarıdaki sınırları okudum, anladım" ve "Kaldırma kuralını okudum, anladım". İkisi de işaretlenmeden **Devam et** düğmesi pasif kalır. **Çık** düğmesi yalnızca uygulamayı kapatır; hiçbir şey kaydedilmez, bir sonraki açılışta ekran yine çıkar. Onay verilmeden Ipchat sunucu aramaz, hiçbir sunucuya bağlanmaz, kayıtlı sunucu modunu başlatmaz, tepsi ikonu koymaz ve yeni bir otomatik başlatma kaydı eklemez.
-
-Ekran **her kullanıcı için bir kez** çıkar. Bu sürüme ilk güncellemede de çıkar (aşağıdaki kutuya bak): 0.6.0'dan eski bir sürümden güncelleyen herkes, sunucu bilgisayarı dahil, onu bir kez görür. Sonraki güncellemelerde yeniden çıkmaz; yalnızca metnin içeriği önemli ölçüde değişirse ve sürüm numarası artırılırsa herkes yeniden onaylar. Onay ayar dosyasında tutulduğu için **her Windows kullanıcısı (profili) için ayrı** çıkar: aynı bilgisayarı iki kişi kendi hesabıyla kullanıyorsa ikisi de bir kez görür. Mac'te 0.5.0'daki kaldırma bildirimini görmüş olanlar da bu ekranı bir kez görür; eski bildirim kalktı, yerine bu ekran geldi.
-
-> **Güncelleme günü, sunucu bilgisayarı için önemli (bu sürüme ilk güncellemede):** 0.6.0'dan eski bir sürümden güncellenen **sunucu bilgisayarında** ilk açılışta bu ekran çıkar ve **onaylanana kadar sunucu başlamaz; kimse bağlanamaz.** Yapılacaklar sırayla:
->
-> 1. Sunucu bilgisayarını yeni sürüme güncelle.
-> 2. **Önce o bilgisayarda** Ipchat'i masaüstü kısayolundan aç (Ipchat artık bilgisayar açılınca kendiliğinden başlamaz). Pencerede bu bilgilendirme ekranı görünür; **sunucu ise "Devam et"e basılana kadar başlamaz.** Ekran fark edilmezse kimse bağlanamaz, o yüzden sunucu bilgisayarının başına geçip ekrana bak.
-> 3. İki kutuyu işaretleyip **"Devam et"e bas.** Sunucu ancak bundan sonra başlar.
-> 4. Sonra diğer kullanıcılara haber ver; onlar da kendi bilgisayarlarında ekranı bir kez görür.
->
-> Bu adım sonraki güncellemelerde gerekmez.
-
-### İlk bağlantıda bilgi ekranı
-
-Hiçbir sunucu hatırlanmıyorken ağda **tek bir** Ipchat sunucusu bulunursa uygulama artık hemen ve sessizce bağlanmaz; önce **"Ağda bir sunucu buldum."** ekranını gösterir: sunucunun adı ve adresi, "Bu bilgisayar bu sunucuya bağlanacak ve bir dahaki sefere kendiliğinden bağlanacak." cümlesi ve **5 saniyelik geri sayım**. İki seçenek vardır:
-
-- **Bağlan** (ya da hiçbir şeye basmadan 5 saniye beklemek): sunucuya bağlanır ve onu hatırlar.
-- **Başka bir adres yaz:** geri sayım durur, adres yazma ekranı açılır. Bu sunucu, uygulama yeniden açılana kadar bir daha önerilmez.
-
-Bu ekran **yalnızca ilk bağlantıda** çıkar; sunucu hatırlandıktan sonra uygulama doğrudan bağlanır. İki ya da daha çok sunucu varsa eskisi gibi seçim listesi çıkar.
-
-### Sunucu olmak
-
-Uygulamayı aç; ağda sunucu bulamazsa çıkan ekranda **"Bu bilgisayar sunucu olsun"**a tıkla. Onay sorulur, sonra sunucu arka planda çalışmaya başlar — pencere veya terminal açılmaz. Tepsi menüsünde adres görünür, tıklayınca kopyalanır. Ayar hatırlanır; uygulama her açıldığında sunucu da başlar.
-
-**Ağda zaten bir sunucu varsa bu seçenek görünmez**, yerinde "Ağda zaten bir sunucu var" yazar. İkinci bir sunucu kullanıcıları ikiye böler ve birbirlerini göremezler.
-
-Kapatmak: tepsi menüsünden "Sunucu modunu kapat".
-
-### Hesaplar
-
-- Sunucuda **ilk açılan hesap yöneticidir** ve doğrudan girer.
-- Sonraki herkes kayıt olur ama hesabı **"onay bekliyor"** durumunda kalır; yönetici onaylayana kadar giremez.
-- Giriş: ilk seferde kullanıcı adı + şifre, sonra o cihaz için 4 haneli PIN.
-- Giriş, kayıt, "onay bekliyor" ve PIN ekranlarında kısa **açıklama yazıları** vardır: hesabın varsa nasıl girileceği, yoksa kayıt olunacağı, hesabın yönetici onayıyla açıldığı (sunucuya ilk kayıt olan yönetici olur ve onay beklemez), onay gecikirse yöneticiye haber verilmesi, PIN unutulursa "Farklı hesapla giriş yap"la şifreyle girilmesi. İşlevler değişmedi, yalnızca yazı eklendi.
-
-Yönetici **Hesaplar** ekranından bekleyenleri onaylar/reddeder, hesap kapatır/açar, başkasını yönetici yapabilir. Geri alınamayan işlemler (reddet, kapat, yöneticiliği al) onay sorar. Her satırda hesabın durumu (Onaylı / Onay bekliyor / Reddedildi / Kapatıldı) ve ayrıca o an **Çevrimiçi/Çevrimdışı** olduğu görünür — bunlar farklı şeylerdir. Kapatılan kullanıcının açık oturumu hemen düşer.
-
-Tek yönetici şifresini kaybederse, sunucu bilgisayarında:
-
-```bash
-npm run reset-admin -- <kullanici-adi> <yeni-sifre>
-```
-
-### Mesajlaşma
-
-- Soldaki listeden bir kişiyle veya **+ Yeni** ile kurduğun grupla sohbet et. Liste kalabalıklaşınca üstteki kutudan ara.
-- Her mesajda saat, grup sohbetlerinde gönderenin adı, gün değişince "Bugün / Dün / 12 Kasım" ayracı görünür.
-- Ataç ikonuyla ya da sürükle-bırak ile dosya ve resim gönderilir (0.6.2'de görünümü yenilendi, 0.6.3'te birden çok dosya sırayla gönderilir hâle geldi, 0.6.4'te sürükle-bırak düzeltildi; ayrıntı aşağıda).
-- Soldaki listeden bir kişiye ya da gruba tıklayınca (zaten açık olana da), **Hesaplar** ekranı açıksa kapanır ve sohbet görünür (0.6.4; önceden Hesaplar açık kalıyordu). Bildirime tıklayınca da aynı şekilde sohbet açılır. **0.6.6'dan beri** (kişiye, gruba tıklayınca, zaten açık olana tıklayınca, listede Enter'a basınca ve bildirimden sohbet açılınca) imleç doğrudan **yazı kutusuna** gelir, yazmaya hemen başlayabilirsin. Bir pencere açıksa ya da dosya gönderimi sürüyorsa imleç taşınmaz. **Denenmedi** (yalnızca Linux'ta başsız tarayıcıda ölçüldü).
-- **Grup yönetimi** (0.6.6). Grup sohbetinin başlığında **Grup ayarları** düğmesi vardır (grubun herkesi görür). Açılan pencerede grubun üyeleri listelenir. **Grubu kuran kişi ve sunucu yöneticisi** grubun **adını değiştirebilir** (en çok 60 karakter) ve **yeni üye ekleyebilir** (bir seferde en çok 100 kişi; hepsi ya da hiçbiri eklenir). Diğer üyeler adı yalnızca okur, ekleme ve ad değiştirme göremez. Yetki her işlemde sunucuda denetlenir. **Sonradan eklenen üye grubun eski mesajlarını görmez;** yalnızca eklendikten sonraki mesajları görür (bu kural sunucuda uygulanır, geçmiş, okunmamış sayısı ve canlı mesajlar için geçerlidir). Üye eklenince ya da ad değişince sohbette ortalanmış, soluk, kısa bir **bilgi satırı** çıkar (örn. "Burki, Ali'yi gruba ekledi"); bu satır bildirim üretmez, okunmamış sayılmaz, rozeti ve sayfa başlığını değiştirmez, İlet düğmesi yoktur. Bağlantı koptuktan sonra yeniden bağlanınca uygulama grupları ve açık sohbetin geçmişini yeniden çeker. **Denenmedi** (aşağıdaki "Sınırlar").
-- **Konuşmada arama** (0.6.7). Sohbet başlığındaki **arama simgesine** basınca bir arama çubuğu açılır; yazdıkça açık konuşmadaki mesajlar ve dosya adları en yeniden eskiye listelenir, eşleşen kısım vurgulanır. Arama Türkçe harfleri ayırmaz ("isik" yazınca "IŞIK" ve "ışık" bulunur); birden çok sözcük yazarsan hepsi mesajda geçmelidir. Bir sonuca tıklayınca sohbet o mesaja kaydırılır ve kısaca vurgulanır; eski bir mesajsa çevresi yüklenir ve "En yeni mesajlara dön" bandı çıkar. Gruba sonradan eklenen üye, eklenmeden önceki mesajları aramayla da bulamaz; grup bilgi satırları sonuca girmez. Çok büyük konuşmalarda arama en son 20 000 mesajı tarar, aşılırsa "Daha eskilere bakılmadı" yazar. Sunucudan gelen web arayüzünün parçasıdır: önce sunucu güncellenmeli. **Denenmedi:** gerçek Electron, Windows ve Mac'te; yalnızca Linux'ta başsız tarayıcıyla ve testlerle ölçüldü.
-- **Emoji seçici** (0.6.6). Yazı kutusunda ataç düğmesinin yanında yüz simgeli bir düğme vardır. Basınca emoji paneli açılır: üstte **Türkçe arama** (örn. "kalp", "kedi", "ates"; Türkçe harfleri ve ASCII karşılıklarını aynı sayar), **Son kullanılanlar** satırı (bu bilgisayarın tarayıcısında saklanır), altı kategori sekmesi ve yaklaşık 455 emoji. Bir emojiye tıklayınca yazı kutusunda imlecin olduğu yere (ya da seçili yazının üstüne) eklenir. Fareyle açınca imleç yazı kutusunda kalır, klavyeyle açınca arama kutusuna gider. Dosya gönderimi sürerken düğme pasiftir. **Sınırlar:** bayraklar ve ten rengi seçenekleri yok; emojinin görünüşü işletim sisteminin yazı tipine bağlıdır (Windows 10 ve 11 farklı çizer; Windows'ta nasıl göründüğü **denenmedi**), eski sistemlerde bazı birleşik emojiler (örn. öğretmen) iki ayrı simge görünebilir; panel açıkken seçilen son kullanılan yalnızca paneli bir sonraki açışta görünür; yaklaşık 70 emojinin arama sözcüğü yoktur ve bazı aramalarda sıralama beklenenden farklı olabilir. Windows'un kendi emoji paneli (Win+.) de her zamanki gibi çalışır, yazı kutusuna emoji yazar (denenmedi). 
-
-**Dosya gönderme.**
-
-- Dosya seçilince sohbetin altında bir **yükleme kartı** çıkar: dosyanın türüne göre ikon, adı, **gerçek boyutu**, **gerçek ilerleme çubuğu** (yüzde, sunucuya gerçekten giden bayt oranıdır; süs değildir) ve **İptal** düğmesi. İptal edersen kart sessizce kalkar, mesaj gitmez. Yükleme bitince dosya mesaj olarak görünür. Kart, gönderim sürerken başka bir sohbete geçsen de görünür; başka sohbetteyken kartın üstünde **"Alıcı: <ad>"** satırı çıkar ve İptal orada da çalışır.
-- Gönderilmiş her dosya mesajı bir **dosya kartıdır**: tür ikonu (resim, PDF, Word, Excel, PowerPoint, metin, sıkıştırılmış, ses, video ya da "diğer"), ad ve boyut. **Kartın tamamı indirme bağlantısıdır.** Resimler eskisi gibi resim olarak görünür, altında ad ve boyutu yazar. Dosya, gönderenin verdiği **özgün adıyla** indirilir (Türkçe karakterli adlar için kullanıcı Windows'ta 2 Aralık'ta "hiç sorun olmadı" dedi; Mac'te **denenmedi**, bkz. "Sınırlar").
-- **Program dosyaları** (`.exe`, `.msi`, `.bat`, `.cmd`, `.scr`, `.ps1`, `.vbs`, `.js`, `.jar`, `.lnk`, `.reg` gibi; `rapor.pdf.exe` gibi çift uzantıda sonuncusu sayılır) farklı, amber renkli bir ikonla ve **"Program dosyası: tanıdığın biri göndermediyse açma."** notuyla görünür. Hiçbir şey engellenmez, yalnızca uyarılır.
-- **Birden çok dosya sırayla gönderilir** (0.6.3). Dosya seçicide birden çok dosya seçebilir ya da birkaçını birden bırakabilirsin; dosyalar seçildikleri sırayla, biri bitince diğeri gönderilir. Birden çok dosya seçildiğinde yükleme kartında adın yanında bir **"!"** işareti belirir; üzerine gelince (ya da dokununca/odaklanınca) "Birden fazla dosya seçtin; dosyalar sırayla gönderilir. İptal yalnızca gönderilen dosyayı durdurur." yazar. Kartın başında sıra etiketi (`1/3`, `2/3` gibi) görünür. **İptal**, yalnızca o an gönderilen dosyayı durdurur (sessizce); sıradaki dosyalar gönderilmeye devam eder. 25 MB'ı aşan dosya sıraya girmez, adıyla hata satırı çıkar; diğerleri gönderilir. Bir dosyanın yüklemesi sıradan bir nedenle (örneğin sunucu hatası) başarısız olursa o dosya için hata yazılır ve sıra devam eder. **Bağlantı koparsa** sıra durur ve "N dosya gönderilmedi (bağlantı koptu)." yazılır; sohbet ekranından çıkılırsa ya da başka biri giriş yaparsa başlamamış dosyalar gönderilmez ("N dosya gönderilmedi (sohbetten çıkıldı)."). Bir dosya (ya da sıra) hâlâ yüklenirken yenisi seçilirse o gitmez ve "Önceki dosya hâlâ gönderiliyor; bitince tekrar dene." yazılır. **0.6.3'ün hiçbir parçası gerçek bilgisayarda denenmedi** (bkz. "Sınırlar").
-- **Resim görüntüleyici** (0.6.3). Sohbetteki bir resme tıklayınca (ya da klavyeyle Enter/Boşluk) resim uygulamanın içinde büyük görünür. **Esc**, **Kapat** düğmesi ya da resmin dışına tıklamak kapatır; **İndir** bağlantısı resmi özgün adıyla indirir. Küçük resim, yalnızca sunucunun kendi yükleme adresinden gelen ve program dosyası olmayan resimler için tıklanabilir. Türkçe karakterli adın indirilince doğru çıkması gerçek bilgisayarda **denenmedi**.
-- **Sürükle-bırak** (0.6.4). Bir sohbet açıkken dosyayı pencerenin **herhangi bir yerine** (mesaj listesi, kenar çubuğu, başlık, yazı alanı) sürükleyip bırakabilirsin; sürüklerken ortada okunaklı bir "Dosyayı buraya bırak" paneli görünür. Birden çok dosya bırakırsan sırayla gönderilir (yukarıya bak). Dosya bırakmak sayfayı hiçbir zaman başka bir adrese götürmez. **Sohbet açık değilken ya da Hesaplar ekranı açıkken** bırakırsan dosya gönderilmez ve "Dosya göndermek için önce bir sohbet aç." bilgi satırı çıkar (bu cümle yeni, kullanıcı onayı bekliyor). **0.6.4'ün hiçbir parçası gerçek bilgisayarda denenmedi**; özellikle Windows'ta sürüklerken görünen kırmızı "yasak" işaretinin kalkıp kalkmadığı bilinmiyor (bkz. "Sınırlar").
-- **İlet** (0.6.5). Gönderilmiş ya da alınmış her **dosya mesajının** (kart ya da resim) yanında küçük bir **İlet** düğmesi vardır. Basınca bir pencere açılır: kişiler ve gruplar listelenir (kendin hariç; şu anki sohbet de var, yani aynı sohbete yeniden gönderebilirsin), üstte bir arama kutusu bulunur. Bir satıra tıklayınca **aynı dosya hemen o kişiye ya da gruba gönderilir** (onay sorulmaz, dosya yeniden yüklenmez, mesaj metni boştur) ve "İletildi: <dosya adı> → <alıcı>" yazar; hata olursa hata satırı çıkar, sessiz kalmaz. **Sınır:** düğme yalnızca sunucunun *şimdiki* yükleme adresi biçimindeki dosyalarda çıkar; eski sürümlerden kalma, alışılmadık uzantılı (Türkçe harf, `-` ya da `_` içeren ya da 10 karakterden uzun uzantı) eski dosyalarda **İlet düğmesi yoktur**, çünkü sunucu o adresleri kabul etmez. Metin mesajı iletme yoktur; **Yanıtla/alıntıla 0.7.0'da geldi** (aşağıya bak). **0.6.5'in hiçbir parçası gerçek bilgisayarda denenmedi** (bkz. "Sınırlar").
-- **En çok 25 MB.** Daha büyük dosya hiç yüklenmeden "Dosya çok büyük (en çok 25 MB)" uyarısı verir.
-- Boyutu, dosya sunucuya ulaşınca sunucu diskten ölçer; gönderenin söylediğine güvenilmez. **0.6.2'den önce gönderilmiş dosyalarda boyut kayıtlı değildir**, o kartlarda boyut yazmaz (ikon ve ad görünür).
-
-### Okunmamış mesajlar ve bildirimler
-
-- Okunmamış mesajı olan kişinin satırında **kırmızı nokta** ve kalın ad belirir. Sayı sunucuda tutulur, yani **uygulama kapalıyken gelen mesajlar da** açılışta görünür.
-- Mesaj geldiğinde, o sohbet açık ve pencere önde değilse işletim sistemi bildirimi gelir: başlıkta **gönderenin adı**, gövdede sadece "Yeni mesaj". **Mesaj içeriği bildirimde gösterilmez** (başkası ekrana bakabilir). Bildirime tıklayınca pencere öne gelir ve o sohbet açılır.
-- Pencere başlığı toplam okunmamışı gösterir: `(3) Ipchat`. Tepsi ikonu ve Mac'te Dock rozeti bekleyen hesap + okunmamış mesaj toplamını gösterir.
-- Sohbeti açınca, ya da pencereye geri dönünce nokta kaybolur.
-
-### Genel
-
-Pencere sabit boyutludur (800x620). Kapatınca tepsiye iner; tamamen çıkmak için tepsi menüsünden "Çık". Aynı anda tek örnek çalışır. **0.6.7'den beri uygulama bilgisayar açılınca kendiliğinden başlamaz;** masaüstündeki kısayoldan elle açılır (tepsi menüsündeki "Bilgisayar açılınca kendiliğinden başlat" kutusu işaretsiz gelir, istersen işaretlersin). Eski sürümlerin bıraktığı otomatik başlatma kaydı, 0.6.7'nin ilk açılışında bir kez silinir. **Sunucu bilgisayarında bunun sonucu:** bilgisayar yeniden başlayınca Ipchat'i biri elle açana kadar sunucu çalışmaz ve kimse bağlanamaz. Kişi listesi ve bekleyen hesaplar 3 saniyede bir yenilenir.
-
-**Çevrimiçi / çevrimdışı göstergesi (0.6.6).** Kişi listesinde çevrimiçi kişi **dolu nokta**, çevrimdışı kişi **içi boş halka** ile gösterilir (yalnızca renk değil, **şekil** de farklıdır; 12 piksel; fareyle üstüne gelince ve ekran okuyucuda "Çevrimiçi" / "Çevrimdışı" yazar). Neden: açık temada çevrimdışı nokta neredeyse görünmüyordu (kontrast 1,93:1; yeni halka koyu ve açık temada 5,54:1 ve 4,70:1). **Sunucudan gelen web arayüzünün parçasıdır:** önce sunucu bilgisayarı güncellenmeli. **Denenmedi** (gerçek bilgisayarda görülmedi; yalnızca Linux'ta başsız tarayıcıyla ölçüldü).
-
-**Cam temalar ve tema menüsü (0.6.7).** Koyu ve Açık'ın yanına dört **cam** tema geldi: **Okyanus camı** ve **Gece camı** (koyu), **Buz camı** ve **Lavanta camı** (açık). Kenar çubuğu, sohbet başlığı, yazı alanı, pencereler, emoji paneli ve tema menüsü yarı saydam ve hafif bulanıktır; mesaj listesi bulanık değildir. Bilgisayarda "saydamlığı azalt" ayarı açıksa ya da tarayıcı bulanıklığı desteklemiyorsa yüzeyler düz ve opak olur. Menü artık **Düz** (Koyu, Açık), **Cam** (dört tema) ve **Otomatik** diye gruplanmıştır; Otomatik yalnızca Koyu ile Açık arasında seçer, cam tema seçmez. Hiç seçim yapmayan kullanıcı değişiklik görmez. **Sunucudan gelen web arayüzünün parçasıdır: önce sunucu bilgisayarı güncellenmeli;** 0.6.6 masaüstü istemcisi yeni sunucuya bağlanırsa cam tema seçimini tanımaz ve her açılışta Koyu'ya döner. **Denenmedi:** gerçek bilgisayarda görünüm, zayıf okul bilgisayarlarında kaydırma akıcılığı, Windows başlık çubuğu/tepsi rengi, "saydamlığı azalt" ayarı; yalnızca Linux'ta başsız tarayıcıyla ölçüldü.
-
-**Tema (0.6.5).** Üç seçenek var: **Koyu** (varsayılan; 0.6.1'den beri aynı lacivert görünüm), **Açık** ve **Otomatik** (bilgisayarın açık/koyu ayarını izler, ayar değişince anında uyar). Menü, soldaki kenar çubuğunun üst kısmında **Hesaplar** ile **Çıkış** arasındaki küçük, yarısı dolu daire simgesidir (üzerine gelince "Tema" yazar; yazı yerine simge seçildi, çünkü yönetici kullanıcı adını sıkıştırıyordu). Seçim **bilgisayar başına** saklanır (tarayıcıda `localStorage`; masaüstü uygulamasında ayrıca `config.json`, uygulamada o geçerlidir). Bağlantı ve ilk açılış ekranları ile pencere açılırken görünen ilk renk de seçilen temaya uyar. Hiç seçim yapmayan kullanıcı değişiklik görmez (Koyu kalır). **Sohbet ekranlarının teması sunucudan gelir; bu yüzden önce sunucu bilgisayarını güncelle.** **Sınır:** eski bir masaüstü istemcisi yeni sunucuya bağlanırsa **Otomatik** her zaman koyu çıkar (Açık yine çalışır). Açık temayı seçen masaüstü kullanıcısı, bağlandığı sunucu adresi ilk kez değiştiğinde bir kez açık→koyu→açık yanıp sönme görebilir. **Denenmedi:** 0.6.5 hiçbir gerçek bilgisayarda kurulmadı; Windows'ta pencerenin en üstündeki şeridin (başlık çubuğu), tepsi menüsünün ve yerel pencerelerin seçilen temaya uyup uymadığı, gerçek Electron'da ayarın yazılması ve ilk açılış rengi ile Mac bilinmiyor. Yalnızca Linux'ta başsız tarayıcıyla ölçüldü.
-
-### Sunucu kimliği
-
-Ipchat'in sunucusu ilk açıldığında kendine bir **kimlik** (bir anahtar çifti) üretir ve `server-data` klasöründe saklar. Masaüstü uygulaması bağlandığı sunucuyu bu kimlikle **tanır ve hatırlar**. Sohbet sayfasını açmadan önce sunucuya bir "kimlik sorusu" sorar ve yanıtın, o kimliğin gizli anahtarıyla imzalandığını denetler. Böylece kendini sunucu diye **tanıtan** ama gizli anahtarı bilmeyen bir bilgisayar (örneğin ağda yeni kurulmuş ikinci bir Ipchat sunucusu) yakalanır ve uyarı ekranı çıkar. Kimlik adrese (IP) bağlı değildir, yani sunucunun adresi değişse bile aynı sunucu olarak tanınır. **Bu denetim her kötü niyeti durdurmaz;** neyi durdurmadığı aşağıdaki kutuda ve "Sınırlar"da yazılı.
-
-- **İlk bağlantıda soru sorulmaz.** Daha önce hiçbir sunucu hatırlanmadıysa uygulama bağlandığı sunucunun kimliğini sessizce kaydeder. Hatırlanan bir **kimlik** yokken ağda **tam bir** sunucu bulunursa seçim listesi de gösterilmez: uygulama (0.6.2'den beri önce 5 saniyelik "Ağda bir sunucu buldum." bilgi ekranını gösterip, bkz. "İlk bağlantıda bilgi ekranı") ona kendiliğinden bağlanır ve hatırlar. Liste yalnızca **iki ya da daha çok** sunucu bulunursa çıkar ve hangisine bağlanacağını sen seçersin. Tek istisna tepsideki **"Başka bir sunucuya bağlan…"**: orada ağda tek sunucu olsa bile tek girişli liste gösterilir (az önce ayrıldığın sunucuya kendiliğinden geri bağlanılmasın diye).
-- Sunucu modunu açan bilgisayar kendi sunucusunun kimliğini kendi klasöründen okuyup denetler ve soru sormadan hatırlar.
-- Bir kez hatırlanan kimlik, sonraki bağlanışlarda her seferinde denetlenir. Eşleşiyorsa hiçbir şey görmezsin.
-
-**"Bu sunucu daha önce bağlandığın sunucu değil" ekranı.** Bağlandığın sunucunun kimliği hatırlananla **farklıysa** (ve ağda hatırlanan kimliği taşıyan başka bir sunucu bulunamadıysa) uygulama bağlanmadan önce bu ekranı gösterir, sunucunun adını, adresini ve kısa bir kimlik kodunu (`A1B2-C3D4-E5F6` gibi) yazar. İki düğme vardır:
-
-- **Vazgeç** (önerilen, varsayılan): bağlanmaz, adres/sunucu seçme ekranına döner. Bu ekranı beklemiyorsan bunu seç; ağdaki başka bir bilgisayar sunucu gibi davranıyor olabilir.
-- **Bağlan ve yeni sunucuyu hatırla:** yalnızca sunucu bilgisayarının **değiştirildiğini** ya da Ipchat'in **yeniden kurulup verilerin silindiğini** biliyorsan seç. Eski kimlik silinir, yenisi hatırlanır; ekran bir daha çıkmaz.
-
-Eski sürümde (0.6.0'dan önce) çalışan bir sunucu kimlik veremez. Daha önce kimlik hatırlanmadıysa ona bağlanmaya devam edilir; kimliği hatırlanmış bir istemci kimliksiz bir sunucuya gelirse aynı ekran ("Bu sunucu kimlik bilgisi vermiyor (eski sürüm olabilir)") çıkar. Bu yüzden kimlik açısından güncelleme sırası önemli değildir (hiçbir sırada uyarı beklenmez); ekran yalnızca sunucu eski sürüme geri alınırsa çıkar. (Bu, yukarıdaki "İlk açılış" onayından ayrı bir konudur: o, bu sürüme ilk güncellemede her kullanıcıda, sunucu bilgisayarında da bir kez gerekir.)
-
-**Yalnızca bir kimlik hatırlanır.** İki ağ arasında taşınan bir dizüstü (okul ile ev) ya da bir sunucudan öbürüne geçen bilgisayar her geçişte bu ekranı görür; bu beklenen davranıştır. Aynı şekilde tepsi menüsündeki **"Başka bir sunucuya bağlan…"** (eski adıyla "Sunucuyu değiştir") ve **sunucu modunu kapatmak hatırlanan kimliği de siler** (hatırlanan adresle birlikte), yani bundan sonra bağlandığın ilk sunucu soru sorulmadan hatırlanır ("Başka bir sunucuya bağlan…" ağda tek sunucu olsa da seçim listesini gösterir).
-
-> **Ne yapar, ne yapmaz:** kimlik denetimi, kimlik sorusunu yanıtlayanın sunucunun gizli anahtarını bildiğini kanıtlar. Ama ağdaki bir bilgisayar bu soruyu **gerçek sunucuya iletip** yanıtı aynen geri verirse denetimden geçer ve ardından kullanıcıya **kendi giriş sayfasını** gösterip şifreyi toplayabilir. Bunun için cihazların arasına girmesi gerekmez; sunucu aramasına yanıt vermesi yeter. Özellikle hatırlanan adres yanıt vermediğinde (sunucunun adresi değişti ya da sunucu yeniden başlıyor) uygulama, ağda bu kimliği doğrulayan **ilk adaya** sorusuz bağlanır; hangi adayın önce geldiğini yanıtların sırası belirler. **0.7.0'dan beri** bu aktarma açığı kanal bağlamayla kapatıldı: kimlik imzası, bağlantının gerçekte sunduğu TLS sertifikasının parmak izini de kapsar, aktarıcı başka sertifika sunacağı için yakalanır; trafik de şifrelenir. İlk bağlanışta (hiçbir şey hatırlanmıyorken) kimlik yine sorusuz sabitlenir. Gerçek ağda denenmedi (bkz. Sınırlar).
-
----
+</details>
 
 ## Kaldırma ve veri
 
-Kaldırırken **ne silineceği sorulmaz**. Ne silineceği şudur:
-
-- **Çalışanların (istemci) bilgisayarında her şey silinir:** program, ayarlar, otomatik başlatma, kayıt defteri girdileri, güvenlik duvarı kuralları ve `ipchat-desktop` veri klasörünün tamamı. Bu işlem geri alınamaz. (İstisnalar aşağıda: Windows'taki "Bilinen sınır" ve Mac'te uygulamayı yalnızca Çöp Kutusu'na atmak.)
-- **Sunucu olan bilgisayarda da aynı şeyler silinir, yalnızca hesaplar ve mesaj geçmişi silinmez.** Bunlar `server-data` klasöründe durur. İstersen bu klasörü elle silebilirsin. Windows'ta kaldırma bittiğinde Ipchat bu klasörün nerede olduğunu sana söyler (sessiz kaldırmada mesaj çıkmaz); Mac'te yol, onay penceresinde kaldırmadan önce görünür ve sonrasında bir şey çıkmaz. Windows'ta çok nadir olarak klasör geri konamazsa hesaplar ve mesajlar `%APPDATA%\ipchat-server-data-tmp` klasöründe kalır. Ipchat'i bir sonraki açışında bunu sana bir pencereyle söyler ve o klasörü **kendiliğinden silmez**. Geri almak için: Ipchat'i kapat; `%APPDATA%\ipchat-desktop` klasöründe yeni, boş bir `server-data` oluşmuşsa onu sil; sonra `ipchat-server-data-tmp` klasörünü `%APPDATA%\ipchat-desktop` içine taşı ve adını `server-data` yap. (Dosya Gezgini adres çubuğuna `%APPDATA%` yazarak o klasöre gidebilirsin.)
-- **Takvimdeki hatırlatıcılar da silinir** (`reminders.json`, bu bilgisayara özeldir). Saklamak istersen kaldırmadan önce takvimde sağ tık → "CSV'ye aktar…" ile dışa aktar.
-- **Güncelleme sırasında hiçbir şeye dokunulmaz.** Yeni sürümü üstüne kurmak ayarları ve mesajları silmez. (Bu, silme konusudur; 0.6.0'a ilk güncellemede çıkan bir kerelik ilk açılış ekranı için "İlk açılış" bölümüne bak.)
-
-`server-data` klasörü: Windows `%APPDATA%\ipchat-desktop\server-data`, Mac `~/Library/Application Support/ipchat-desktop/server-data`.
-
-### Yedek almak
-
-Hesapları ve mesaj geçmişini yedeklemek için **`server-data` klasörünün tamamını** kopyala (USB'ye, başka bir klasöre). Geri almak için aynı klasörü yerine koy.
-
-**Sunucuyu yeni bir bilgisayara taşırken** `server-data` klasörünün tamamını taşı: **sunucunun kimliği de onunla gelir** ve kullanıcılar hiçbir uyarı görmez. Klasör taşınmazsa yeni sunucu yeni bir kimlik üretir ve **her kullanıcı "Bu sunucu daha önce bağlandığın sunucu değil" ekranını bir kez görür** (bkz. "Sunucu kimliği"). Aynısı `server-data` silinirse de olur.
-
-> **Eski yedeği geri koyarken dikkat:** 0.6.0'dan **önce** alınmış bir yedekte kimlik dosyaları (`identity.key`, `identity.pub`) yoktur. Böyle bir yedeği `server-data` yerine koyarsan sunucu açılışta **yeni bir kimlik** üretir ve **her kullanıcı "Bu sunucu daha önce bağlandığın sunucu değil" ekranını bir kez görür.** Kullanıcılara önceden haber ver.
->
-> **Yarım geri yükleme:** `identity.pub` dosyası geri konup `identity.key` konmazsa (ya da `identity.key` bozuksa) sunucu **başlamaz**; yeni kimlik üretmez, hiçbir dosyayı silmez. Ipchat bunu "Sunucu başlatılamadı: sunucunun kimlik dosyası bozuk ya da eksik." penceresiyle söyler ve ne yapılacağını adım adım yazar: `server-data`'yı silme; tam yedekten iki kimlik dosyasını birlikte geri koy; yedek yoksa ikisini klasörden başka bir yere taşı (o zaman yukarıdaki gibi herkes bir kez değişim ekranını görür).
-
-> **Yedeği koru:** kimliğin gizli anahtarı `server-data` içindeki **`identity.key`** dosyasındadır, yani yedeğin içinde de bulunur. Yedeği eline geçiren biri sunucuyu taklit edebilir; yedek diski/USB'yi güvende tut.
-
-> **Dikkat:** içindeki `ipchat.db` dosyası tek başına kopyalanmaz. Uygulama açıkken bu dosya boş (4 KB) görünebilir; son kayıtlar yanındaki `ipchat.db-wal` dosyasında durur. Yalnızca `ipchat.db`'yi kopyalarsan yedek eksik olur. **Klasörün tamamını kopyala**, en güvenlisi de uygulama kapalıyken kopyalamaktır.
-
-- **Windows:** Ayarlar → Uygulamalar → Ipchat → Kaldır. Kural kurulumun sonunda bir kez, kaldırma bittiğinde bir kez daha yazılır. Sessiz kaldırma da aynı şeyleri siler, yalnızca ekrana mesaj çıkarmaz.
-  **Bilinen sınır:** standart bir kullanıcı kaldırmayı başka bir yönetici hesabının parolasıyla yükseltirse kaldırıcı o hesabın profiline bakar; kendi verisi kalabilir. O zaman `%APPDATA%\ipchat-desktop` klasörünü elle sil.
-  Aynı şey **birkaç kişinin kullandığı bilgisayarda** da olur: kaldırıcı yalnızca kaldırmayı yapan hesabın verisini ve otomatik başlatma kaydını temizler; diğer kullanıcıların her birinde kendi `%APPDATA%\ipchat-desktop` klasörü ve otomatik başlatma kaydı kalır. Onları o kullanıcılar kendi hesaplarından elle silmelidir.
-- **Mac:** Mac'te kurulum adımı yoktur, o yüzden bu kural uygulama **ilk açıldığında**, yukarıdaki "İlk açılış" ekranında yazılır. Kaldırmak için tepsi menüsünden **"Ipchat'i tamamen kaldır…"** seçilir. Çıkan onay penceresi aynı kuralı tekrar anlatır; seçili düğme **Vazgeç**'tir. Uygulamayı yalnızca Çöp Kutusu'na atarsan sunucu süreci ve veri geride kalır.
-
----
+- **İstemci bilgisayarda** her şey silinir (program, ayarlar, veri klasörü, takvim hatırlatıcıları). Kaldırma soru sormaz ve geri alınamaz.
+- **Sunucu bilgisayarında** hesaplar ve mesajlar (`server-data` klasörü) korunur; gerisi silinir.
+- Güncelleme hiçbir şeye dokunmaz.
+- `server-data`: Windows `%APPDATA%\ipchat-desktop\server-data`, Mac `~/Library/Application Support/ipchat-desktop/server-data`.
+- **Yedek:** uygulama kapalıyken `server-data` klasörünün **tamamını** kopyala (yalnızca `ipchat.db` yetmez). Yedek sunucu kimlik anahtarını da içerir, güvende tut.
+- Windows: Ayarlar → Uygulamalar → Ipchat → Kaldır. Mac: tepsi menüsünden "Ipchat'i tamamen kaldır…".
 
 ## Sorun giderme
 
-**Cihazlar birbirini görmüyor.** Çoğu zaman ağ sorunudur, uygulama değil. Mesh/tekrarlayıcılı modemlerde "istemci yalıtımı" açık olabilir ya da cihazlar farklı düğümlere bağlıdır. Hızlı test: iki cihazı bir telefonun hotspot'una bağlayıp dene — orada çalışıyorsa sorun ağdadır.
-
-**Kurum bilgisayarları (GPO).** Güvenlik duvarı grup ilkesiyle yönetiliyorsa yerel kurallar uygulanmaz ve başkaları sunucuya bağlanamayabilir. Uygulama bunu fark edip uyarır. Böyle bilgisayarlar **istemci** olarak sorunsuz çalışır; sunucuyu güvenlik duvarını yönetebildiğin bir bilgisayara kur.
-
-**Mac'te "hatalı/zedelenmiş" uyarısı.** Karantinadır, yukarıdaki `xattr -cr` komutu çözer. Uygulama ücretli Apple sertifikasıyla imzalı olmadığı için her yeni sürümde tekrar gerekir.
-
-**Sunucu adresini bulma.** Windows `ipconfig` → "IPv4 Address"; Mac `ipconfig getifaddr en0`.
-
----
+- **Cihazlar birbirini görmüyor:** çoğu zaman ağ sorunudur (modemde "istemci yalıtımı", farklı mesh düğümleri). İki cihazı bir telefon hotspot'una bağlayıp dene.
+- **Kurum bilgisayarlarında** grup ilkesi güvenlik duvarı kurallarını engelleyebilir; bu bilgisayarlar istemci olarak çalışır, sunucuyu güvenlik duvarını yönetebildiğin bir bilgisayarda aç.
+- **Sunucu adresi:** Windows `ipconfig`, Mac `ipconfig getifaddr en0`.
 
 ## Geliştirme
 
-Node.js **22.5+** gerekir (`node:sqlite` için).
+Node.js **22.5+** gerekir.
 
 ```bash
-npm install                 # tüm workspace'ler
-npm run dev                 # sunucu (3000) + web arayüzü (5173)
-npm run build               # web arayüzünü derler (web/dist)
-npm start                   # tek port: 3000 hem API/socket hem arayüz
-npm start -w desktop        # masaüstü uygulaması (önce sunucu gerekir)
+npm install             # tüm workspace'ler
+npm run dev             # sunucu (3000) + web arayüzü (5173)
+npm run build           # web arayüzünü derler
+npm start -w desktop    # masaüstü uygulaması (önce sunucu gerekir)
+npm test -w server      # ayrıca -w web, -w desktop
 ```
 
-Testler (`node:test`, ek kütüphane yok):
-
-```bash
-npm test -w server
-npm test -w web
-npm test -w desktop
-```
-
-### Yapı
-
-| Klasör | İçerik |
-|---|---|
-| `server/` | Express + Socket.IO + `node:sqlite`. Hesaplar, mesajlar, gruplar, okunmamış takibi, yönetici uçları, UDP keşif yanıtı (41234). |
-| `web/` | React + Vite + zustand arayüzü. Sunucudan servis edilir; masaüstü uygulaması da aynı arayüzü gösterir. |
-| `desktop/` | Electron kabuğu. İstemci + sunucu modu, tepsi ikonu, bildirim köprüsü, sunucu keşfi. |
-| `docs/superpowers/` | Tasarım belgeleri (`specs/`) ve uygulama planları (`plans/`). |
-
-### Yayın
-
-Derleme ve dosyalar GitHub Actions ile üretilir, bilgisayara bağlı değildir:
-
-1. `desktop/package.json` içindeki `version` alanını artır.
-2. GitHub'da **Releases → Draft a new release**, etiket olarak `test-0.9.13` gibi bir ad yaz ve yayınla.
-3. İş akışı derler, `.exe` ve Mac zip'ini o Release'e ekler (~3 dakika).
-
----
+`server/` (Express, Socket.IO, `node:sqlite`), `web/` (React, Vite), `desktop/` (Electron), `docs/superpowers/` (tasarım belgeleri). Yayın: `desktop/package.json`'da sürümü artır, GitHub'da **Releases → Draft a new release** ile `test-0.9.13` gibi bir etiket yayınla; Actions `.exe` ve Mac zip'ini derleyip ekler.
 
 ## Sınırlar
 
-- Yalnızca yerel ağ; sunucu internete açılmamalı. 0.7.0'dan beri trafik **TLS ile şifrelenir** (sunucu kendinden imzalı sertifika üretir; masaüstü bu sertifikayı kimlik imzasına bağlayıp **parmak iziyle sabitler**, yani araya giren aktarıcı yakalanır). Sertifika dosyaları (`tls.key`, `tls.crt`) `server-data` içindedir; `tls.key` gizlidir ve yedeğe girer (`identity.key` gibi saklanmalı); Windows'ta `0600` izni etkisizdir. **Bu özellik gerçek bilgisayarda denenmedi.**
-- Sunucu kimliği, kimlik sorusunu yanıtlayanın sunucunun gizli anahtarını bildiğini kanıtlar; yalnızca kendini sunucu diye **tanıtan** bir bilgisayarı (örneğin yeni kurulmuş ikinci bir sunucuyu) yakalar. **Soruyu gerçek sunucuya iletip kendi sayfasını gösteren bir bilgisayarı durdurmaz** (bkz. "Sunucu kimliği"), **trafiği şifrelemez** ve ağı dinleyen birini durdurmaz. Bunlar sonraki işin konusudur: **kanal bağlama** (sunucunun hangi adresten sorulduğunu da imzalaması) ve **şifreleme**. Dosya paylaşımı ondan önce açılmayacak.
-- İlk bağlantıda (hiçbir sunucu hatırlanmıyorken) kimlik sorusuz kaydedilir; o anda bağlanılan sunucu sahteyse onun kimliği hatırlanır. Hatırlanan kimlik yokken ağda tek sunucu bulunursa liste de gösterilmez ve (5 saniyelik bilgi ekranından sonra, kullanıcı "Başka bir adres yaz"a basmadıysa) ona otomatik bağlanılır; yani o sırada ağda yalnızca kötü niyetli bir bilgisayar yanıt veriyorsa ona bağlanılır.
-- Tek sunucuya otomatik bağlanma yalnızca açılışta değil, uygulamanın **10 saniyede bir yaptığı arka plan yeniden denemesinde** de çalışır: elle bağlanma sayfasında bekleyen biri, ağda tek bir sunucu belirdiğinde kendiliğinden o sunucunun bilgi ekranına (5 saniye sonra bağlanır) geçirilir; iki sunuculu bir listeye bakan biri de, ikisinden biri çevrimdışı olursa kalan sunucunun bilgi ekranına geçirilir. (Bilgi ekranının bu arka plan yollarında davranışı Electron'da **denenmedi**; kod okunarak izlendi.)
-- **Kesinti sırasında yanlış sunucuya sabitlenmiş istemciyi düzeltmek:** sunucu kapalıyken bir istemci ağda yanıt veren tek bilgisayara, o kötü niyetli olsa bile, otomatik bağlanıp onun kimliğini hatırlayabilir. Gerçek sunucu geri gelince o kullanıcı, **gerçek sunucu için** "Bu sunucu daha önce bağlandığın sunucu değil" ekranını görür. Ne yapılır: (1) Ekranda gösterilen adresin, gerçek sunucuyu çalıştıran bilgisayarın adresi olup olmadığını sunucu bilgisayarındaki kişiden ya da yöneticiden öğren. (2) Emin değilsen **"Vazgeç"**e bas ve yöneticiye sor. (3) Yalnızca bunun kendi sunucun olduğundan eminsen **"Bağlan ve yeni sunucuyu hatırla"**ya bas; uygulama hatırladığı kimliği yenisiyle değiştirir. Daha önce şifreni sahte olabilecek bir sayfaya yazdığından şüphen varsa, şifreni değiştirmenin yolunu yöneticiye sor.
-- Kimlik denetimi, uygulamanın **kendi başlattığı yüklemeleri** kapsar (açılış, sunucu seçimi, arka plandaki yeniden deneme, yükleme hatasından sonra yeniden bağlanma). Pencere içinde sayfayı yenilemek ya da bağlantı kopup kendiliğinden yeniden kurulması yeniden denetlenmez (bilinen sınır).
-- **Otomatik güncelleme yok.** Yeni sürümler elle kurulur (bilerek böyle bırakıldı). Bu sürüme (0.6.0) ilk güncellemede sunucu bilgisayarında önce "Devam et"e basılması gerekir, yoksa sunucu başlamaz; sonraki güncellemelerde gerekmez (bkz. "İlk açılış").
-- **Yüklenen dosyalar sunucuda hiçbir zaman silinmez.** Her dosya (25 MB'a kadar) sunucu bilgisayarındaki `server-data/uploads` klasöründe sonsuza kadar kalır; iptal edilmiş ya da mesajı hiç gitmemiş dosyalar da dahil. Aylar içinde sunucu bilgisayarının diski dolabilir. Temizlik ve klasör boyutunun gösterilmesi ileriki bir iştir; klasör elle temizlenirse mesajlardaki o dosyaların bağlantıları kırılır. (Yedek alırken `server-data` içindeki bu klasör de gelir, yedek büyüyebilir.)
-- **Dosya kartları ve giriş açıklamaları sunucudan gelir.** Sohbet ve giriş ekranları sunucunun kendi `web/dist` klasöründen açılır; 0.6.2'nin dosya görünümünü ve giriş yazılarını görmek için **önce sunucu bilgisayarını güncelle**. Güncellenmemiş bir sunucuya bağlanan 0.6.2 istemcisi eski dosya bağlantısını ve eski giriş ekranını görür. İlk bağlantı bilgi ekranı ise istemcinin içindedir.
-- Dosya kartı yalnızca sunucunun kendi yükleme adres biçimi için (`/uploads/<32 küçük hex harf>` ve en çok 10 harf/rakamlı uzantı) bağlantı olur. Başka biçimde bir adresle gelen dosya mesajı **bağlantısız, düz metin ad** olarak gösterilir (sunucu da böyle bir adresi saklamaz). Eski yüklemelerden alfasayısal olmayan uzantılı olanlar (ör. `.dösya`) web arayüzünde kart olur ama boyutları yazmaz.
-- Yükleme sırasında ağ gerçekten koparsa hata, bağlantının zaman aşımına kadar gecikebilir (yüklemeye ayrı bir zaman aşımı konmadı); o durumda **İptal**'e basılabilir (0.6.3'ten beri kart başka bir sohbette de görünür; yalnızca yükleme sürerken Hesaplar gibi başka bir ekrana geçip döndüysen kart görünmeyebilir ve yazı alanı, yükleme bitene kadar kilitli kalır). Gerçek bir Wi-Fi kopmasında hata çoğunlukla yükleme isteğinin hatası olarak görünür; o zaman sıra durmaz, her dosya için ayrı hata yazılır ve sıra devam eder ("bağlantı koptu" durması yalnızca mesajın onayı alınamadığında olur). Bağlantı koptuğu anda sunucuya zaten yüklenmiş bir dosya mesajsız kalır. Yükleme sürerken **Çıkış** yapılırsa dosya sunucuya yine de gider ama mesaj gönderilmez; sunucuda mesajsız bir dosya kalır.
-- Türkçe karakterli dosya adları (örn. `Öğrenci Listesi.pdf`): kullanıcı Windows'ta (0.6.3, 2 Aralık) **"hiç sorun olmadı"** dedi; bunun indirilen dosyanın adı için mi, yoksa yalnızca gönderme için mi olduğu ayrıca sorulmadı. **Mac'te denenmedi.** Linux'taki başsız Chromium ASCII olmayan her adı `download` olarak kaydediyordu; bu başsız tarayıcıya özgü görünüyor.
-- **Sürükle-bırak (0.6.4) Windows'ta bir kez denendi (2 Aralık, test ortamı) ve çalıştı;** Mac'te denenmedi. Önceki not:  Linux'ta başsız Chromium'da gerçek sürükleme olaylarıyla ölçüldü; Windows'taki kırmızı "yasak" imlecinin kalkıp kalkmadığı **doğrulanmadı**. Bilinen küçük eksikler: uygulamanın içindeki bir resmi sürüklemek dosya sürüklemesi sayılabilir (ölçülmedi); sohbet alanında dışarıdan bir bağlantı sürüklemek artık engellenmiyor (nadir); sohbet açık değilken ya da Hesaplar açıkken de imleç "kopyala" gösterir, ama bırakınca bilgi satırı çıkar ve dosya gitmez; görüntüleyici açıkken bırakılan dosya, açık sohbete görünür bir ipucu olmadan gönderilir; bilgi satırı yazı alanını yaklaşık 5 saniye yukarı itebilir; giriş ekranına bırakma bu düzeltmenin kapsamında değildir; klasör ya da boş dosya bırakılırsa sıradan bir yükleme hatası verir.
-- **Grup yönetimi, emoji seçici ve çevrimiçi göstergesi (0.6.6) denenmedi.** **Önce sunucu bilgisayarı güncellenmeli:** grup yönetimi, bilgi satırları ve çevrimiçi/çevrimdışı düzeltmesi sunucunun servis ettiği web arayüzünden ve sunucudan gelir. **Eski sunucu + yeni istemci:** grup düğmeleri "Sunucu yanıt vermedi. Sunucu eski sürümdeyse güncellenmesi gerekir." diyerek zaman aşımına düşer. **Yeni sunucu + eski istemci:** bilgi satırı normal mesaj gibi görünür ve bildirim verebilir. **`/uploads` herkese açık statik klasördür:** gruba sonradan eklenen üye, eski bir dosyanın adresini biliyorsa dosyayı açabilir (adresler tahmin edilemez uzunluktadır, ama kural mesaj geçmişindeki gibi sunucuda denetlenmez). Hızlı art arda iki ad değişikliği sırası karışık ulaşabilir. Sunucunun eski bir sürümü, zaten güncellenmiş bir veritabanıyla çalıştırılırsa yeni eklenen üyeler tüm geçmişi görebilir; sunucuyu geri alma. Yönetici grubun üyesi değilse grubu yalnızca soket üzerinden yönetebilir (arayüz yalnızca üye olunan grupları listeler). Yöneticinin kendini eklediği satır "admin, admin'i gruba ekledi" diye okunur. Türkçe ek kuralları (sayı kökleri, yabancı adlar) bazı adlarda yanlış olabilir. Emoji: bkz. yukarıdaki "Emoji seçici" sınırları.
-- **İlet (0.6.5) ve tema menüsü denenmedi.** İlet: alışılmadık uzantılı eski yüklemelerde düğme yok; bir dosya iletme penceresi açıkken sohbete bırakılan dosya görünür bir ipucu olmadan açık sohbete gider; bildirimden başka bir sohbet açılırsa pencere onun üstünde açık kalabilir; arama "I" harfli adları (örn. "Ibrahim") "ibrahim" yazınca zor bulur (kişi aramasıyla aynı); metin mesajı iletme ve Yanıtla/alıntıla yok. Tema: yalnızca simge olduğu için menü kolay fark edilmeyebilir; açık temada kendi mesaj baloncuğu sayfa zemininden yalnızca bir kenarlıkla ayrılır; tema seçimi sekmeler arasında anında eşitlenmez; `config.json` yazılamazsa seçim sessizce kaybolur ve bir sonraki açılışta eski tema döner; eski masaüstü istemcisi + yeni sunucuda Otomatik hep koyudur; yeni sunucu adresine ilk bağlanışta Açık temalı masaüstü kullanıcısı bir kez yanıp sönme görebilir; Windows başlık çubuğu, tepsi ve yerel pencerelerin temaya uyması denenmedi.
-- **0.7.0 (Yanıtla, Özel tema, dosya temizliği, TLS) denenmedi.** Sürüm uyumu: hepsi birlikte güncellenmeli; sohbet ekranı sunucudan gelir. Silinen kişiyle birebir yazışma arayüzden hâlâ açılamaz. Dosya temizliğinde devre dışı bırakılmış hesaplar onaylayıcı sayılır; hiç onaylamayacakları için o konuşmanın temizliği beklemede kalabilir (bilinçli karar). Sertifika çalışırken yenilenirse istemci kendiliğinden toparlanır (gerçek Electron'da ölçüldü, ama sunucu 15 sn yanıt vermezse o sertifika reddedilir). `kurulum.ps1` yalnızca TCP 3000 güvenlik duvarı kuralını ekler, UDP 41234 keşif kuralını eklemez.
-- Sunucu olan bilgisayar açık ve oturumu açık olmalı.
-- Mac uygulaması Apple tarafından onaylı (notarized) değil; her indirmede karantina adımı gerekir.
-- Mesaj geçmişi yalnızca sunucu bilgisayarındadır ve kendiliğinden yedeklenmez — yedeği elle alman gerekir (yukarıdaki "Yedek almak").
-- Giriş ekranı kayıtlı kullanıcıları listelemez; herkes kendi kullanıcı adını yazar. Kaldırma cihaz kaydını da sildiği için PIN'le hızlı giriş sıfırlanır: yeniden kurulumdan sonra herkes bir kez kullanıcı adı + şifreyle girip yeni PIN belirler.
+- Yalnızca yerel ağ; sunucu bilgisayarı açık olmalı. Kimlik doğrulama basittir.
+- Otomatik güncelleme yok; yeni sürümler elle kurulur.
+- Mac uygulaması Apple tarafından onaylı değildir; her indirmede karantina komutu gerekir.
+- Yüklenen dosyalar sunucuda otomatik silinmez (yönetici eski dosya temizliğini onayla yapabilir).
+- Mesaj geçmişi yalnızca sunucudadır ve kendiliğinden yedeklenmez.
+- Bazı özellikler yalnızca testlerle ve Linux'ta doğrulandı; Mac'te çoğu hiç denenmedi.
+
+Tüm ayrıntılar (sunucu kimliği, ilk açılış, bilinen sınırlar): [docs/AYRINTILI-NOTLAR.md](docs/AYRINTILI-NOTLAR.md).
 
 ## Lisans
 
