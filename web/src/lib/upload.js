@@ -45,7 +45,8 @@ export function uploadFile(file, { url, token, onProgress, XHR = XMLHttpRequest,
         if (isObject && !Array.isArray(data) && accept(data)) return done(resolve, data);
         return done(reject, fail(FAILED, { status }));
       }
-      if (status === 413) return done(reject, fail(tooBigText, { status }));
+      // Kota dolu da 413 doner; "dosya çok büyük" demek kullanıcıyı yanıltır.
+      if (status === 413 && !(isObject && /^Klasör dolu/.test(data.error))) return done(reject, fail(tooBigText, { status }));
       const text = isObject && typeof data.error === 'string' && data.error ? data.error : FAILED;
       return done(reject, fail(text, { status }));
     };

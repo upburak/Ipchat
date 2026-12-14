@@ -69,6 +69,12 @@ test('maps 413 to the size message', async () => {
   await assert.rejects(promise, { message: 'Dosya çok büyük (en çok 25 MB)' });
 });
 
+test('413 "Klasör dolu" (kota) metni boyut mesajının yerine geçer', async () => {
+  const { promise } = start();
+  FakeXHR.last.respond(413, JSON.stringify({ error: 'Klasör dolu (kota: 1 GB)' }));
+  await assert.rejects(promise, { message: 'Klasör dolu (kota: 1 GB)', status: 413 });
+});
+
 test('uses the server error text for other failures', async () => {
   const { promise } = start();
   FakeXHR.last.respond(400, JSON.stringify({ error: 'Dosya türü desteklenmiyor' }));
