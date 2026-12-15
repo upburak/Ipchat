@@ -426,7 +426,10 @@ export default function ChatApp() {
             >
               ?
             </button>
-            <button className="link" title="Çıkış yap" onClick={() => logout()}>
+            <button className="link" title="Çıkış yap" onClick={() => {
+                api.logout();
+                logout();
+              }}>
               Çıkış
             </button>
           </span>

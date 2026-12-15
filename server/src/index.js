@@ -23,6 +23,7 @@ import { uploadsStatic } from './uploads.js';
 import { unreadRouter } from './routes/unread.js';
 import { createFoldersRouter } from './routes/folders.js';
 import { startMidnightTimer } from './status.js';
+import { errorHandler } from './errors.js';
 import { attachSockets } from './sockets/index.js';
 import { startCleanupScheduler } from './cleanup.js';
 
@@ -84,6 +85,8 @@ app.get('*', (req, res, next) => {
     if (err) next();
   });
 });
+
+app.use(errorHandler);
 
 const parentPid = Number(process.env.IPCHAT_PARENT_PID);
 if (parentPid) {

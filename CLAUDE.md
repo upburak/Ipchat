@@ -91,6 +91,10 @@ Tüm sohbetlerde ve geliştirme işlerinde **Superpowers, Truth Mode ve Caveman*
 - Dosyalar GitHub Release üzerinden verilir (yukarıdaki etiket yöntemi). Kullanıcıdan bilgisayarında klasör açmasını/Terminal kullanmasını beklememeye çalış.
 - Public işlemlerden önce (Release, `main`'e push) kısa bilgi ver; repo herkese açık, içine gizli bilgi, parola, hesap verisi koyma.
 
+## Güvenlik sertleştirmesi (15 Aralık, dalda, sürümsüz, `main`'e alınmadı)
+
+OWASP statik incelemesi sonrası (kritik/yüksek yok): giriş/PIN/kayıt IP başına 10 yanlış/deneme sonrası 15 dk 429 (`server/src/rate-limit.js`, bellekte; kullanıcı adı başına sayaç YOK), oturum 30 gün sonra düşer (`verifySession`), `POST /api/logout` (Çıkış düğmesi çağırır), beklenmeyen hatada yığın izi sızmaz (`server/src/errors.js`, en sonda). Testli (`server/test/auth-security.test.js`; sunucu 423, web 319); gerçek bilgisayarda DENENMEDİ, bağımsız inceleme yok. **Açık (karar bekliyor):** sohbet dosyası yüklemesinde kota yok; ilk kayıt olan hesap otomatik yönetici; şifre en az uzunluk yok; kullanıcı adı sızıntısı (kayıt mesajı, giriş süre farkı). `npm audit` (A03) çalıştırılmadı. Yardım menüsü değişmedi (kullanıcıya soruldu).
+
 ## Güncel durum (2026-12-14, 0.9.14)
 
 **0.9.14 (14 Aralık): küçük düzeltme: kota dolunca (413 "Klasör dolu") arayüz bunu "Dosya çok büyük (en çok 200 MB)" diye gösteriyordu (`web/src/lib/upload.js`; testli). Kullanıcı 0,1 GB kotayla 120 MB dosya yükleyince yanlış mesajı gördü: kota doğru çalıştı, yalnızca mesaj yanlıştı (kullanıcının denemesiyle doğrulandı). Düzeltme gerçek arayüzde DENENMEDİ (testle doğrulandı). Testler: web 319. Aynı sürümde klasör tablosunda etkin olmayan başlıklara soluk ↕ oku eklendi (sıralama zaten vardı ama tıklanabilir görünmüyordu; kullanıcı gerçek bilgisayarda doğruladı: "tıklanıyor, belli olmuyormuş"). Yardım menüsü değişmedi.**

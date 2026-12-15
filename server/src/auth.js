@@ -101,10 +101,21 @@ export function loginWithPin(deviceToken, pin) {
   return { userId: user.id, username: user.username, isAdmin: user.is_admin === 1, ...ownProfile(user), token };
 }
 
+export const SESSION_MAX_AGE_DAYS = 30;
+
+export function endSession(token) {
+  db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+}
+
 export function verifySession(token) {
   if (!token) return null;
   const session = db.prepare('SELECT * FROM sessions WHERE token = ?').get(token);
   if (!session) return null;
+  // Oturum 30 gün sonra düşer (PIN/şifreyle yeniden girilir); süresi dolan satır silinir.
+  if (db.prepare("SELECT datetime('now', '-' || ? || ' days') > ? AS expired").get(SESSION_MAX_AGE_DAYS, session.created_at).expired) {
+    endSession(token);
+    return null;
+  }
   const user = db
     .prepare('SELECT id, username, status, is_admin FROM users WHERE id = ?')
     .get(session.user_id);

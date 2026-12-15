@@ -22,7 +22,15 @@ async function request(pathname, { method = 'GET', body, auth = false, isForm = 
   return data;
 }
 
+// Çıkışta oturumu sunucuda da bitir (hata olsa da çıkış sürer; 401 yolundan geçmez).
+function endServerSession() {
+  const { serverUrl, token } = useStore.getState();
+  if (!token) return;
+  fetch(`${serverUrl}/api/logout`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+}
+
 export const api = {
+  logout: endServerSession,
   register: (username, password) => request('/api/register', { method: 'POST', body: { username, password } }),
   login: (username, password) => request('/api/login', { method: 'POST', body: { username, password } }),
   loginWithPin: (deviceToken, pin) => request('/api/login-pin', { method: 'POST', body: { deviceToken, pin } }),
