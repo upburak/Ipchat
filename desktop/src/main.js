@@ -37,6 +37,7 @@ import { loginItemSettings, loginItemQuery, autostartStartupAction } from './aut
 import { startServerProcess, lanUrls } from './server-host.js';
 import { uninstallConfirm, purgeArgs, hasServerData, leftoverServerDataNotice, removalRule } from './cleanup.js';
 import { needsWelcome, welcomeRecord } from './welcome.js';
+import { shouldOfferFormerServer, formerServerPrompt, answeredConfig } from './former-server.js';
 import { decideFound } from './found-policy.js';
 import { networkServerKnown, HOST_CONFIRM, CHANGE_SERVER_CONFIRM } from './server-guard.js';
 
@@ -479,7 +480,8 @@ async function hostFromTray() {
 async function disableServerMode() {
   connectGeneration += 1; // eski ayarla başlamış denemeler yerel sunucuyu yeniden kaydetmesin
   // Adresle birlikte hatırlanan kimlik de silinir; yoksa eski kendi sunucusu yüzünden uyarı görülürdü.
-  saveConfig(configDir(), { ...withoutServer(loadConfig(configDir())), serverMode: false });
+  // Bilerek istemciye dönen eski sunucu bilgisayarına "daha önce sunucuydu" sorusu yeniden çıkmasın.
+  saveConfig(configDir(), answeredConfig({ ...withoutServer(loadConfig(configDir())), serverMode: false }));
   await serverHost?.stop();
   serverHost = null;
   updateTray();
@@ -797,6 +799,35 @@ ipcMain.handle('server:host', async (event) => {
 // Onaydan sonra (ya da onay gerekmiyorsa hemen) çalışan açılış sırası. Normal açılış ve onay sonrası
 // aynı fonksiyonu kullanır, iki yol birbirinden ayrışamaz. Yalnızca bir kez çalışır.
 let startupDone = false;
+// Kaldırılıp yeniden kurulan eski sunucu bilgisayarı: server-data duruyorsa bir kez sorar (tasarım 2026-12-15).
+// Dönüş: sunucu modu başlatıldıysa true (ağ taraması atlanır).
+async function offerFormerServer() {
+  const dataPath = path.join(configDir(), 'server-data');
+  let entries = null;
+  try {
+    entries = fs.readdirSync(dataPath);
+  } catch {
+    return false;
+  }
+  if (!shouldOfferFormerServer(loadConfig(configDir()), entries)) return false;
+  const { response } = await dialog.showMessageBox(formerServerPrompt(dataPath));
+  try {
+    saveConfig(configDir(), answeredConfig(loadConfig(configDir())));
+  } catch {
+    /* yazılamadıysa bir sonraki açılışta yeniden sorulur */
+  }
+  if (response !== 0) return false;
+  try {
+    const failed = await enableServerMode();
+    if (!failed) return true;
+    dialog.showMessageBox({ type: 'error', title: 'Ipchat', message: 'Sunucu modu açılamadı.', detail: failed.error }).catch(() => {});
+  } catch (err) {
+    if (isIdentityFailure(err)) notifyIdentityFailure(err, true);
+    else dialog.showMessageBox({ type: 'error', title: 'Ipchat', message: 'Sunucu modu açılamadı.', detail: hostFailureMessage(err, HOST_PORT) }).catch(() => {});
+  }
+  return false;
+}
+
 function startApp() {
   if (startupDone) return;
   startupDone = true;
@@ -859,7 +890,11 @@ function startApp() {
   // Kullanıcı isteği (10 Aralık): takvim her açılışta KAPALI başlar; kutu işaretliyken takvim penceresi yoktu.
   reminders.setOn(false);
   if (!alive()) createWindow(); // onay yolunda pencere zaten açık
-  connectToServer();
+  offerFormerServer()
+    .catch(() => false)
+    .then((started) => {
+      if (!started) connectToServer();
+    });
   setInterval(retryInBackground, RETRY_INTERVAL_MS).unref();
 }
 
