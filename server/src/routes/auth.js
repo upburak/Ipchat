@@ -2,6 +2,7 @@ import { statusOf } from '../status.js';
 import { Router } from 'express';
 import { register, login, setPin, loginWithPin, verifySession, endSession, ownProfile } from '../auth.js';
 import { db } from '../db.js';
+import { isLocalAddress } from '../local-request.js';
 import { loginLimiter, registerLimiter, TOO_MANY } from '../rate-limit.js';
 
 export const authRouter = Router();
@@ -19,7 +20,7 @@ authRouter.post('/register', (req, res) => {
   registerLimiter.hit(req.ip);
   try {
     const { username, password } = req.body;
-    res.json(register(username, password));
+    res.json(register(username, password, { local: isLocalAddress(req.ip) }));
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

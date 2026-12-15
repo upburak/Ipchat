@@ -25,7 +25,9 @@ function assertActive(user) {
   }
 }
 
-export function register(username, password) {
+// local: istek sunucu bilgisayarından mı geldi. Yönetici yalnızca yerel istekten ve henüz yönetici yokken olunur
+// (doğrudan çağrılarda varsayılan true; HTTP ucu isteğin gerçek adresini verir).
+export function register(username, password, { local = true } = {}) {
   username = username.trim();
   if (!username || !password) {
     throw new Error('Kullanıcı adı ve şifre gerekli');
@@ -46,11 +48,11 @@ export function register(username, password) {
         userId
       );
     } else {
-      const isFirst = !db.prepare('SELECT 1 FROM users LIMIT 1').get();
-      status = isFirst ? 'active' : 'pending';
+      const firstAdmin = local && !db.prepare('SELECT 1 FROM users WHERE is_admin = 1 LIMIT 1').get();
+      status = firstAdmin ? 'active' : 'pending';
       const info = db
         .prepare('INSERT INTO users (username, password_hash, status, is_admin) VALUES (?, ?, ?, ?)')
-        .run(username, passwordHash, status, isFirst ? 1 : 0);
+        .run(username, passwordHash, status, firstAdmin ? 1 : 0);
       userId = Number(info.lastInsertRowid);
     }
     db.exec('COMMIT');
