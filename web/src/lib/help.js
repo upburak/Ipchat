@@ -66,8 +66,17 @@ export const HELP_SECTIONS = [
     ],
   },
   {
+    title: 'Giriş ve güvenlik',
+    items: [
+      'Aynı bilgisayardan art arda 10 yanlış şifre ya da PIN girilirse giriş 15 dakika kapanır; doğru şifre de bu sürede kabul edilmez. Süre dolunca yeniden denersin.',
+      'Giriş 30 gün geçerlidir; sonra kullanıcı adı ve şifreyle yeniden girersin. Çıkış yapınca giriş hemen biter.',
+      'Daha önce sunucu olan bir bilgisayarda Ipchat yeniden kurulunca "Bu bilgisayar daha önce sunucuydu" diye sorar. Sunucu olarak açarsan eski hesaplar ve mesajlar geri gelir; ağda başka sunucu varsa İstemci olarak devam et.',
+    ],
+  },
+  {
     title: 'Yönetici',
     items: [
+      'Yönetici, sunucu bilgisayarında açılan ilk hesaptır. Başka bilgisayardan açılan hesaplar yönetici olmaz ve onay bekler.',
       'Hesaplar: yeni kayıtları onaylar ya da reddeder, hesap kapatır, kullanıcıyı siler, eski dosya temizliğini yönetir.',
     ],
   },

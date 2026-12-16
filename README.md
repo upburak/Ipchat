@@ -93,8 +93,15 @@ Tarayıcıdan giriş engellidir; yalnızca masaüstü uygulaması bağlanır.
 - Tepsi simgesinden Takvimi göster: iş ekler, saatli hatırlatıcı kurarsın. Yapıldı işareti onay ister; yapılanlar alta iner.
 - Hatırlatıcılar yalnızca Ipchat çalışırken çalar.
 
+**Giriş ve güvenlik**
+
+- Aynı bilgisayardan art arda 10 yanlış şifre ya da PIN girilirse giriş 15 dakika kapanır; doğru şifre de bu sürede kabul edilmez. Süre dolunca yeniden denersin.
+- Giriş 30 gün geçerlidir; sonra kullanıcı adı ve şifreyle yeniden girersin. Çıkış yapınca giriş hemen biter.
+- Daha önce sunucu olan bir bilgisayarda Ipchat yeniden kurulunca "Bu bilgisayar daha önce sunucuydu" diye sorar. Sunucu olarak açarsan eski hesaplar ve mesajlar geri gelir; ağda başka sunucu varsa İstemci olarak devam et.
+
 **Yönetici**
 
+- Yönetici, sunucu bilgisayarında açılan ilk hesaptır. Başka bilgisayardan açılan hesaplar yönetici olmaz ve onay bekler.
 - Hesaplar: yeni kayıtları onaylar ya da reddeder, hesap kapatır, kullanıcıyı siler, eski dosya temizliğini yönetir.
 
 </details>
