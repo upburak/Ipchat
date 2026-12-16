@@ -130,7 +130,7 @@ npm start -w desktop    # masaüstü uygulaması (önce sunucu gerekir)
 npm test -w server      # ayrıca -w web, -w desktop
 ```
 
-`server/` (Express, Socket.IO, `node:sqlite`), `web/` (React, Vite), `desktop/` (Electron), `docs/superpowers/` (tasarım belgeleri). Yayın: `desktop/package.json`'da sürümü artır, GitHub'da **Releases → Draft a new release** ile `v0.9.15` gibi bir etiket yayınla; Actions `.exe`, Mac zip'i ve Pardus `.deb`'ini derleyip ekler (`npm run dist:linux -w desktop` ile yerelde de derlenir).
+`server/` (Express, Socket.IO, `node:sqlite`), `web/` (React, Vite), `desktop/` (Electron), `docs/superpowers/` (tasarım belgeleri). Yayın: `desktop/package.json`'da sürümü artır, GitHub'da **Releases → Draft a new release** ile `v0.9.16` gibi bir etiket yayınla; Actions `.exe`, Mac zip'i ve Pardus `.deb`'ini derleyip ekler (`npm run dist:linux -w desktop` ile yerelde de derlenir).
 
 ## Sınırlar
 

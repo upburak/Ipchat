@@ -91,11 +91,15 @@ Tüm sohbetlerde ve geliştirme işlerinde **Superpowers, Truth Mode ve Caveman*
 - Dosyalar GitHub Release üzerinden verilir (yukarıdaki etiket yöntemi). Kullanıcıdan bilgisayarında klasör açmasını/Terminal kullanmasını beklememeye çalış.
 - Public işlemlerden önce (Release, `main`'e push) kısa bilgi ver; repo herkese açık, içine gizli bilgi, parola, hesap verisi koyma.
 
-## Güvenlik sertleştirmesi (15 Aralık, dalda, sürümsüz, `main`'e alınmadı)
+## 0.9.15 (16 Aralık): güvenlik sertleştirmesi + eski sunucu algılama + yönetici kuralı; `main`'e alındı, `v0.9.15` derlenir; gerçek bilgisayarda DENENMEDİ (kullanıcı okulda deneyecek)
+
+Ayrıntı aşağıdaki iki bölümde (15 Aralık). Testler: sunucu 428, web 319, masaüstü 462.
+
+## Güvenlik sertleştirmesi ve yönetici kuralı (15 Aralık)
 
 OWASP statik incelemesi sonrası (kritik/yüksek yok): giriş/PIN/kayıt IP başına 10 yanlış/deneme sonrası 15 dk 429 (`server/src/rate-limit.js`, bellekte; kullanıcı adı başına sayaç YOK), oturum 30 gün sonra düşer (`verifySession`), `POST /api/logout` (Çıkış düğmesi çağırır), beklenmeyen hatada yığın izi sızmaz (`server/src/errors.js`, en sonda). Testli (`server/test/auth-security.test.js`; sunucu 423, web 319); gerçek bilgisayarda DENENMEDİ, bağımsız inceleme yok. **Karar (kullanıcı, 15 Aralık): yönetici YALNIZCA sunucu bilgisayarından açılan ilk hesap olur** (`server/src/local-request.js` `isLocalAddress`: döngü-geri ya da bu bilgisayarın kendi ağ kartı adresi; `register(…, {local})`; kural: istek yerel VE hiç yönetici yok). Başka bilgisayardan açılan hesap, ilk olsa bile onay bekler ve yönetici olmaz; sunucudaki asıl ilk hesap onu engellenmeden yönetici olur. Testli (`server/test/first-admin.test.js`, sunucu 428); gerçek bilgisayarda DENENMEDİ: sunucu modundaki masaüstü uygulamasının kendi sunucusuna hangi adresle (127.0.0.1 mi, ağ kartı mı) bağlandığı ve req.ip'nin orada yerel görünmesi elle doğrulanmalı. Başsız kurulumda (başka PC'den ilk hesap) yönetici oluşmaz; `resetAdmin` betiği kurtarır. **Açık (karar bekliyor):** sohbet dosyası yüklemesinde kota yok; şifre en az uzunluk yok; kullanıcı adı sızıntısı (kayıt mesajı, giriş süre farkı). `npm audit` (A03) çalıştırılmadı. Yardım menüsü değişmedi (kullanıcıya soruldu).
 
-**Eski sunucu algılama (15 Aralık, dalda, sürümsüz, kullanıcı "dene, olmazsa geri alırız" dedi):** kaldırılıp yeniden kurulan sunucu bilgisayarında `server-data` (identity.pub / ipchat.db) iz sayılır; sunucu modu kapalıyken açılışta bir kez "Bu bilgisayar daha önce sunucuydu" sorusu (varsayılan İstemci). Spec `2026-12-15-eski-sunucu-algilama-design.md`, kod `desktop/src/former-server.js` + `main.js` `offerFormerServer`. Saf mantık testli (desktop 462); pencere ve akış gerçek Electron'da DENENMEDİ, bağımsız inceleme yok. İlk hesabın otomatik yönetici olması bununla ÇÖZÜLMEDİ.
+**Eski sunucu algılama (15 Aralık, kullanıcı "dene, olmazsa geri alırız" dedi):** kaldırılıp yeniden kurulan sunucu bilgisayarında `server-data` (identity.pub / ipchat.db) iz sayılır; sunucu modu kapalıyken açılışta bir kez "Bu bilgisayar daha önce sunucuydu" sorusu (varsayılan İstemci). Spec `2026-12-15-eski-sunucu-algilama-design.md`, kod `desktop/src/former-server.js` + `main.js` `offerFormerServer`. Saf mantık testli (desktop 462); pencere ve akış gerçek Electron'da DENENMEDİ, bağımsız inceleme yok. İlk hesabın otomatik yönetici olması bununla ÇÖZÜLMEDİ.
 
 ## Güncel durum (2026-12-14, 0.9.14)
 
