@@ -91,6 +91,10 @@ Tüm sohbetlerde ve geliştirme işlerinde **Superpowers, Truth Mode ve Caveman*
 - Dosyalar GitHub Release üzerinden verilir (yukarıdaki etiket yöntemi). Kullanıcıdan bilgisayarında klasör açmasını/Terminal kullanmasını beklememeye çalış.
 - Public işlemlerden önce (Release, `main`'e push) kısa bilgi ver; repo herkese açık, içine gizli bilgi, parola, hesap verisi koyma.
 
+## 0.10.0 (16 Aralık): 3 geçişli arayüz tasarımı + sunucu yönetimi ve masaüstü pencere uyumu; `main`'e alındı, `v0.10.0` derlenir; gerçek bilgisayarda DENENMEDİ
+
+Üç geçişli masaüstü yerleşimi (**Derin Turkuaz**, **Ferah Kampüs**, **Kompakt Masa**) mevcut 11 tema korunarak eklendi (`web/src/lib/design.js`, `DesignMenu.jsx`, `ContextRail.jsx`, `desktop/src/design.js`, `Alt+Shift+1/2/3`, `localStorage` `ipchat-design` + masaüstü `config.json` `design`, `connect.html`/`welcome.html`/`calendar.html` `?design=`). Hover/odak mesaj eylemleri, sayısal okunmamış rozetleri, Ferah filtre sekmeleri, 680 px altı kayan çekmece, esnek klasör tablosu (İndir/Sil kesilmez), PIN fiziksel klavye desteği (`web/src/lib/pin.js`) ve sunucu yönetimi iyileştirmeleri (`AdminPanel.jsx` özet şeridi, `web/src/lib/admin-actions.js` ile kendi satırında kapatma/yöneticiliği alma ve son yönetici korumasının arayüzde gizlenmesi; kullanıcı onayıyla korundu) eklendi. Yardım menüsü (`web/src/lib/help.js`) ve README kılavuzu kullanıcı onayıyla güncellendi. Testler: web 344/344 geçti (25 yeni), masaüstü `design.test.js` + `theme-sync.test.js` 33/33 geçti (tam `desktop` paketinde bu Windows ortamına özgü önceden var olan 20 hata duruyor, yeni hata yok), `npm run build` geçti. Sunucu koduna dokunulmadı; sunucu testleri bu ortamda çalıştırılmadı. Gerçek Electron/tarayıcı/Mac/Pardus ortamlarında DENENMEDİ.
+
 ## 0.9.15 (16 Aralık): güvenlik sertleştirmesi + eski sunucu algılama + yönetici kuralı; `main`'e alındı, `v0.9.15` derlenir; gerçek bilgisayarda DENENMEDİ (kullanıcı okulda deneyecek)
 
 Ayrıntı aşağıdaki iki bölümde (15 Aralık). Testler: sunucu 428, web 319, masaüstü 462.
