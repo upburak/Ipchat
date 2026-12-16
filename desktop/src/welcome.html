@@ -24,6 +24,13 @@
       } catch (e) { set('koyu'); }
     } else set('koyu');
   })();
+
+  /* Arayuz tasarimi (Derin Turkuaz / Ferah Kampus / Kompakt Masa): ana surec ?design= ile verir; gecersizse turkuaz. */
+  (function () {
+    var d = null;
+    try { d = new URLSearchParams(location.search).get('design'); } catch (e) { d = null; }
+    document.documentElement.dataset.design = ['turkuaz', 'ferah', 'kompakt'].indexOf(d) !== -1 ? d : 'turkuaz';
+  })();
 </script>
 <style>
   /* connect.html ile aynı yazı tipi, renkler ve kart. Pencere 800x620 sabit.
@@ -184,6 +191,13 @@
   button.secondary { background: var(--accent-soft); color: var(--accent); }
   button:disabled { opacity: .55; cursor: default; }
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* Arayuz tasarimi: yalnizca kose, bosluk ve yogunluk (renkler tema belirteclerinden) */
+  :root[data-design='turkuaz'] .card { border-radius: 16px; box-shadow: 0 0 0 1px var(--border), inset 0 3px 0 var(--accent); }
+  :root[data-design='ferah'] .card { border-radius: 18px; padding: 28px 32px; }
+  :root[data-design='ferah'] button { border-radius: 12px; }
+  :root[data-design='kompakt'] body { padding: 8px; }
+  :root[data-design='kompakt'] .card { border-radius: 6px; padding: 16px 20px; }
+  :root[data-design='kompakt'] button { border-radius: 4px; min-height: 32px; font-size: 14px; }
 </style>
 </head>
 <body>

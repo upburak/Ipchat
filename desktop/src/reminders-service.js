@@ -15,7 +15,7 @@ import { isTrustedSender } from './navigation.js';
 const TICK_MS = 30_000;
 const SAVE_DEBOUNCE_MS = 400;
 
-export function createRemindersService({ dir, here, loadConfig, saveConfig, webPreferences, getBackground, getTheme }) {
+export function createRemindersService({ dir, here, loadConfig, saveConfig, webPreferences, getBackground, getTheme, getDesign }) {
   const calendarFileUrl = pathToFileURL(path.join(here, 'calendar.html')).href;
   const preloadPath = path.join(here, 'calendar-preload.cjs');
   let store = null;
@@ -219,7 +219,9 @@ export function createRemindersService({ dir, here, loadConfig, saveConfig, webP
       clearTimeout(saveTimer);
       win = null;
     });
-    win.loadFile(path.join(here, 'calendar.html'), { query: { theme: getTheme() } }).catch(() => {});
+    // design: arayuz tasarimi (kose/yogunluk); eski cagiranda getDesign yoksa sayfa varsayilana duser
+    const design = typeof getDesign === 'function' ? getDesign() : undefined;
+    win.loadFile(path.join(here, 'calendar.html'), { query: { theme: getTheme(), ...(design ? { design } : {}) } }).catch(() => {});
   }
 
   function start() {

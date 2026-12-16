@@ -4148,3 +4148,1342 @@ button:not(:disabled):active,
 .folder-crumbs .folder-up:disabled {
   opacity: 0.4;
 }
+
+/* ==========================================================================
+   Arayuz tasarimlari (data-design): Derin Turkuaz, Ferah Kampus, Kompakt Masa.
+   Tasarim yalnizca YERLESIMI, yogunlugu ve kose yuvarlakligini degistirir; renkler her zaman secili
+   temanin belirteclerinden gelir (bu blokta renk degeri yok, yalnizca var(--...)).
+   ========================================================================== */
+:root {
+  --d-radius: 12px;
+  --d-radius-lg: 16px;
+  --d-sidebar-w: 300px;
+  --d-rail-w: 272px;
+  --d-row-pad: var(--space-2);
+}
+:root[data-design='ferah'] {
+  --d-radius: 14px;
+  --d-radius-lg: 18px;
+  --d-sidebar-w: 312px;
+}
+:root[data-design='kompakt'] {
+  --d-radius: 6px;
+  --d-radius-lg: 8px;
+  --d-sidebar-w: 236px;
+  --d-row-pad: var(--space-1);
+}
+
+/* ---- Ortak iskelet ---- */
+.chat-app {
+  flex-direction: column;
+}
+.app-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.chat-app .sidebar {
+  flex: none;
+  width: var(--d-sidebar-w);
+  min-height: 0;
+}
+.main {
+  position: relative;
+  min-height: 0;
+}
+.empty-state {
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  text-align: center;
+}
+.empty-state svg {
+  width: 40px;
+  height: 40px;
+  color: var(--accent);
+  opacity: 0.8;
+}
+.empty-state p {
+  margin: 0;
+}
+
+/* Araç dugmeleri (Hesaplar, Yardim, Cikis): simge + istege bagli yazi */
+.tool-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 32px;
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tool-btn:hover,
+.tool-btn[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+.tool-btn .badge {
+  margin-left: 2px;
+}
+.logout-btn .tool-label {
+  display: none;
+}
+.tools-spacer {
+  flex: 1;
+}
+
+/* Klasorler / Takvim girisleri: varsayilan olarak NOTR; yalnizca acik (pressed/checked) olan vurgulanir.
+   (Eskiden Klasorler hep vurgulu gorunuyordu: sohbet seciliyken iki bolum birden secili gibiydi.) */
+.chat-app .sidebar-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: 1px solid transparent;
+  border-left: 3px solid transparent;
+  background: none;
+  color: var(--text);
+  font-size: 0.875rem;
+}
+.chat-app .sidebar-nav svg {
+  flex: none;
+  color: var(--accent);
+}
+.chat-app .sidebar-nav:hover {
+  background: var(--hover);
+}
+.chat-app .sidebar-nav[aria-pressed='true'] {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.nav-label {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.nav-sub {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+/* Okunmamis sayisi rozeti (eski kirmizi noktanin yerine, sayiyla) */
+.unread-count {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--badge-bg);
+  color: var(--badge-fg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.section-header .section-count {
+  margin-left: auto;
+  margin-right: var(--space-1);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.section-header .link {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.contact-item.active {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Liste filtre sekmeleri (Ferah Kampus) */
+.roster-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3) var(--space-2);
+}
+.roster-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.roster-filter:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.roster-filter[aria-selected='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.roster-filter-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--badge-bg);
+  color: var(--badge-fg);
+  line-height: 18px;
+  text-align: center;
+}
+
+/* Tasarim menusu */
+.design-menu-list {
+  min-width: 248px;
+}
+.design-menu-item {
+  align-items: flex-start;
+}
+.design-menu-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.design-menu-hint {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.design-menu-kbd {
+  flex: none;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.75rem;
+}
+
+/* Baglanti noktasi (durum seridi, sag panel) */
+.conn-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-1);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.conn-dot.on {
+  background: var(--online);
+}
+.conn-dot.off {
+  box-sizing: border-box;
+  border: 2px solid var(--offline-ring);
+}
+
+/* ---- Mesaj eylemleri: yalnizca fareyle uzerine gelince ya da klavye odaginda belirir ---- */
+.msg-actions {
+  margin-left: 0;
+  padding-left: var(--space-2); /* bosluk dolgu: fare balondan dugmeye gecerken :hover kopmaz */
+  gap: var(--space-1);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s var(--ease-out);
+}
+.message.own > .msg-actions {
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: var(--space-2);
+}
+.message:hover > .msg-actions,
+.message:focus-within > .msg-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+.msg-action-btn {
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  border-color: var(--border);
+  background: var(--surface-raised);
+}
+/* Dokunmatik ekranda (fare yok) eylemler her zaman gorunur */
+@media (hover: none) {
+  .msg-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msg-actions {
+    transition: none;
+  }
+}
+
+/* ======================= Derin Turkuaz ======================= */
+.design-turkuaz .sidebar-header {
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  border-bottom: none;
+}
+.design-turkuaz .sidebar-header .self-btn {
+  flex: 1 1 auto;
+}
+.design-turkuaz .sidebar-header .sidebar-actions {
+  flex: none;
+  margin-left: var(--space-1);
+}
+.design-turkuaz .sidebar-tools {
+  position: relative; /* tema/tasarim listesi bu satira gore konumlanir */
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.design-turkuaz .sidebar-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+.design-turkuaz .sidebar-tiles .nav-tile {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  width: auto;
+  min-width: 0;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--d-radius);
+  background: var(--surface-raised);
+  box-shadow: inset 0 1px 0 var(--edge-light);
+}
+.design-turkuaz .sidebar-tiles .nav-tile .nav-label {
+  grid-column: 2;
+  font-weight: 600;
+}
+.design-turkuaz .sidebar-tiles .nav-tile .nav-sub {
+  grid-column: 2;
+}
+.design-turkuaz .sidebar-tiles .nav-tile svg {
+  grid-row: 1 / span 2;
+}
+.design-turkuaz .sidebar-tiles .nav-tile .switch {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  transform: scale(0.85);
+}
+.design-turkuaz .sidebar-tiles .nav-tile[aria-pressed='true'],
+.design-turkuaz .sidebar-tiles .nav-tile[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.design-turkuaz .contact-search {
+  padding-top: 0;
+}
+.design-turkuaz .contact-item {
+  border-radius: var(--d-radius);
+}
+.design-turkuaz .contact-item + .contact-item {
+  border-top-color: transparent;
+}
+.design-turkuaz .message {
+  border-radius: 16px 16px 16px 4px;
+}
+.design-turkuaz .message.own {
+  border-radius: 16px 16px 4px 16px;
+}
+
+/* Sag panel: aktif sohbetin ozeti */
+.context-rail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: var(--d-rail-w);
+  padding: var(--space-3);
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+.rail-card {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--d-radius);
+  background: var(--surface-raised);
+  box-shadow: inset 0 1px 0 var(--edge-light);
+}
+.rail-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.rail-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.rail-strong {
+  margin: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail-muted {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.rail-files {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rail-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+}
+.rail-file:hover {
+  background: var(--hover);
+}
+.rail-file .file-icon {
+  flex: none;
+  width: 22px;
+  height: 28px;
+  color: var(--accent);
+}
+.rail-file-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.rail-file-name {
+  overflow: hidden;
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail-file .rail-muted {
+  margin: 0;
+}
+.rail-btn {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+/* ======================= Ferah Kampus ======================= */
+.app-topbar {
+  position: relative; /* tema/durum/tasarim listeleri cubuga gore konumlanir */
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.topbar-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.topbar-logo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.topbar-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.topbar-sub {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.topbar-search {
+  display: flex;
+  flex: 1 1 280px;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 440px;
+  min-width: 0;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--input-border);
+  border-radius: 999px;
+  background: var(--input-bg);
+  color: var(--muted);
+}
+.topbar-search input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.875rem;
+}
+.topbar-search input:focus {
+  outline: none;
+}
+.topbar-search:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+  border-color: var(--accent);
+}
+.topbar-tools {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.topbar-tools .pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: auto;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.topbar-tools .pill-btn svg {
+  color: var(--accent);
+}
+.topbar-tools .pill-btn:hover {
+  background: var(--hover);
+}
+.topbar-tools .pill-btn[aria-pressed='true'],
+.topbar-tools .pill-btn[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.topbar-tools .pill-btn .switch {
+  transform: scale(0.75);
+  margin: 0 -6px;
+}
+.topbar-tools .self-btn {
+  flex: none;
+  margin: 0;
+  padding: 2px var(--space-2) 2px 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.topbar-tools .self-btn strong {
+  max-width: 120px;
+  overflow: hidden;
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.design-ferah .app-body {
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+.design-ferah .sidebar {
+  border: 1px solid var(--border);
+  border-radius: var(--d-radius-lg);
+  overflow: hidden;
+}
+.design-ferah .main {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--d-radius-lg);
+  background: var(--surface);
+}
+.design-ferah .contact-search {
+  display: none; /* genis pencerede arama ust cubukta */
+}
+.design-ferah .roster-filters {
+  padding-top: var(--space-3);
+}
+.design-ferah .contact-item {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--d-radius);
+}
+.design-ferah .contact-item + .contact-item {
+  border-top-color: transparent;
+}
+.design-ferah .message-list {
+  padding: var(--space-6);
+  gap: var(--space-3);
+}
+.design-ferah .message {
+  border-radius: 18px 18px 18px 6px;
+  padding: var(--space-2) var(--space-4);
+}
+.design-ferah .message.own {
+  border-radius: 18px 18px 6px 18px;
+}
+.design-ferah .composer {
+  padding: var(--space-3) var(--space-4);
+}
+.design-ferah .version-tag {
+  border-top: 1px solid var(--border);
+}
+
+/* ======================= Kompakt Masa ======================= */
+.app-dock {
+  position: relative; /* menu listeleri rıhtıma gore konumlanir */
+  z-index: 6;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: 56px;
+  padding: var(--space-2) 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface-raised);
+}
+.dock-btn,
+.app-dock .tool-btn,
+.app-dock .theme-menu-btn,
+.app-dock .status-menu-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+}
+.dock-btn:hover,
+.app-dock .tool-btn:hover,
+.app-dock .theme-menu-btn:hover,
+.app-dock .status-menu-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.dock-btn[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.app-dock .tool-label,
+.app-dock .status-menu-label {
+  display: none;
+}
+.dock-spacer {
+  flex: 1;
+}
+.dock-badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--badge-bg);
+  color: var(--badge-fg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+.dock-dot {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.dock-dot.on {
+  background: var(--online);
+}
+.dock-dot.off {
+  border: 2px solid var(--offline-ring);
+}
+.app-dock .theme-menu,
+.app-dock .status-menu {
+  position: relative;
+}
+.app-dock .theme-menu-list {
+  top: auto;
+  right: auto;
+  bottom: 0;
+  left: calc(100% + var(--space-2));
+  transform-origin: bottom left;
+}
+.dock-self .avatar {
+  width: 30px;
+  height: 30px;
+}
+.design-kompakt .sidebar-quick {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) 0;
+}
+.design-kompakt .sidebar-quick .quick-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--d-radius);
+  font-size: 0.75rem;
+}
+.design-kompakt .sidebar-quick .quick-btn .switch {
+  display: none;
+}
+.design-kompakt .sidebar-quick .quick-btn[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.design-kompakt .contact-search {
+  padding: var(--space-2);
+}
+.design-kompakt .contact-search input {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--d-radius);
+}
+.design-kompakt .section {
+  padding: var(--space-1);
+}
+.design-kompakt .section-header {
+  padding: var(--space-1) var(--space-2);
+}
+.design-kompakt .contact-item {
+  min-height: 30px;
+  padding: 3px var(--space-2);
+  border-radius: var(--d-radius);
+  font-size: 0.875rem;
+}
+.design-kompakt .contact-item + .contact-item {
+  border-top-color: transparent;
+}
+.design-kompakt .contact-item .avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 0.75rem;
+}
+.design-kompakt .contact-item .avatar .status-dot {
+  width: 9px;
+  height: 9px;
+  right: -2px;
+  bottom: -2px;
+}
+.design-kompakt .contact-text {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+.design-kompakt .contact-text .contact-name {
+  flex: 1 1 auto;
+}
+.design-kompakt .contact-login,
+.design-kompakt .contact-title,
+.design-kompakt .contact-status-text {
+  display: none;
+}
+.design-kompakt .unread-count {
+  min-width: 18px;
+  height: 18px;
+  line-height: 18px;
+}
+.design-kompakt .chat-header {
+  padding: var(--space-2) var(--space-3);
+}
+/* Satir tabanli yogun sohbet akisi: balon yok; saat solda, gonderen ve metin sagda */
+.design-kompakt .message-list {
+  gap: 0;
+  padding: var(--space-2) var(--space-3);
+}
+.design-kompakt .message,
+.design-kompakt .message.own {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  column-gap: var(--space-2);
+  align-self: stretch;
+  max-width: none;
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+}
+.design-kompakt .message > * {
+  grid-column: 2;
+}
+.design-kompakt .message > .message-time {
+  grid-column: 1;
+  grid-row: 1 / span 6;
+  align-self: start;
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.design-kompakt .message.own {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.design-kompakt .message.own .message-time,
+.design-kompakt .message.own .file-size {
+  color: var(--muted);
+}
+.design-kompakt .message.own a.file-card {
+  color: var(--text);
+}
+.design-kompakt .message:hover {
+  background: var(--hover);
+}
+.design-kompakt .message > .msg-actions,
+.design-kompakt .message.own > .msg-actions {
+  top: 2px;
+  right: var(--space-2);
+  bottom: auto;
+  left: auto;
+  padding: 0;
+  flex-direction: row;
+}
+.design-kompakt .message .message-image {
+  max-width: 280px;
+}
+.design-kompakt .day-separator {
+  align-self: stretch;
+  margin: var(--space-2) 0 0;
+  padding: 2px var(--space-2);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.design-kompakt .composer {
+  padding: var(--space-2);
+}
+.design-kompakt .composer input,
+.design-kompakt .composer button {
+  border-radius: var(--d-radius);
+}
+.app-statusbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 26px;
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.sb-spacer {
+  flex: 1;
+}
+.design-kompakt .admin-panel,
+.design-kompakt .folders-panel {
+  padding: var(--space-3);
+}
+
+/* ---- Cekmece (dar pencere) ---- */
+.drawer-toggle {
+  display: none;
+}
+.drawer-backdrop {
+  display: none;
+}
+
+@media (max-width: 1080px) {
+  .context-rail {
+    display: none; /* bilgi baska yerde de var: dosyalar sohbette, takvim listede */
+  }
+  .topbar-tools .tool-label,
+  .topbar-tools .nav-label,
+  .topbar-tools .self-btn strong,
+  .topbar-tools .status-menu-label {
+    display: none;
+  }
+}
+
+@media (max-width: 820px) {
+  :root {
+    --d-sidebar-w: 260px;
+  }
+  :root[data-design='kompakt'] {
+    --d-sidebar-w: 210px;
+  }
+  .topbar-search {
+    display: none;
+  }
+  .design-ferah .contact-search {
+    display: block;
+  }
+  .topbar-sub {
+    display: none;
+  }
+  .design-ferah .app-body {
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+}
+
+@media (max-width: 680px) {
+  .chat-app .sidebar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    width: min(300px, 86vw);
+    border-radius: 0;
+    transform: translateX(-106%);
+    visibility: hidden;
+    transition: transform 0.2s var(--ease-out), visibility 0.2s;
+  }
+  .design-kompakt .sidebar {
+    left: 56px;
+    width: min(260px, calc(100vw - 64px));
+  }
+  .design-ferah .app-body {
+    padding: 0;
+  }
+  .design-ferah .main {
+    border: none;
+    border-radius: 0;
+  }
+  .chat-app.drawer-open .sidebar {
+    transform: none;
+    visibility: visible;
+  }
+  .chat-app.drawer-open .drawer-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    background: var(--scrim);
+  }
+  .drawer-toggle {
+    position: absolute;
+    top: var(--space-2);
+    left: var(--space-2);
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-raised);
+    color: var(--text);
+  }
+  .drawer-toggle .dock-badge {
+    top: -6px;
+    right: -6px;
+  }
+  .chat-app .chat-header,
+  .chat-app .folders-head,
+  .chat-app .admin-head {
+    padding-left: 52px;
+  }
+  .chat-app .empty-state {
+    padding-top: 56px;
+  }
+  .brand-mark,
+  .topbar-brand-text {
+    display: none;
+  }
+  .message {
+    max-width: 86%;
+  }
+  .app-statusbar .sb-item:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-app .sidebar {
+    transition: none;
+  }
+}
+
+/* ---- Sunucu yonetimi (Hesaplar paneli) ---- */
+.admin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.admin-head h2 {
+  margin: 0;
+}
+.admin-head-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.admin-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.admin-stat {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--d-radius);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.admin-stat strong {
+  margin-right: var(--space-1);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.admin-stat.attention {
+  border-color: var(--chip-wait-fg);
+}
+.admin-stat.attention strong {
+  color: var(--chip-wait-fg);
+}
+.admin-panel .admin-section-title {
+  margin-top: var(--space-6);
+}
+.admin-search {
+  max-width: 480px;
+}
+.admin-row {
+  border-radius: var(--d-radius);
+}
+.admin-status-pending .admin-row {
+  border-left: 3px solid var(--chip-wait-fg);
+}
+.admin-self .admin-row {
+  border-color: var(--accent);
+}
+.admin-you {
+  color: var(--accent);
+  font-style: normal;
+  font-weight: 600;
+}
+.admin-note {
+  margin: var(--space-1) var(--space-3) 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+/* Kompakt: kart yerine yogun satir */
+.design-kompakt .admin-item {
+  margin-bottom: 0;
+}
+.design-kompakt .admin-row {
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.design-kompakt .admin-status-pending .admin-row {
+  border-left: 3px solid var(--chip-wait-fg);
+}
+.design-kompakt .admin-name {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+.design-kompakt .admin-sub {
+  flex-direction: row;
+  gap: var(--space-2);
+}
+.design-kompakt .admin-actions button {
+  min-height: 26px;
+  padding: 0 var(--space-2);
+  font-size: 0.75rem;
+}
+.design-kompakt .admin-stat {
+  padding: 2px var(--space-2);
+  font-size: 0.75rem;
+}
+/* Ferah: ferah kartlar */
+.design-ferah .admin-panel {
+  padding: var(--space-6);
+}
+.design-ferah .admin-row {
+  padding: var(--space-3) var(--space-4);
+}
+@container (max-width: 560px) {
+  .admin-actions {
+    max-width: none;
+  }
+}
+.admin-panel {
+  container-type: inline-size;
+}
+.admin-panel .cleanup-admin {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+/* ---- Ortak klasorler: Indir/Sil dar pencerede saga kesilmesin ---- */
+.folder-content {
+  container-type: inline-size;
+}
+.folder-table {
+  table-layout: auto;
+}
+.folder-table td.col-name {
+  display: table-cell;
+  width: 100%;
+  max-width: 0; /* ad sutunu esner ve kisalir (uc nokta), eylemler hep gorunur */
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.folder-table td.col-name > svg,
+.folder-table td.col-name > .file-icon {
+  display: inline-block;
+  margin-right: var(--space-2);
+  vertical-align: middle;
+}
+.folder-table td.col-name > .folder-file-name,
+.folder-table td.col-name > .folder-dir-open {
+  vertical-align: middle;
+}
+.folder-table .col-actions,
+.folder-table td.col-actions {
+  display: table-cell;
+  position: sticky;
+  right: 0;
+  text-align: right;
+  white-space: nowrap;
+  background: var(--bg);
+}
+.folder-table td.col-actions > button + button {
+  margin-left: var(--space-1);
+}
+.folder-table tbody tr:hover td.col-actions {
+  background: var(--hover-solid, var(--hover));
+}
+@container (max-width: 620px) {
+  .folder-table .col-type,
+  .folder-table .col-owner {
+    display: none;
+  }
+}
+@container (max-width: 460px) {
+  .folder-table .col-date {
+    display: none;
+  }
+}
+.design-ferah .folders-panel {
+  padding: var(--space-6);
+}
+.design-ferah .folder-table th,
+.design-ferah .folder-table td {
+  line-height: 32px;
+}
+.design-turkuaz .folders-list,
+.design-ferah .folders-list {
+  padding-right: var(--space-2);
+  border-right: 1px solid var(--border);
+}
+.design-ferah .folder-item {
+  border-radius: var(--d-radius);
+}
+.folders-window .folders-panel {
+  padding: var(--space-4);
+}
+@media (max-width: 640px) {
+  .folders-body {
+    flex-direction: column;
+  }
+  .folders-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: auto;
+    max-height: 132px;
+  }
+  .design-turkuaz .folders-list,
+  .design-ferah .folders-list {
+    padding-right: 0;
+    border-right: none;
+  }
+  .folders-list .folder-item {
+    width: auto;
+    max-width: 200px;
+  }
+}
+
+/* ---- Giris ve baglanti ekranlari ---- */
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--space-2);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.auth-card {
+  border-radius: var(--d-radius-lg);
+}
+:root[data-design='ferah'] .auth-card {
+  width: 380px;
+  padding: var(--space-8) var(--space-8) var(--space-6);
+}
+:root[data-design='kompakt'] .auth-card {
+  width: 320px;
+  padding: var(--space-6);
+}
+:root[data-design='kompakt'] .brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+}
+.auth-footer {
+  position: fixed;
+  right: 0;
+  bottom: 6px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.auth-footer .version-tag-login {
+  position: static;
+}
+.auth-footer .design-menu {
+  position: relative;
+}
+.auth-footer .theme-menu-list {
+  top: auto;
+  right: auto;
+  bottom: calc(100% + var(--space-1));
+  left: 50%;
+  transform: translateX(-50%);
+  animation: none;
+}
+.pin-kbd-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+/* Ust cubuktaki menuler dugmenin altinda, saga hizali acilir */
+.topbar-tools .theme-menu,
+.topbar-tools .status-menu {
+  position: relative;
+}
+.topbar-tools .theme-menu-list {
+  top: calc(100% + var(--space-1));
+  right: 0;
+  left: auto;
+  transform-origin: top right;
+}
+
+/* ---- Dosya temizligi ve klasor yonetimi: tasarima gore kart/satir yogunlugu ---- */
+.cleanup-summary {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--d-radius);
+  background: var(--surface);
+  max-width: 480px;
+}
+.cleanup-waiting-item {
+  border-radius: var(--d-radius);
+}
+.design-kompakt .cleanup-summary {
+  padding: var(--space-2);
+  border-radius: var(--d-radius);
+}
+.design-kompakt .cleanup-waiting-item {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+.design-ferah .cleanup-waiting-item {
+  padding: var(--space-3);
+}
+.modal.folder-admin {
+  border-radius: var(--d-radius-lg);
+}
+:root[data-design='ferah'] .folder-admin-tabs button {
+  border-radius: 999px;
+}
+:root[data-design='kompakt'] .folder-admin-tabs button {
+  min-height: 26px;
+  padding: 0 var(--space-3);
+  border-radius: var(--d-radius);
+}
+:root[data-design='kompakt'] .folder-access-table th,
+:root[data-design='kompakt'] .folder-access-table td {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+:root[data-design='kompakt'] .modal {
+  border-radius: var(--d-radius-lg);
+}
+.folder-access-scroll {
+  overflow-x: auto;
+}
+@media (max-width: 680px) {
+  .folder-admin-body {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .folder-admin-side {
+    width: auto;
+    max-height: 160px;
+  }
+}

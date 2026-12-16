@@ -9,6 +9,7 @@ import ConfirmDialog from './ConfirmDialog.jsx';
 import Avatar from './Avatar.jsx';
 import ProfileDialog from './ProfileDialog.jsx';
 import CleanupAdmin from './CleanupAdmin.jsx';
+import { activeAdminCount, adminActionsFor, adminNoteFor } from '../lib/admin-actions.js';
 
 const STATUS_LABELS = { active: 'Onaylı', pending: 'Onay bekliyor', rejected: 'Reddedildi', disabled: 'Kapatıldı' };
 const STATUS_CHIPS = { active: 'chip-ok', pending: 'chip-wait', rejected: 'chip-off', disabled: 'chip-off' };
@@ -21,15 +22,6 @@ const CONFIRMS = {
   demote: { confirmLabel: 'Yöneticiliği al', message: (u) => `${displayNameOf(u)} kişisinin yöneticiliği alınsın mı?` },
   delete: { confirmLabel: 'Sil', message: (u) => deleteConfirmText(u) },
 };
-
-function actionsFor(user) {
-  if (user.status === 'pending') return [['approve', 'Onayla'], ['reject', 'Reddet']];
-  if (user.status === 'disabled') return [['enable', 'Aç']];
-  if (user.status === 'active') {
-    return [['disable', 'Kapat'], user.isAdmin ? ['demote', 'Yöneticiliği al'] : ['promote', 'Yönetici yap']];
-  }
-  return [];
-}
 
 export default function AdminPanel() {
   const [users, setUsers] = useState([]);
@@ -110,18 +102,29 @@ export default function AdminPanel() {
   const filtering = query.trim() !== '';
   const noMatch = <p className="subtitle">Eşleşen hesap yok.</p>;
 
+  const adminCount = activeAdminCount(users);
+  const ctx = { myId: myId ?? null, adminCount };
+  const totals = {
+    active: users.filter((u) => u.status === 'active').length,
+    disabled: users.filter((u) => u.status === 'disabled').length,
+    online: users.filter((u) => u.status === 'active' && u.online).length,
+  };
+
   const renderRow = (u) => {
     const name = displayNameOf(u);
     const title = titleOf(u);
     const canProfile = u.status === 'active' || u.status === 'disabled';
+    const note = adminNoteFor(u, ctx);
+    const self = myId != null && u.id === myId;
     return (
-      <div key={u.id} className="admin-item">
+      <div key={u.id} className={`admin-item admin-status-${u.status}${self ? ' admin-self' : ''}`}>
         <div className="admin-row">
           <Avatar person={u} />
           <span className="admin-name">
             <span className="admin-username" title={name}>
               {name}
               {u.isAdmin && <em> (yönetici)</em>}
+              {self && <em className="admin-you"> · sen</em>}
             </span>
             {(name !== u.username || title) && (
               <span className="admin-sub">
@@ -146,7 +149,7 @@ export default function AdminPanel() {
                 Profil
               </button>
             )}
-            {actionsFor(u).map(([action, label]) => (
+            {adminActionsFor(u, ctx).map(([action, label]) => (
               <button
                 key={action}
                 type="button"
@@ -170,6 +173,7 @@ export default function AdminPanel() {
             )}
           </span>
         </div>
+        {note && <p className="admin-note">{note}</p>}
         {rowError && rowError.id === u.id && <p className="error admin-row-error">{rowError.message}</p>}
       </div>
     );
@@ -177,7 +181,29 @@ export default function AdminPanel() {
 
   return (
     <div className="admin-panel">
-      <h2>Hesaplar</h2>
+      <div className="admin-head">
+        <h2>Hesaplar</h2>
+        <p className="admin-head-sub">Sunucu yönetimi: kayıt onayı, hesaplar ve dosya temizliği</p>
+      </div>
+      <div className="admin-stats" role="list" aria-label="Hesap özeti">
+        <span className={`admin-stat${pendingTotal > 0 ? ' attention' : ''}`} role="listitem">
+          <strong>{pendingTotal}</strong> bekleyen
+        </span>
+        <span className="admin-stat" role="listitem">
+          <strong>{totals.active}</strong> onaylı
+        </span>
+        <span className="admin-stat" role="listitem">
+          <strong>{totals.online}</strong> çevrimiçi
+        </span>
+        <span className="admin-stat" role="listitem">
+          <strong>{adminCount}</strong> yönetici
+        </span>
+        {totals.disabled > 0 && (
+          <span className="admin-stat" role="listitem">
+            <strong>{totals.disabled}</strong> kapalı
+          </span>
+        )}
+      </div>
       {loadError && <p className="error">{loadError}</p>}
       <label className="admin-search">
         <span>Hesap ara</span>
@@ -187,13 +213,13 @@ export default function AdminPanel() {
         onMouseEnter={() => { hoveringRef.current = true; }}
         onMouseLeave={() => { hoveringRef.current = false; }}
       >
-        <h3>Bekleyen hesaplar ({pendingTotal})</h3>
+        <h3 className="admin-section-title">Bekleyen hesaplar ({pendingTotal})</h3>
         {pending.map(renderRow)}
         {pending.length === 0 && filtering && noMatch}
         {pending.length === 0 && !filtering && loaded && pendingTotal === 0 && (
           <p className="subtitle">Bekleyen hesap yok.</p>
         )}
-        <h3>Tüm hesaplar</h3>
+        <h3 className="admin-section-title">Tüm hesaplar</h3>
         {others.map(renderRow)}
         {others.length === 0 && filtering && noMatch}
       </div>

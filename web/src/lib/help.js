@@ -7,7 +7,7 @@ export const HELP_SECTIONS = [
       'Mesajın üstüne gelince Yanıtla çıkar; alıntılı yanıt yazarsın. Alıntıya tıklayınca asıl mesaja gidersin.',
       'Yüz simgesi emoji panelini açar (arama, kategoriler, son kullanılanlar).',
       'Sohbetin üstündeki büyüteç, o konuşmada arama yapar.',
-      'Soldaki kırmızı nokta okunmamış mesaj demektir; uygulama kapalıyken gelenler de görünür.',
+      'Soldaki sayısal rozet okunmamış mesaj sayısını gösterir; uygulama kapalıyken gelenler de görünür.',
     ],
   },
   {
@@ -51,10 +51,11 @@ export const HELP_SECTIONS = [
     ],
   },
   {
-    title: 'Profil ve tema',
+    title: 'Profil, tema ve tasarım',
     items: [
       'Adına tıklayınca Profilim açılır: görünen ad, ünvan ve resim (hazır avatarlar da var).',
       'Tema düğmesi renk temasını değiştirir (koyu, açık, cam ve daha fazlası; Otomatik sistemi izler). Takvim de aynı temayı kullanır.',
+      'Tasarım düğmesi (ya da Alt+Shift+1, 2, 3) yerleşimi değiştirir: Derin Turkuaz, Ferah Kampüs ve Kompakt Masa. Seçtiğin tasarım tüm temalarla birlikte çalışır.',
     ],
   },
   {

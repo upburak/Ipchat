@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { useStore } from '../state/store.js';
 import { api } from '../lib/api.js';
 import PinPad from '../components/PinPad.jsx';
+import DesignMenu from '../components/DesignMenu.jsx';
+import BrandMark from '../components/BrandMark.jsx';
 import { LOGIN_HELP, REGISTER_HELP, WAITING_SUBTITLES, WAITING_EXTRA, PIN_HELP } from '../lib/loginHelp.js';
 
 export default function LoginScreen({ onLoggedIn }) {
@@ -55,8 +57,9 @@ export default function LoginScreen({ onLoggedIn }) {
   }
 
   return (
-    <div className="screen">
-      <div className="card">
+    <div className="screen auth-screen">
+      <div className="card auth-card">
+        <BrandMark />
         <h1>Ipchat</h1>
         {notice && <p className="error">{notice}</p>}
 
@@ -134,7 +137,10 @@ export default function LoginScreen({ onLoggedIn }) {
           </>
         )}
       </div>
-      {APP_VERSION_LABEL && <div className="version-tag version-tag-login">{APP_VERSION_LABEL}</div>}
+      <div className="auth-footer">
+        <DesignMenu className="auth-design" />
+        {APP_VERSION_LABEL && <div className="version-tag version-tag-login">{APP_VERSION_LABEL}</div>}
+      </div>
     </div>
   );
 }

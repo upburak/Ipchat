@@ -5,9 +5,11 @@ import LoginScreen from './pages/LoginScreen.jsx';
 import ChatApp from './pages/ChatApp.jsx';
 import FoldersWindow from './pages/FoldersWindow.jsx';
 import { isFoldersView } from './lib/folders.js';
+import { useDesignShortcut } from './components/useDesign.js';
 
 export default function App() {
   const { serverUrl, currentUser, setServerUrl } = useStore();
+  useDesignShortcut(); // Alt+Shift+1/2/3: arayuz tasarimi (yazi alaninda calismaz)
   const [connected, setConnected] = useState(Boolean(serverUrl));
   const [checking, setChecking] = useState(!serverUrl);
 

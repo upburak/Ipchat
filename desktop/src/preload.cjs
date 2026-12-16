@@ -39,6 +39,9 @@ contextBridge.exposeInMainWorld('ipchat', {
     return () => ipcRenderer.removeListener('ipchat:folders-state', listener);
   },
   setTheme: (choice) => ipcRenderer.invoke('theme:set', choice),
+  // Arayüz tasarımı (turkuaz | ferah | kompakt), config.json'da saklanır; ana süreç göndericiyi ve değeri denetler.
+  getDesign: () => ipcRenderer.invoke('design:get'),
+  setDesign: (choice) => ipcRenderer.invoke('design:set', choice),
   themeSync,
   // Masaüstü bildirim anahtarı (config.json notificationsMuted); yalnızca bağlı sunucunun sayfası.
   getNotificationsMuted: () => ipcRenderer.invoke('notifications:getMuted'),
