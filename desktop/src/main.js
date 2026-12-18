@@ -23,6 +23,7 @@ import { loadConfig, saveConfig } from './config.js';
 import { normalizeServerUrl } from './normalize-url.js';
 import { windowOptions, webPreferences, backgroundFor, closeAction, isQuitShortcut } from './window-options.js';
 import { themeFromConfig, withTheme, themeSourceFor, resolveDesktopTheme, isThemeSender } from './theme.js';
+import { designFromConfig, withDesign } from './design.js';
 import { isTrustedSender, isServerSender, shouldAllowNavigation } from './navigation.js';
 import { io as ioClient } from 'socket.io-client';
 import { createFolderAgent } from './folder-agent.js';
@@ -123,6 +124,8 @@ const alive = () => win && !win.isDestroyed();
 // belirler (Otomatik = 'system'). Windows başlık çubuğuna etkisi sistem sürümüne bağlıdır; gerçek
 // Electron'da DENENMEDİ.
 const themeChoice = () => themeFromConfig(loadConfig(configDir()));
+// Arayuz tasarimi (Derin Turkuaz / Ferah Kampus / Kompakt Masa): config.json `design`; masaustu sayfalarina ?design= ile gecer.
+const designChoice = () => designFromConfig(loadConfig(configDir()));
 const resolvedTheme = () => resolveDesktopTheme(themeChoice(), nativeTheme.shouldUseDarkColors);
 
 function applyNativeTheme() {
@@ -517,7 +520,7 @@ function showConnectPage(mode, servers = [], extra) {
   if (servers.length) knownServers = servers;
   else if (extra?.url && extra?.name) knownServers = [{ url: extra.url, name: extra.name }];
   tray?.update({ connected: false, serverLabel: '' });
-  const query = { mode, theme: themeChoice() };
+  const query = { mode, theme: themeChoice(), design: designChoice() };
   if (servers.length) query.servers = JSON.stringify(servers);
   if (extra) query[mode === 'found' ? 'found' : mode === 'blocked' ? 'blocked' : 'changed'] = JSON.stringify(extra);
   foundShownUrl = mode === 'found' ? extra?.url ?? null : null;
@@ -859,6 +862,7 @@ function startApp() {
     webPreferences: (preload) => webPreferences(preload),
     getBackground: () => backgroundFor(resolvedTheme()),
     getTheme: () => themeChoice(),
+    getDesign: () => designChoice(),
   });
   tray = createTray({
     showWindow,
@@ -1075,6 +1079,26 @@ ipcMain.handle('theme:set', (event, choice) => {
   return { ok: true, theme: choice };
 });
 
+// Arayüz tasarımı köprüsü: okuma bağlı sunucunun sayfası ve uygulamanın kendi sayfaları; yazma yalnızca
+// bağlı sunucunun sayfasından (menü oradadır). Değer üç geçerli seçenekle denetlenir; yeni değer bir sonraki
+// açılan masaüstü sayfasında (bağlantı, ilk açılış, takvim) uygulanır.
+ipcMain.handle('design:get', (event) => {
+  if (!isThemeSender(event.senderFrame?.url, serverUrl, [connectFileUrl, welcomeFileUrl])) return { error: 'İzin verilmedi' };
+  return designChoice();
+});
+
+ipcMain.handle('design:set', (event, choice) => {
+  if (!isThemeSender(event.senderFrame?.url, serverUrl, [])) return { error: 'İzin verilmedi' };
+  const next = withDesign(loadConfig(configDir()), choice);
+  if (!next) return { error: 'Geçersiz tasarım' };
+  try {
+    saveConfig(configDir(), next);
+  } catch {
+    return { error: 'Tasarım kaydedilemedi' };
+  }
+  return { ok: true, design: choice };
+});
+
 // Bildirim anahtarı köprüsü: yalnızca bağlı sunucunun sayfası; tepsi kutusuyla aynı config.json alanı.
 function setNotificationsMuted(value) {
   const next = withMuted(loadConfig(configDir()), value);
@@ -1103,7 +1127,7 @@ ipcMain.on('theme:getSync', (event) => {
     event.returnValue = null;
     return;
   }
-  event.returnValue = { theme: themeChoice() };
+  event.returnValue = { theme: themeChoice(), design: designChoice() };
 });
 
 // Oturum: (1) sunucu yumuşak tarayıcı engeli için UA'ya IpchatDesktop/<sürüm> eklenir; (2) kendinden imzalı
@@ -1142,7 +1166,7 @@ function start() {
       // Kapı (tasarım §7.4): yalnızca pencere ve onay ekranı. Gerisi welcome:accept'te startApp ile.
       welcomePending = true;
       createWindow();
-      win.loadFile(path.join(here, 'welcome.html'), { query: { theme: themeChoice() } }).catch(() => {});
+      win.loadFile(path.join(here, 'welcome.html'), { query: { theme: themeChoice(), design: designChoice() } }).catch(() => {});
       return;
     }
     startApp();

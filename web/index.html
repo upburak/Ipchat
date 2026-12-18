@@ -40,6 +40,28 @@
         if (meta) meta.content = scheme;
       })();
     </script>
+    <!-- Arayuz tasarimi (yerlesim) ilk boyanistan once uygulanir; kurallar src/lib/design.js ile ayni. -->
+    <script id="design-boot">
+      (function () {
+        var design = 'turkuaz';
+        var designs = ['turkuaz', 'ferah', 'kompakt'];
+        try {
+          var sync = window.ipchat && window.ipchat.themeSync;
+          var fromSync = sync && typeof sync === 'object' ? sync.design : null;
+          var local = null;
+          try {
+            local = window.localStorage.getItem('ipchat-design');
+          } catch (e) {
+            local = null;
+          }
+          if (designs.indexOf(fromSync) !== -1) design = fromSync;
+          else if (designs.indexOf(local) !== -1) design = local;
+        } catch (e) {
+          design = 'turkuaz';
+        }
+        document.documentElement.dataset.design = design;
+      })();
+    </script>
     <title>Ipchat</title>
   </head>
   <body>

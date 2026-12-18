@@ -48,7 +48,7 @@ Tarayıcıdan giriş engellidir; yalnızca masaüstü uygulaması bağlanır.
 - Mesajın üstüne gelince Yanıtla çıkar; alıntılı yanıt yazarsın. Alıntıya tıklayınca asıl mesaja gidersin.
 - Yüz simgesi emoji panelini açar (arama, kategoriler, son kullanılanlar).
 - Sohbetin üstündeki büyüteç, o konuşmada arama yapar.
-- Soldaki kırmızı nokta okunmamış mesaj demektir; uygulama kapalıyken gelenler de görünür.
+- Soldaki sayısal rozet okunmamış mesaj sayısını gösterir; uygulama kapalıyken gelenler de görünür.
 
 **Dosya gönderme**
 
@@ -82,10 +82,11 @@ Tarayıcıdan giriş engellidir; yalnızca masaüstü uygulaması bağlanır.
 - Masaüstü uygulamasında aynı panelden bildirimleri sessize alabilirsin.
 - Kişinin yanındaki dolu nokta çevrimiçi, boş halka çevrimdışı demektir.
 
-**Profil ve tema**
+**Profil, tema ve tasarım**
 
 - Adına tıklayınca Profilim açılır: görünen ad, ünvan ve resim (hazır avatarlar da var).
 - Tema düğmesi renk temasını değiştirir (koyu, açık, cam ve daha fazlası; Otomatik sistemi izler). Takvim de aynı temayı kullanır.
+- Tasarım düğmesi (ya da Alt+Shift+1, 2, 3) yerleşimi değiştirir: Derin Turkuaz, Ferah Kampüs ve Kompakt Masa. Seçtiğin tasarım tüm temalarla birlikte çalışır.
 
 **Takvim ve hatırlatıcı (masaüstü)**
 
@@ -137,7 +138,7 @@ npm start -w desktop    # masaüstü uygulaması (önce sunucu gerekir)
 npm test -w server      # ayrıca -w web, -w desktop
 ```
 
-`server/` (Express, Socket.IO, `node:sqlite`), `web/` (React, Vite), `desktop/` (Electron), `docs/superpowers/` (tasarım belgeleri). Yayın: `desktop/package.json`'da sürümü artır, GitHub'da **Releases → Draft a new release** ile `v0.9.16` gibi bir etiket yayınla; Actions `.exe`, Mac zip'i ve Pardus `.deb`'ini derleyip ekler (`npm run dist:linux -w desktop` ile yerelde de derlenir).
+`server/` (Express, Socket.IO, `node:sqlite`), `web/` (React, Vite), `desktop/` (Electron), `docs/superpowers/` (tasarım belgeleri). Yayın: `desktop/package.json`'da sürümü artır, GitHub'da **Releases → Draft a new release** ile `v0.10.1` gibi bir etiket yayınla; Actions `.exe`, Mac zip'i ve Pardus `.deb`'ini derleyip ekler (`npm run dist:linux -w desktop` ile yerelde de derlenir).
 
 ## Sınırlar
 

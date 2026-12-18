@@ -35,6 +35,13 @@
     try { choice = new URLSearchParams(location.search).get('theme'); } catch (e) { choice = null; }
     apply(choice);
   })();
+
+  /* Arayuz tasarimi (Derin Turkuaz / Ferah Kampus / Kompakt Masa): ana surec ?design= ile verir; gecersizse turkuaz. */
+  (function () {
+    var d = null;
+    try { d = new URLSearchParams(location.search).get('design'); } catch (e) { d = null; }
+    document.documentElement.dataset.design = ['turkuaz', 'ferah', 'kompakt'].indexOf(d) !== -1 ? d : 'turkuaz';
+  })();
 </script>
 <style>
   /* Renkler yalnızca bu bloklarda durur (web/src/style.css ile aynı ad ve değer; theme-sync.test.js eşitliği denetler). Cam temalar burada DÜZ kopyadır. */
@@ -294,6 +301,13 @@
   #notice.error { color: var(--danger); }
   .hint { color: var(--muted); font-size: 11px; margin: 0; flex: none; }
   @media (max-height: 520px) { .hint { display: none; } main { gap: 6px; } }
+  /* Arayuz tasarimi: yalnizca kose, bosluk ve yogunluk (renkler tema belirteclerinden) */
+  :root[data-design='ferah'] .panel { border-radius: 16px; padding: 12px; }
+  :root[data-design='ferah'] .day { border-radius: 12px; }
+  :root[data-design='kompakt'] .panel { border-radius: 4px; padding: 4px; gap: 2px; }
+  :root[data-design='kompakt'] li { border-radius: 4px; }
+  :root[data-design='kompakt'] .day { min-height: 24px; border-radius: 4px; }
+  :root[data-design='turkuaz'] .panel { border-radius: 14px; }
 </style>
 </head>
 <body>

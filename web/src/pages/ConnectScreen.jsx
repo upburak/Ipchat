@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import DesignMenu from '../components/DesignMenu.jsx';
+import BrandMark from '../components/BrandMark.jsx';
 import { useStore } from '../state/store.js';
 
 function normalizeUrl(value) {
@@ -31,12 +33,14 @@ export default function ConnectScreen({ onConnected }) {
   }
 
   return (
-    <div className="screen">
-      <div className="card">
+    <div className="screen auth-screen">
+      <div className="card auth-card">
+        <BrandMark />
         <h1>Ipchat</h1>
         <p className="subtitle">Sunucunun yerel ağ adresini gir</p>
         <form onSubmit={handleConnect}>
           <input
+            aria-label="Sunucu adresi"
             value={value}
             onChange={(e) => setValue(e.target.value)}
             placeholder="192.168.1.10:3000"
@@ -47,6 +51,9 @@ export default function ConnectScreen({ onConnected }) {
             {checking ? 'Bağlanıyor…' : 'Bağlan'}
           </button>
         </form>
+      </div>
+      <div className="auth-footer">
+        <DesignMenu className="auth-design" />
       </div>
     </div>
   );

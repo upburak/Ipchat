@@ -7,6 +7,10 @@ import ChatWindow from '../components/ChatWindow.jsx';
 import AdminPanel from '../components/AdminPanel.jsx';
 import FoldersPanel from '../components/FoldersPanel.jsx';
 import ThemeMenu from '../components/ThemeMenu.jsx';
+import DesignMenu from '../components/DesignMenu.jsx';
+import ContextRail from '../components/ContextRail.jsx';
+import { useDesign } from '../components/useDesign.js';
+import { mainView, serverLabel, unreadBadgeText } from '../lib/design.js';
 import StatusMenu from '../components/StatusMenu.jsx';
 import HelpDialog from '../components/HelpDialog.jsx';
 import { APP_VERSION_LABEL } from '../lib/version.js';
@@ -47,7 +51,9 @@ export default function ChatApp() {
     upsertGroup,
     activeConversation,
     logout,
+    unread,
   } = useStore();
+  const design = useDesign();
 
   const [showAdmin, setShowAdmin] = useState(false);
   const [helpDialog, setHelpDialog] = useState(null); // {trigger}
@@ -57,6 +63,9 @@ export default function ChatApp() {
   const [profileDialog, setProfileDialog] = useState(null); // { trigger }: Profilim penceresi
   const [dragActive, setDragActive] = useState(false);
   const [appNotices, setAppNotices] = useState([]); // sohbet penceresi yokken bilgi satiri
+  const [drawerOpen, setDrawerOpen] = useState(false); // dar pencerede kayan sohbet listesi
+  const [rosterQuery, setRosterQuery] = useState(''); // kisi/grup aramasi (Ferah'ta ust cubukta)
+  const [connected, setConnected] = useState(true); // durum seridi ve sag panel icin soket durumu
   const lastNotifiedAt = useRef({});
   const showAdminRef = useRef(showAdmin);
   showAdminRef.current = showAdmin;
@@ -198,6 +207,9 @@ export default function ChatApp() {
     document.addEventListener('visibilitychange', markActiveRead);
 
     const dropToLogin = () => logout('Oturumun sonlandırıldı. Lütfen tekrar giriş yap.');
+    setConnected(Boolean(socket.connected));
+    socket.on('connect', () => setConnected(true));
+    socket.on('disconnect', () => setConnected(false));
     socket.on('disconnect', (reason) => {
       if (reason === 'io server disconnect') dropToLogin();
     });
@@ -394,109 +406,307 @@ export default function ChatApp() {
     };
   }, []);
 
+  const view = mainView({ showAdmin, showFolders });
+  const unreadAll = totalUnread(unread);
+  const unreadText = unreadBadgeText(unreadAll);
+  const isAdmin = Boolean(currentUser?.isAdmin);
+  const foldersPressed = foldersOn ?? showFolders;
+  const closeDrawer = () => setDrawerOpen(false);
+
+  const showChat = () => {
+    setShowAdmin(false);
+    setShowFolders(false);
+  };
+  const toggleAdmin = () => {
+    setShowAdmin(!showAdmin);
+    setShowFolders(false);
+    closeDrawer();
+  };
+  const toggleFolders = async () => {
+    if (foldersOn !== null) {
+      const r = await window.ipchat.setFoldersOn(!foldersOn);
+      if (typeof r === 'boolean') setFoldersOn(r);
+      return;
+    }
+    setShowFolders(!showFolders);
+    setShowAdmin(false);
+    closeDrawer();
+  };
+  const toggleCalendar = async () => {
+    const r = await window.ipchat.setCalendarOn(!calendarOn);
+    if (typeof r === 'boolean') setCalendarOn(r);
+  };
+  const doLogout = () => {
+    api.logout();
+    logout();
+  };
+  const openProfile = (e) => setProfileDialog({ trigger: e.currentTarget });
+  const openHelp = (e) => setHelpDialog({ trigger: e.currentTarget });
+
+  const foldersTitle =
+    foldersOn === null ? 'Ortak klasörler: paylaşılan dosyalar' : foldersOn ? 'Klasörler penceresini kapat' : 'Klasörler penceresini aç (ayrı pencerede)';
+  const calendarTitle = calendarOn ? 'Takvimi kapat (hatırlatıcılar da durur)' : 'Takvimi aç';
+
+  const accountsButton = (extraClass = '') =>
+    isAdmin && (
+      <button
+        type="button"
+        className={`tool-btn accounts-btn ${extraClass}`.trim()}
+        title="Hesaplar: kayıt onayı ve sunucu yönetimi"
+        aria-pressed={view === 'admin'}
+        onClick={toggleAdmin}
+      >
+        <IconAdmin />
+        <span className="tool-label">Hesaplar</span>
+        {pendingCount > 0 && (
+          <span className="badge" aria-label={`${pendingCount} bekleyen hesap`}>
+            {pendingCount}
+          </span>
+        )}
+      </button>
+    );
+
+  const helpButton = (
+    <button type="button" className="tool-btn help-btn" aria-label="Yardım" title="Yardım: kullanım bilgileri" onClick={openHelp}>
+      <IconHelp />
+    </button>
+  );
+  const logoutButton = (
+    <button type="button" className="tool-btn logout-btn" aria-label="Çıkış yap" title="Çıkış yap" onClick={doLogout}>
+      <IconLogout />
+      <span className="tool-label">Çıkış</span>
+    </button>
+  );
+  const selfButton = (
+    <button
+      type="button"
+      className="self-btn"
+      aria-label={`Profilim: ${displayNameOf(currentUser)}`}
+      title={`Profilim (giriş adın: ${currentUser?.username})`}
+      onClick={openProfile}
+    >
+      <Avatar person={currentUser} size="small" />
+      <strong>{displayNameOf(currentUser)}</strong>
+    </button>
+  );
+
+  // Klasorler ve Takvim: Derin Turkuaz'da kutucuk, digerlerinde satir/hap dugmesi (ayni islev).
+  const foldersButton = (cls) => (
+    <button type="button" className={cls} title={foldersTitle} aria-pressed={foldersPressed} onClick={toggleFolders}>
+      <IconFolder />
+      <span className="nav-label">Klasörler</span>
+      {design === 'turkuaz' && <span className="nav-sub">{foldersOn !== null ? 'Ayrı pencere' : 'Ortak dosyalar'}</span>}
+    </button>
+  );
+  const calendarButton = (cls) =>
+    calendarOn !== null && (
+      <button type="button" className={`${cls} sidebar-calendar`} role="switch" aria-checked={calendarOn} title={calendarTitle} onClick={toggleCalendar}>
+        <IconCalendar />
+        <span className="nav-label sidebar-calendar-label">Takvim</span>
+        {design === 'turkuaz' && <span className="nav-sub">{calendarOn ? 'Açık' : 'Kapalı'}</span>}
+        <span className="switch" aria-hidden="true" />
+      </button>
+    );
+
+  const contactList = (
+    <ContactList
+      view={view}
+      showFilters={design === 'ferah'}
+      query={rosterQuery}
+      onQueryChange={setRosterQuery}
+      searchHidden={false}
+      onPick={() => {
+        showChat();
+        closeDrawer();
+      }}
+    />
+  );
+
   return (
-    <div className="chat-app">
-      <aside className="sidebar">
-        <div className="sidebar-header">
-          <button
-            type="button"
-            className="self-btn"
-            aria-label={`Profilim: ${displayNameOf(currentUser)}`}
-            title={`Profilim (giriş adın: ${currentUser?.username})`}
-            onClick={(e) => setProfileDialog({ trigger: e.currentTarget })}
-          >
-            <Avatar person={currentUser} size="small" />
-            <strong>{displayNameOf(currentUser)}</strong>
-          </button>
-          <span className="sidebar-actions">
-            {currentUser?.isAdmin && (
-              <button className="link" title="Hesaplar: kayıt onayı ve yönetim" onClick={() => { setShowAdmin(!showAdmin); setShowFolders(false); }}>
-                Hesaplar
-                {pendingCount > 0 && <span className="badge">{pendingCount}</span>}
-              </button>
-            )}
+    <div
+      className={`chat-app design-${design}${drawerOpen ? ' drawer-open' : ''}`}
+      data-view={view}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && drawerOpen) {
+          e.stopPropagation();
+          closeDrawer();
+        }
+      }}
+    >
+      {design === 'ferah' && (
+        <header className="app-topbar">
+          <span className="topbar-brand">
+            <span className="topbar-logo" aria-hidden="true">
+              <IconChat />
+            </span>
+            <span className="topbar-brand-text">
+              <strong>Ipchat</strong>
+              <span className="topbar-sub">{connected ? 'Yerel ağ sohbeti' : 'Bağlantı bekleniyor…'}</span>
+            </span>
+          </span>
+          <label className="topbar-search">
+            <IconSearch />
+            <input
+              type="search"
+              aria-label="Kişi veya grup ara"
+              placeholder="Kişi veya grup ara…"
+              value={rosterQuery}
+              onChange={(e) => setRosterQuery(e.target.value)}
+            />
+          </label>
+          <span className="topbar-tools">
+            {foldersButton('pill-btn')}
+            {calendarButton('pill-btn')}
+            {accountsButton('pill-btn')}
             <StatusMenu />
             <ThemeMenu />
+            <DesignMenu />
+            {helpButton}
+            {logoutButton}
+            {selfButton}
+          </span>
+        </header>
+      )}
+      <div className="app-body">
+        {design === 'kompakt' && (
+          <nav className="app-dock" aria-label="Hızlı erişim">
             <button
               type="button"
-              className="link help-btn"
-              aria-label="Yardım"
-              title="Yardım: kullanım bilgileri"
-              onClick={(e) => setHelpDialog({ trigger: e.currentTarget })}
+              className="dock-btn"
+              title="Sohbetler"
+              aria-label={unreadText ? `Sohbetler (${unreadText} okunmamış)` : 'Sohbetler'}
+              aria-pressed={view === 'chat'}
+              onClick={() => {
+                showChat();
+                if (window.matchMedia?.('(max-width: 680px)').matches) setDrawerOpen((v) => !v);
+              }}
             >
-              ?
+              <IconChat />
+              {unreadText && <span className="dock-badge">{unreadText}</span>}
             </button>
-            <button className="link" title="Çıkış yap" onClick={() => {
-                api.logout();
-                logout();
-              }}>
-              Çıkış
+            <button type="button" className="dock-btn" title={foldersTitle} aria-label="Klasörler" aria-pressed={foldersPressed} onClick={toggleFolders}>
+              <IconFolder />
             </button>
-          </span>
-        </div>
-        <button
-          type="button"
-          className="sidebar-nav"
-          title={foldersOn === null ? 'Ortak klasörler: paylaşılan dosyalar' : foldersOn ? 'Klasörler penceresini kapat' : 'Klasörler penceresini aç (ayrı pencerede)'}
-          aria-pressed={foldersOn ?? showFolders}
-          onClick={async () => {
-            if (foldersOn !== null) {
-              const r = await window.ipchat.setFoldersOn(!foldersOn);
-              if (typeof r === 'boolean') setFoldersOn(r);
-              return;
-            }
-            setShowFolders(!showFolders);
-            setShowAdmin(false);
-          }}
-        >
-          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
-            <path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.6l1.7 2H16a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5z" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-          </svg>
-          Klasörler
-        </button>
-        {calendarOn !== null && (
+            {calendarOn !== null && (
+              <button type="button" className="dock-btn" role="switch" aria-checked={calendarOn} aria-label="Takvim" title={calendarTitle} onClick={toggleCalendar}>
+                <IconCalendar />
+                <span className={`dock-dot ${calendarOn ? 'on' : 'off'}`} aria-hidden="true" />
+              </button>
+            )}
+            {isAdmin && (
+              <button
+                type="button"
+                className="dock-btn"
+                title="Hesaplar: kayıt onayı ve sunucu yönetimi"
+                aria-label={pendingCount > 0 ? `Hesaplar (${pendingCount} bekleyen)` : 'Hesaplar'}
+                aria-pressed={view === 'admin'}
+                onClick={toggleAdmin}
+              >
+                <IconAdmin />
+                {pendingCount > 0 && <span className="dock-badge">{pendingCount}</span>}
+              </button>
+            )}
+            <span className="dock-spacer" />
+            <StatusMenu />
+            <ThemeMenu />
+            <DesignMenu />
+            {helpButton}
+            {logoutButton}
+            <button type="button" className="dock-btn dock-self" aria-label={`Profilim: ${displayNameOf(currentUser)}`} title={`Profilim (giriş adın: ${currentUser?.username})`} onClick={openProfile}>
+              <Avatar person={currentUser} size="small" />
+            </button>
+          </nav>
+        )}
+        <div className="drawer-backdrop" aria-hidden="true" onClick={closeDrawer} />
+        <aside className="sidebar" id="app-sidebar" aria-label="Sohbet listesi">
+          {design === 'turkuaz' && (
+            <>
+              <div className="sidebar-header">
+                {selfButton}
+                <span className="sidebar-actions">
+                  <StatusMenu />
+                </span>
+              </div>
+              <div className="sidebar-tools">
+                {accountsButton()}
+                <span className="tools-spacer" />
+                <ThemeMenu />
+                <DesignMenu />
+                {helpButton}
+                {logoutButton}
+              </div>
+              <div className="sidebar-tiles">
+                {foldersButton('sidebar-nav nav-tile')}
+                {calendarButton('sidebar-nav nav-tile')}
+              </div>
+            </>
+          )}
+          {design === 'kompakt' && (
+            <div className="sidebar-quick">
+              {foldersButton('sidebar-nav quick-btn')}
+              {calendarButton('sidebar-nav quick-btn')}
+            </div>
+          )}
+          {contactList}
+          {design !== 'kompakt' && APP_VERSION_LABEL && (
+            <div className="version-tag" title="Bu arayüz sunucudan gelir; sürüm sunucu bilgisayarındaki sürümdür">
+              {APP_VERSION_LABEL}
+            </div>
+          )}
+        </aside>
+        <main className="main">
           <button
             type="button"
-            className="sidebar-nav sidebar-calendar"
-            role="switch"
-            aria-checked={calendarOn}
-            title={calendarOn ? 'Takvimi kapat (hatırlatıcılar da durur)' : 'Takvimi aç'}
-            onClick={async () => {
-              const r = await window.ipchat.setCalendarOn(!calendarOn);
-              if (typeof r === 'boolean') setCalendarOn(r);
-            }}
+            className="drawer-toggle"
+            aria-controls="app-sidebar"
+            aria-expanded={drawerOpen}
+            aria-label={unreadText ? `Sohbet listesi (${unreadText} okunmamış)` : 'Sohbet listesi'}
+            title="Sohbet listesi"
+            onClick={() => setDrawerOpen((v) => !v)}
           >
-            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
-              <rect x="2.5" y="4" width="15" height="13" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
-              <path d="M2.5 8h15M6.5 2.5v3M13.5 2.5v3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-            <span className="sidebar-calendar-label">Takvim</span>
-            <span className="switch" aria-hidden="true" />
+            <IconMenu />
+            {unreadText && <span className="dock-badge">{unreadText}</span>}
           </button>
+          {showAdmin ? (
+            <AdminPanel />
+          ) : showFolders ? (
+            <FoldersPanel dragActive={dragActive} dropHandlerRef={dropHandlerRef} />
+          ) : activeConversation ? (
+            <ChatWindow dragActive={dragActive} dropHandlerRef={dropHandlerRef} />
+          ) : (
+            <div className="empty-state">
+              <IconChat />
+              <p>Sohbet başlatmak için listeden birini seç</p>
+            </div>
+          )}
+          {appNotices.map((n) => (
+            <div key={n.id} className="chat-notice chat-notice-info" role="status">
+              {n.text}
+            </div>
+          ))}
+        </main>
+        {design === 'turkuaz' && view === 'chat' && activeConversation && (
+          <ContextRail calendarOn={calendarOn} onToggleCalendar={toggleCalendar} connected={connected} />
         )}
-        <ContactList onPick={() => { setShowAdmin(false); setShowFolders(false); }} />
-        {APP_VERSION_LABEL && (
-          <div className="version-tag" title="Bu arayüz sunucudan gelir; sürüm sunucu bilgisayarındaki sürümdür">
-            {APP_VERSION_LABEL}
-          </div>
-        )}
-      </aside>
-      <main className="main">
-        {showAdmin ? (
-          <AdminPanel />
-        ) : showFolders ? (
-          <FoldersPanel dragActive={dragActive} dropHandlerRef={dropHandlerRef} />
-        ) : activeConversation ? (
-          <ChatWindow dragActive={dragActive} dropHandlerRef={dropHandlerRef} />
-        ) : (
-          <div className="empty-state">Sohbet başlatmak için soldan birini seç</div>
-        )}
-        {appNotices.map((n) => (
-          <div key={n.id} className="chat-notice chat-notice-info" role="status">
-            {n.text}
-          </div>
-        ))}
-      </main>
+      </div>
+      {design === 'kompakt' && (
+        <footer className="app-statusbar" aria-label="Durum şeridi">
+          <span className="sb-item">
+            <span className={`conn-dot ${connected ? 'on' : 'off'}`} aria-hidden="true" />
+            {connected ? 'Bağlı' : 'Bağlantı bekleniyor'}
+            {serverLabel(serverUrl) && ` · ${serverLabel(serverUrl)}`}
+          </span>
+          <span className="sb-item">Okunmamış: {unreadAll}</span>
+          {calendarOn !== null && <span className="sb-item">Takvim: {calendarOn ? 'Açık' : 'Kapalı'}</span>}
+          {isAdmin && <span className="sb-item">Bekleyen hesap: {pendingCount}</span>}
+          <span className="sb-spacer" />
+          {APP_VERSION_LABEL && (
+            <span className="sb-item" title="Bu arayüz sunucudan gelir; sürüm sunucu bilgisayarındaki sürümdür">
+              {APP_VERSION_LABEL}
+            </span>
+          )}
+        </footer>
+      )}
       {helpDialog && <HelpDialog returnFocusTo={helpDialog.trigger} onClose={() => setHelpDialog(null)} />}
       {profileDialog && currentUser && (
         <ProfileDialog
@@ -513,5 +723,71 @@ export default function ChatApp() {
         />
       )}
     </div>
+  );
+}
+
+// Satir ici simgeler (dis kaynak yok); renk currentColor'dan.
+const svgProps = { viewBox: '0 0 20 20', width: 18, height: 18, 'aria-hidden': 'true', focusable: 'false' };
+const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' };
+
+function IconFolder() {
+  return (
+    <svg {...svgProps}>
+      <path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.6l1.7 2H16a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5z" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+    </svg>
+  );
+}
+function IconCalendar() {
+  return (
+    <svg {...svgProps}>
+      <rect x="2.5" y="4" width="15" height="13" rx="2" {...stroke} />
+      <path d="M2.5 8h15M6.5 2.5v3M13.5 2.5v3" {...stroke} />
+    </svg>
+  );
+}
+function IconAdmin() {
+  return (
+    <svg {...svgProps}>
+      <path d="M10 2.5 16 5v4.5c0 3.6-2.5 6.6-6 8-3.5-1.4-6-4.4-6-8V5z" {...stroke} />
+      <path d="m7.4 10 1.8 1.8 3.5-3.6" {...stroke} />
+    </svg>
+  );
+}
+function IconChat() {
+  return (
+    <svg {...svgProps}>
+      <path d="M17 12.5a1.5 1.5 0 0 1-1.5 1.5H7l-3.5 3V4.5A1.5 1.5 0 0 1 5 3h10.5A1.5 1.5 0 0 1 17 4.5z" {...stroke} />
+      <path d="M7 7.5h6M7 10.5h4" {...stroke} />
+    </svg>
+  );
+}
+function IconSearch() {
+  return (
+    <svg {...svgProps} width={16} height={16}>
+      <circle cx="8.5" cy="8.5" r="5.2" {...stroke} />
+      <path d="M12.4 12.4 17 17" {...stroke} />
+    </svg>
+  );
+}
+function IconHelp() {
+  return (
+    <svg {...svgProps}>
+      <circle cx="10" cy="10" r="7.25" {...stroke} />
+      <path d="M7.9 7.6a2.2 2.2 0 0 1 4.2.9c0 1.5-2.1 1.9-2.1 3.1M10 14.4v.1" {...stroke} />
+    </svg>
+  );
+}
+function IconLogout() {
+  return (
+    <svg {...svgProps}>
+      <path d="M8 3.5H5A1.5 1.5 0 0 0 3.5 5v10A1.5 1.5 0 0 0 5 16.5h3M12.5 13.5 16 10l-3.5-3.5M16 10H8" {...stroke} />
+    </svg>
+  );
+}
+function IconMenu() {
+  return (
+    <svg {...svgProps}>
+      <path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" {...stroke} />
+    </svg>
   );
 }
