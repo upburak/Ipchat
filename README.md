@@ -13,6 +13,9 @@ Demo verisiyle çalışan bir sunucunun web arayüzünden alındı (gerçek penc
 | ![Giriş](docs/ekran-goruntuleri/giris.png) **Giriş** | ![Sohbet](docs/ekran-goruntuleri/sohbet.png) **Kişiyle sohbet** |
 | ![Grup](docs/ekran-goruntuleri/grup.png) **Grup sohbeti** | ![Klasörler](docs/ekran-goruntuleri/klasorler.png) **Ortak klasörler** |
 | ![Hesaplar](docs/ekran-goruntuleri/hesaplar.png) **Hesaplar (yönetici)** | ![Tema menüsü](docs/ekran-goruntuleri/tema-menu.png) **Temalar** |
+| ![Ferah Kampüs](docs/ekran-goruntuleri/tasarim-ferah.png) **Tasarım: Ferah Kampüs** | ![Kompakt Masa](docs/ekran-goruntuleri/tasarim-kompakt.png) **Tasarım: Kompakt Masa** |
+
+Yukarıdakiler varsayılan **Derin Turkuaz** tasarımıdır; tasarım düğmesiyle (ya da Alt+Shift+1, 2, 3) değişir.
 
 ## Kurulum
 
